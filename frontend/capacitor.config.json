@@ -1,0 +1,27 @@
+{
+  "appId": "by.fitnesguru.app",
+  "appName": "Fitnes Guru",
+  "webDir": "dist",
+  "backgroundColor": "#191919",
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "CapacitorCookies": { "enabled": true },
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#191919",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#191919",
+      "overlaysWebView": false
+    }
+  }
+}

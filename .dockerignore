@@ -1,0 +1,5 @@
+**/node_modules
+.git
+testing-assignment
+**/.env
+**/.env.*

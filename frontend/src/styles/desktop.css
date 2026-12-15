@@ -1,0 +1,141 @@
+/*
+ * Каркас десктопа, с 1024 px (DESIGN_RULES.md, 6). Класс .app--desktop ставит App.jsx,
+ * когда экран широкий и приложение открыто не в Telegram.
+ *
+ * Отличия от телефона — по правилам десктопных приложений:
+ *  - постоянное боковое меню 264 px со всеми разделами роли (вместо гамбургера и нижнего меню);
+ *  - шапка — заголовок раздела крупно и уведомления; аккаунт и выход — в подвале меню;
+ *  - контент не шире 1120 px, текст не шире 65 символов;
+ *  - списки и детали рядом (master-detail), фильтры каталога всегда открыты слева;
+ *  - главное действие — в правой части панели действий, а не на всю ширину;
+ *  - наведение подсвечивает строки и пункты меню, фокус с клавиатуры всегда виден.
+ */
+:root { --sidebar-w: 264px; --shell-gutter: 32px; --content-max: 1120px; }
+
+/* ---------- Боковое меню ---------- */
+.fg-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: var(--z-nav);
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-w);
+  padding: var(--space-4) var(--space-3);
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  box-sizing: border-box;
+}
+.fg-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  margin-bottom: var(--space-4);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+}
+.fg-sidebar__brand img { width: 36px; height: 36px; border-radius: var(--radius-sm); object-fit: cover; }
+.fg-sidebar__wordmark { font-size: var(--text-lg); font-weight: 700; letter-spacing: 0; }
+.fg-sidebar__wordmark em { font-style: normal; color: var(--accent); }
+
+.fg-sidebar__nav { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-4); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+.fg-sidebar__group ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.fg-sidebar__heading {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 16px;
+}
+.fg-sidebar__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+}
+.fg-sidebar__item:hover { background: var(--surface); color: var(--text); }
+.fg-sidebar__item.is-active { background: var(--accent-soft); color: var(--text); font-weight: 700; }
+.fg-sidebar__item.is-active svg { color: var(--accent); }
+.fg-sidebar__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fg-sidebar__badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.fg-sidebar__account {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+.fg-sidebar__user { display: grid; min-width: 0; }
+.fg-sidebar__user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 700; }
+.fg-sidebar__user-role { color: var(--muted); font-size: var(--text-xs); }
+.fg-sidebar__logout {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+}
+.fg-sidebar__logout:hover { background: var(--surface); color: var(--text); }
+
+/* ---------- Контейнер и шапка ---------- */
+.app.app--mx.app--desktop {
+  max-width: none;
+  margin: 0;
+  padding: 0 var(--shell-gutter) var(--space-5) calc(var(--sidebar-w) + var(--shell-gutter));
+}
+.app--desktop > .fg-header,
+.app--desktop > .app-main,
+.app--desktop > .error-box {
+  max-width: var(--content-max);
+  margin-left: auto;
+  margin-right: auto;
+}
+.app--desktop > .fg-header {
+  min-height: 72px;
+  margin-bottom: var(--space-4);
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.app--desktop .fg-header__title { font-size: var(--text-2xl); line-height: 34px; }
+.app--desktop > .fg-header--no-lead { padding-left: 0; grid-template-columns: minmax(0, 1fr) auto; }
+
+/* Заголовок раздела уже в шапке — крупный заголовок карточки раздела не повторяем (DESIGN_RULES.md, 3). */
+.app--desktop .client-workspace-card > .card-header,
+.app--desktop #app-section-coach-card > .card-header,
+.app--desktop #app-section-coach-moderation > .card-header { display: none; }
+
+/* Нижняя панель действия: кнопка справа, а не на всю ширину. */
+.app--desktop .ui-action-bar { bottom: 0; }
+
+/* Сводка админ-консоли: три показателя в один ряд. */
+.app--desktop .admin-console__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Список клиентов стоит над карточкой клиента, а не сбоку: закреплять его нельзя, он перекрывает содержимое. */
+.app--desktop .coach-left-pane { position: static; }

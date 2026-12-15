@@ -1,0 +1,857 @@
+// Схема получена интроспекцией существующей БД (prisma db pull)
+// и приведена к читаемым именам связей. Имена моделей = имена таблиц.
+// CHECK-ограничения и частичные индексы Prisma не описывает в схеме —
+// они живут в SQL-миграциях (prisma/migrations).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model client_profiles {
+  user_id            BigInt   @id
+  training_goal      String?
+  health_constraints String?
+  height_cm          Decimal? @db.Decimal(5, 2)
+  weight_kg          Decimal? @db.Decimal(5, 2)
+  body_fat_pct       Decimal? @db.Decimal(5, 2)
+  notes              String?
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+  photo_url          String?
+
+  // Онбординг клиента (подбор тренера)
+  fitness_level           fitness_level?
+  preferred_format        coach_work_format?
+  budget_max_cents        Int?
+  city                    String?            @db.VarChar(100)
+  preferred_coach_gender  String?            @db.VarChar(16)
+  onboarding_completed_at DateTime?          @db.Timestamptz(6)
+
+  user  users          @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  goals client_goals[]
+}
+
+model client_program_items {
+  id                  BigInt          @id @default(autoincrement())
+  program_id          BigInt
+  exercise_id         BigInt
+  planned_date        DateTime?       @db.Date
+  target_sets         Int?            @db.SmallInt
+  target_reps         Int?            @db.SmallInt
+  target_duration_min Int?            @db.SmallInt
+  is_optional         Boolean         @default(false)
+  sort_order          Int             @default(1) @db.SmallInt
+  exercise            exercises       @relation(fields: [exercise_id], references: [id], onUpdate: NoAction)
+  program             client_programs @relation(fields: [program_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tasks               client_tasks[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model client_programs {
+  id          BigInt                 @id @default(autoincrement())
+  client_id   BigInt
+  coach_id    BigInt?
+  template_id BigInt?
+  name        String                 @db.VarChar(150)
+  status      String                 @default("active") @db.VarChar(20)
+  starts_on   DateTime?              @db.Date
+  ends_on     DateTime?              @db.Date
+  created_at  DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime               @default(now()) @db.Timestamptz(6)
+  items       client_program_items[]
+  client      users                  @relation("client_programs_client_idTousers", fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  coach       users?                 @relation("client_programs_coach_idTousers", fields: [coach_id], references: [id], onUpdate: NoAction)
+  template    program_templates?     @relation(fields: [template_id], references: [id], onUpdate: NoAction)
+  tasks       client_tasks[]
+
+  @@index([client_id], map: "idx_client_programs_client")
+}
+
+model client_task_comments {
+  id           BigInt       @id @default(autoincrement())
+  task_id      BigInt
+  coach_id     BigInt?
+  comment_text String
+  created_at   DateTime     @default(now()) @db.Timestamptz(6)
+  coach        users?       @relation(fields: [coach_id], references: [id], onUpdate: NoAction)
+  task         client_tasks @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([task_id, created_at(sort: Desc)], map: "idx_client_task_comments_task")
+}
+
+model client_tasks {
+  id                BigInt                 @id @default(autoincrement())
+  client_id         BigInt
+  program_item_id   BigInt?
+  planned_weekday   Int?                   @db.SmallInt
+  title             String                 @db.VarChar(200)
+  description       String?
+  is_completed      Boolean                @default(false)
+  completed_at      DateTime?              @db.Timestamptz(6)
+  coach_comment     String?
+  created_at        DateTime               @default(now()) @db.Timestamptz(6)
+  exercise_name     String?                @db.VarChar(150)
+  planned_day       DateTime?              @db.Date
+  planned_weight_kg Decimal?               @db.Decimal(6, 2)
+  planned_sets      Int?                   @db.SmallInt
+  planned_reps      Int?                   @db.SmallInt
+  actual_weight_kg  Decimal?               @db.Decimal(6, 2)
+  actual_sets       Int?                   @db.SmallInt
+  actual_reps       Int?                   @db.SmallInt
+  exercise_id       BigInt?
+  program_id        BigInt?
+  valid_from        DateTime?              @db.Date
+  valid_until       DateTime?              @db.Date
+  /// Своя тренировка клиента, из которой задание попало в план.
+  user_workout_id   BigInt?
+  comments          client_task_comments[]
+  client            users                  @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  exercise          exercises?             @relation(fields: [exercise_id], references: [id], onUpdate: NoAction)
+  program           client_programs?       @relation(fields: [program_id], references: [id], onUpdate: NoAction)
+  program_item      client_program_items?  @relation(fields: [program_item_id], references: [id], onUpdate: NoAction)
+
+  @@index([client_id], map: "idx_client_tasks_client")
+  @@index([client_id, program_id], map: "idx_client_tasks_client_program")
+  @@index([user_workout_id], map: "idx_client_tasks_user_workout")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model client_training_days {
+  id           BigInt    @id @default(autoincrement())
+  client_id    BigInt
+  training_day DateTime? @db.Date
+  weekday_code Int       @db.SmallInt
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  client       users     @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([client_id, weekday_code], map: "client_training_days_client_weekday_key")
+  @@unique([client_id, training_day], map: "client_training_days_unique")
+  @@index([client_id, training_day], map: "idx_client_training_days_client_day")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model coach_clients {
+  coach_id    BigInt
+  client_id   BigInt   @id
+  assigned_at DateTime @default(now()) @db.Timestamptz(6)
+  client      users    @relation("coach_clients_client_idTousers", fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  coach       users    @relation("coach_clients_coach_idTousers", fields: [coach_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([coach_id], map: "idx_coach_clients_coach")
+}
+
+model coach_messages {
+  id           BigInt    @id @default(autoincrement())
+  coach_id     BigInt
+  client_id    BigInt
+  sender_id    BigInt
+  body         String
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  read_at      DateTime? @db.Timestamptz(6)
+  media_kind   String?   @db.VarChar(5)
+  media_file   String?   @db.VarChar(80)
+  media_width  Int?
+  media_height Int?
+  client       users     @relation("coach_messages_client_idTousers", fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  coach        users     @relation("coach_messages_coach_idTousers", fields: [coach_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sender       users     @relation("coach_messages_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([coach_id, client_id, created_at], map: "idx_coach_messages_pair")
+}
+
+model coach_notes {
+  id         BigInt   @id @default(autoincrement())
+  coach_id   BigInt
+  title      String   @default("") @db.VarChar(200)
+  body       String   @default("")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  coach      users    @relation(fields: [coach_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([coach_id, updated_at(sort: Desc)], map: "idx_coach_notes_coach")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model coach_profiles {
+  user_id      BigInt   @id
+  photo_url    String?
+  achievements String   @default("")
+  age_years    Int?     @db.SmallInt
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  // Публичная карточка (заполняет тренер)
+  headline         String?           @db.VarChar(160)
+  bio              String?
+  experience_years Int?              @db.SmallInt
+  city             String?           @db.VarChar(100)
+  work_format      coach_work_format @default(online)
+
+  // Сколько клиентов тренер готов вести одновременно (задаёт сам, без модерации).
+  // Набран лимит — в каталоге «Пока занят», новых клиентов не назначить.
+  client_limit Int @default(10) @db.SmallInt
+
+  // Модерация (решает администратор)
+  moderation_status  coach_moderation_status @default(draft)
+  moderation_comment String?
+  submitted_at       DateTime?               @db.Timestamptz(6)
+  moderated_at       DateTime?               @db.Timestamptz(6)
+  moderated_by       BigInt?
+
+  // Денормализованный рейтинг (пересчитывается при изменении отзывов)
+  rating_avg    Decimal? @db.Decimal(3, 2)
+  reviews_count Int      @default(0)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  user            users                          @relation("coach_profile_owner", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  moderator       users?                         @relation("coach_profile_moderator", fields: [moderated_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  specializations coach_specializations[]
+  certificates    coach_certificates[]
+  subscriptions   coach_platform_subscriptions[]
+  offers          coach_offers[]
+  engagements     coach_engagements[]
+  reviews         coach_reviews[]
+
+  @@index([moderation_status], map: "idx_coach_profiles_moderation")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model exercises {
+  id               BigInt                   @id @default(autoincrement())
+  training_type_id BigInt?
+  muscle_group     String                   @default("other") @db.VarChar(64)
+  name             String                   @db.VarChar(150)
+  description      String?
+  difficulty_level Int?                     @db.SmallInt
+  created_at       DateTime                 @default(now()) @db.Timestamptz(6)
+  instruction_text String?
+  media_image_url  String?
+  media_video_url  String?
+  load_type        String                   @default("weighted") @db.VarChar(32)
+  program_items    client_program_items[]
+  tasks            client_tasks[]
+  training_type    training_types?          @relation(fields: [training_type_id], references: [id], onUpdate: NoAction)
+  template_items   program_template_items[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model food_entries {
+  id           BigInt   @id @default(autoincrement())
+  user_id      BigInt
+  entry_date   DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date
+  meal_type    String   @default("meal") @db.VarChar(32)
+  name         String   @db.VarChar(200)
+  calories     Int
+  protein_g    Decimal? @db.Decimal(6, 1)
+  fat_g        Decimal? @db.Decimal(6, 1)
+  carbs_g      Decimal? @db.Decimal(6, 1)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  food_id      BigInt?
+  grams        Int?
+  plan_item_id BigInt?
+  user         users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, entry_date, plan_item_id], map: "idx_food_entries_plan_item")
+  @@index([user_id, entry_date(sort: Desc)], map: "idx_food_entries_user_date")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model payments {
+  id                         BigInt   @id @default(autoincrement())
+  user_id                    BigInt
+  amount_cents               Int
+  currency                   String   @default("usd") @db.VarChar(3)
+  product_code               String   @db.VarChar(64)
+  product_name               String   @db.VarChar(200)
+  status                     String   @default("pending") @db.VarChar(32)
+  stripe_checkout_session_id String?  @unique @db.VarChar(255)
+  stripe_payment_intent_id   String?  @db.VarChar(255)
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  // Агрегатор: что оплачено, через кого, кому
+  kind                  payment_kind
+  provider              payment_provider @default(mock)
+  provider_payment_id   String?          @db.VarChar(255)
+  payee_coach_id        BigInt?
+  engagement_id         BigInt?
+  coach_subscription_id BigInt?
+  platform_fee_cents    Int              @default(0)
+  paid_at               DateTime?        @db.Timestamptz(6)
+  refunded_at           DateTime?        @db.Timestamptz(6)
+  refund_reason         String?
+
+  user               users                         @relation("payment_payer", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  payee_coach        users?                        @relation("payment_payee_coach", fields: [payee_coach_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  engagement         coach_engagements?            @relation(fields: [engagement_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  coach_subscription coach_platform_subscriptions? @relation(fields: [coach_subscription_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@unique([provider, provider_payment_id], map: "uq_payments_provider_payment_id")
+  @@index([status], map: "idx_payments_status")
+  @@index([user_id], map: "idx_payments_user_id")
+  @@index([payee_coach_id], map: "idx_payments_payee_coach")
+  @@index([engagement_id], map: "idx_payments_engagement")
+  @@index([coach_subscription_id], map: "idx_payments_coach_subscription")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model program_template_items {
+  id                  BigInt            @id @default(autoincrement())
+  template_id         BigInt
+  exercise_id         BigInt
+  day_number          Int               @db.SmallInt
+  target_sets         Int?              @db.SmallInt
+  target_reps         Int?              @db.SmallInt
+  target_duration_min Int?              @db.SmallInt
+  sort_order          Int               @default(1) @db.SmallInt
+  exercise            exercises         @relation(fields: [exercise_id], references: [id], onUpdate: NoAction)
+  template            program_templates @relation(fields: [template_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model program_templates {
+  id               BigInt                   @id @default(autoincrement())
+  name             String                   @db.VarChar(150)
+  description      String?
+  training_type_id BigInt?
+  created_by       BigInt?
+  created_at       DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime                 @default(now()) @db.Timestamptz(6)
+  client_programs  client_programs[]
+  items            program_template_items[]
+  creator          users?                   @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  training_type    training_types?          @relation(fields: [training_type_id], references: [id], onUpdate: NoAction)
+}
+
+model progress_metrics {
+  id           BigInt   @id @default(autoincrement())
+  client_id    BigInt
+  metric_date  DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date
+  age_years    Int?     @db.SmallInt
+  weight_kg    Decimal? @db.Decimal(5, 2)
+  body_fat_pct Decimal? @db.Decimal(5, 2)
+  chest_cm     Decimal? @db.Decimal(5, 2)
+  waist_cm     Decimal? @db.Decimal(5, 2)
+  hips_cm      Decimal? @db.Decimal(5, 2)
+  note         String?
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  height_cm    Decimal? @db.Decimal(5, 2)
+  client       users    @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([client_id, metric_date], map: "idx_progress_metrics_client_date")
+}
+
+/// История выполнения упражнений (силовой прогресс). Связи — внешние ключи в миграции workout_logs.
+model workout_logs {
+  id            BigInt   @id @default(autoincrement())
+  client_id     BigInt
+  task_id       BigInt?
+  exercise_id   BigInt?
+  exercise_name String   @db.VarChar(200)
+  performed_on  DateTime @db.Date
+  weight_kg     Int?
+  sets          Int?     @db.SmallInt
+  reps          Int?     @db.SmallInt
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([task_id, performed_on], map: "workout_logs_task_day_key")
+  @@index([client_id, performed_on], map: "idx_workout_logs_client_day")
+}
+
+model progress_stats {
+  id                  BigInt   @id @default(autoincrement())
+  client_id           BigInt
+  period_start        DateTime @db.Date
+  period_end          DateTime @db.Date
+  completed_tasks     Int      @default(0)
+  completion_rate_pct Decimal? @db.Decimal(5, 2)
+  workouts_done       Int      @default(0)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  client              users    @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model roles {
+  id         BigInt       @id @default(autoincrement())
+  code       String       @unique @db.VarChar(32)
+  name       String       @db.VarChar(64)
+  created_at DateTime     @default(now()) @db.Timestamptz(6)
+  user_roles user_roles[]
+}
+
+model training_types {
+  id                BigInt              @id @default(autoincrement())
+  code              String              @unique @db.VarChar(32)
+  name              String              @db.VarChar(100)
+  description       String?
+  created_by        BigInt?
+  created_at        DateTime            @default(now()) @db.Timestamptz(6)
+  exercises         exercises[]
+  program_templates program_templates[]
+  creator           users?              @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+}
+
+model user_notifications {
+  id         BigInt    @id @default(autoincrement())
+  user_id    BigInt
+  body       String
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  read_at    DateTime? @db.Timestamptz(6)
+  user       users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, created_at(sort: Desc)], map: "idx_user_notifications_user_created")
+}
+
+model user_roles {
+  user_id     BigInt
+  role_id     BigInt
+  assigned_at DateTime @default(now()) @db.Timestamptz(6)
+  role        roles    @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user        users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([user_id, role_id])
+  @@index([role_id], map: "idx_user_roles_role_id")
+}
+
+model users {
+  id                            BigInt                    @id @default(autoincrement())
+  email                         String                    @unique @db.VarChar(255)
+  password_hash                 String
+  first_name                    String                    @db.VarChar(100)
+  last_name                     String                    @db.VarChar(100)
+  birth_date                    DateTime?                 @db.Date
+  phone                         String?                   @db.VarChar(30)
+  is_active                     Boolean                   @default(true)
+  created_at                    DateTime                  @default(now()) @db.Timestamptz(6)
+  updated_at                    DateTime                  @default(now()) @db.Timestamptz(6)
+  gender                        String?                   @db.VarChar(16)
+  google_calendar_refresh_token String?
+  google_calendar_access_token  String?
+  google_calendar_token_expiry  DateTime?                 @db.Timestamptz(6)
+  google_calendar_id            String?                   @db.VarChar(255)
+  telegram_id                   BigInt?                   @unique
+  google_sub                    String?                   @unique @db.VarChar(255)
+  client_profile                client_profiles?
+  programs_as_client            client_programs[]         @relation("client_programs_client_idTousers")
+  programs_as_coach             client_programs[]         @relation("client_programs_coach_idTousers")
+  task_comments                 client_task_comments[]
+  client_tasks                  client_tasks[]
+  training_days                 client_training_days[]
+  coach_link                    coach_clients?            @relation("coach_clients_client_idTousers")
+  client_links                  coach_clients[]           @relation("coach_clients_coach_idTousers")
+  messages_as_client            coach_messages[]          @relation("coach_messages_client_idTousers")
+  messages_as_coach             coach_messages[]          @relation("coach_messages_coach_idTousers")
+  messages_sent                 coach_messages[]          @relation("coach_messages_sender_idTousers")
+  coach_notes                   coach_notes[]
+  coach_profile                 coach_profiles?           @relation("coach_profile_owner")
+  moderated_coach_profiles      coach_profiles[]          @relation("coach_profile_moderator")
+  food_entries                  food_entries[]
+  payments                      payments[]                @relation("payment_payer")
+  payments_received             payments[]                @relation("payment_payee_coach")
+  engagements_as_client         coach_engagements[]
+  reviews_written               coach_reviews[]
+  support_tickets               support_tickets[]         @relation("ticket_author")
+  support_tickets_assigned      support_tickets[]         @relation("ticket_assignee")
+  support_messages              support_ticket_messages[]
+  created_templates             program_templates[]
+  progress_metrics              progress_metrics[]
+  progress_stats                progress_stats[]
+  created_training_types        training_types[]
+  user_notifications            user_notifications[]
+  user_roles                    user_roles[]
+}
+
+// ============================================================================
+// Агрегатор тренеров
+// ============================================================================
+
+enum coach_moderation_status {
+  draft // карточка заполняется
+  pending // отправлена на модерацию
+  approved // одобрена
+  rejected // отклонена (см. moderation_comment)
+  blocked // заблокирована администратором
+}
+
+enum coach_work_format {
+  online
+  offline
+  hybrid
+}
+
+enum fitness_level {
+  beginner
+  intermediate
+  advanced
+}
+
+enum billing_period {
+  one_time
+  month
+}
+
+enum platform_subscription_status {
+  active
+  past_due // период закончился, ждём оплату (льготный срок)
+  canceled
+  expired
+}
+
+enum engagement_status {
+  requested // клиент отправил заявку
+  pending_payment // тренер принял, ждём оплату
+  active
+  paused
+  completed
+  canceled // отменено клиентом/тренером до начала
+  rejected // тренер отклонил заявку
+  disputed // открыт спор, решает администратор
+}
+
+enum support_ticket_category {
+  payment
+  coach
+  client
+  technical
+  other
+}
+
+enum support_ticket_status {
+  open
+  in_progress
+  resolved
+  closed
+}
+
+enum payment_kind {
+  client_plan // не используется: клиентские тарифы удалены
+  platform_subscription // тренер платит за размещение
+  coach_offer // клиент платит тренеру
+}
+
+enum payment_provider {
+  mock // встроенная учебная касса
+  stripe // Stripe (test mode)
+}
+
+/// Справочник специализаций: фильтры каталога и цели клиента.
+model specializations {
+  id         Int    @id @default(autoincrement())
+  code       String @unique @db.VarChar(50)
+  name       String @db.VarChar(100)
+  sort_order Int    @default(0) @db.SmallInt
+
+  coaches      coach_specializations[]
+  client_goals client_goals[]
+}
+
+model coach_specializations {
+  coach_id          BigInt
+  specialization_id Int
+
+  coach          coach_profiles  @relation(fields: [coach_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  specialization specializations @relation(fields: [specialization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([coach_id, specialization_id])
+  @@index([specialization_id], map: "idx_coach_specializations_spec")
+}
+
+/// Цели клиента из онбординга (для подбора тренеров).
+model client_goals {
+  client_id         BigInt
+  specialization_id Int
+
+  client         client_profiles @relation(fields: [client_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  specialization specializations @relation(fields: [specialization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([client_id, specialization_id])
+}
+
+/// Сертификаты и дипломы тренера (проверяет модератор).
+model coach_certificates {
+  id          BigInt    @id @default(autoincrement())
+  coach_id    BigInt
+  title       String    @db.VarChar(200)
+  issuer      String?   @db.VarChar(200)
+  issued_year Int?      @db.SmallInt
+  file_url    String?
+  is_verified Boolean   @default(false)
+  verified_at DateTime? @db.Timestamptz(6)
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+
+  coach coach_profiles @relation(fields: [coach_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([coach_id], map: "idx_coach_certificates_coach")
+}
+
+/// Тарифы платформы для тренеров (плата за размещение в каталоге).
+model platform_plans {
+  id               Int      @id @default(autoincrement())
+  code             String   @unique @db.VarChar(32)
+  name             String   @db.VarChar(100)
+  description      String?
+  price_cents      Int
+  currency         String   @default("byn") @db.VarChar(3)
+  period_days      Int      @default(30) @db.SmallInt
+  catalog_priority Int      @default(0) @db.SmallInt
+  has_badge        Boolean  @default(false)
+  is_active        Boolean  @default(true)
+  sort_order       Int      @default(0) @db.SmallInt
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  subscriptions coach_platform_subscriptions[]
+}
+
+/// Подписка тренера на платформу. Тренер виден в каталоге, пока current_period_end > now().
+model coach_platform_subscriptions {
+  id                   BigInt                       @id @default(autoincrement())
+  coach_id             BigInt
+  plan_id              Int
+  status               platform_subscription_status @default(active)
+  current_period_start DateTime                     @db.Timestamptz(6)
+  current_period_end   DateTime                     @db.Timestamptz(6)
+  cancel_at_period_end Boolean                      @default(false)
+  canceled_at          DateTime?                    @db.Timestamptz(6)
+  /// Когда тренеру отправлено напоминание о скором окончании периода (чтобы не слать дважды).
+  reminder_sent_at     DateTime?                    @db.Timestamptz(6)
+  created_at           DateTime                     @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime                     @default(now()) @db.Timestamptz(6)
+
+  coach    coach_profiles @relation(fields: [coach_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  plan     platform_plans @relation(fields: [plan_id], references: [id], onUpdate: NoAction)
+  payments payments[]
+
+  @@index([coach_id, current_period_end(sort: Desc)], map: "idx_coach_platform_subs_coach_period")
+  @@index([status, current_period_end], map: "idx_coach_platform_subs_status_period")
+}
+
+/// Тарифная сетка тренера (каждый тренер ведёт свою).
+model coach_offers {
+  id                 BigInt         @id @default(autoincrement())
+  coach_id           BigInt
+  title              String         @db.VarChar(150)
+  description        String?
+  price_cents        Int
+  currency           String         @default("byn") @db.VarChar(3)
+  billing_period     billing_period @default(month)
+  duration_weeks     Int?           @db.SmallInt
+  sessions_per_week  Int?           @db.SmallInt
+  includes_training  Boolean        @default(true)
+  includes_nutrition Boolean        @default(false)
+  includes_chat      Boolean        @default(false)
+  is_active          Boolean        @default(true)
+  sort_order         Int            @default(0) @db.SmallInt
+  created_at         DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime       @default(now()) @db.Timestamptz(6)
+
+  coach       coach_profiles      @relation(fields: [coach_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  engagements coach_engagements[]
+
+  @@index([coach_id, is_active], map: "idx_coach_offers_coach_active")
+}
+
+/// Сотрудничество клиента и тренера по выбранному тарифу.
+/// Цена и состав тарифа копируются (snapshot): изменение тарифа не меняет уже купленное.
+model coach_engagements {
+  id        BigInt            @id @default(autoincrement())
+  client_id BigInt
+  coach_id  BigInt
+  offer_id  BigInt?
+  status    engagement_status @default(requested)
+
+  offer_title_snapshot        String         @db.VarChar(150)
+  price_cents_snapshot        Int
+  currency_snapshot           String         @db.VarChar(3)
+  billing_period_snapshot     billing_period
+  includes_training_snapshot  Boolean
+  includes_nutrition_snapshot Boolean
+  includes_chat_snapshot      Boolean
+
+  client_message     String?
+  coach_response     String?
+  requested_at       DateTime  @default(now()) @db.Timestamptz(6)
+  accepted_at        DateTime? @db.Timestamptz(6)
+  started_at         DateTime? @db.Timestamptz(6)
+  current_period_end DateTime? @db.Timestamptz(6)
+  ended_at           DateTime? @db.Timestamptz(6)
+  end_reason         String?
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  client          users             @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  coach           coach_profiles    @relation(fields: [coach_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  offer           coach_offers?     @relation(fields: [offer_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  review          coach_reviews?
+  payments        payments[]
+  support_tickets support_tickets[]
+
+  @@index([coach_id, status], map: "idx_coach_engagements_coach_status")
+  @@index([client_id, status], map: "idx_coach_engagements_client_status")
+}
+
+/// Отзыв клиента — только по реальному сотрудничеству, один на сотрудничество.
+model coach_reviews {
+  id               BigInt    @id @default(autoincrement())
+  engagement_id    BigInt    @unique
+  coach_id         BigInt
+  client_id        BigInt
+  rating           Int       @db.SmallInt
+  text             String?
+  is_hidden        Boolean   @default(false)
+  hidden_reason    String?
+  /// Ответ тренера на отзыв.
+  coach_reply      String?
+  coach_replied_at DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  engagement coach_engagements @relation(fields: [engagement_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  coach      coach_profiles    @relation(fields: [coach_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  client     users             @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([coach_id, created_at(sort: Desc)], map: "idx_coach_reviews_coach_created")
+}
+
+/// Обращения в поддержку и споры (обрабатывает администратор).
+model support_tickets {
+  id                BigInt                  @id @default(autoincrement())
+  author_id         BigInt
+  engagement_id     BigInt?
+  subject           String                  @db.VarChar(200)
+  category          support_ticket_category @default(other)
+  status            support_ticket_status   @default(open)
+  assigned_admin_id BigInt?
+  resolution        String?
+  created_at        DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime                @default(now()) @db.Timestamptz(6)
+  closed_at         DateTime?               @db.Timestamptz(6)
+
+  author         users                     @relation("ticket_author", fields: [author_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  assigned_admin users?                    @relation("ticket_assignee", fields: [assigned_admin_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  engagement     coach_engagements?        @relation(fields: [engagement_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  messages       support_ticket_messages[]
+
+  @@index([status, created_at], map: "idx_support_tickets_status_created")
+  @@index([author_id], map: "idx_support_tickets_author")
+}
+
+model support_ticket_messages {
+  id          BigInt   @id @default(autoincrement())
+  ticket_id   BigInt
+  sender_id   BigInt
+  body        String
+  is_internal Boolean  @default(false) // внутренняя заметка администратора, не видна автору
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  ticket support_tickets @relation(fields: [ticket_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sender users           @relation(fields: [sender_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([ticket_id, created_at], map: "idx_support_ticket_messages_ticket")
+}
+
+/// Стоп-слова автоматической модерации. action: block | review. «*» в конце слова — любое окончание.
+model stop_words {
+  id         BigInt   @id @default(autoincrement())
+  phrase     String   @unique @db.VarChar(100)
+  action     String   @default("block") @db.VarChar(10)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+}
+
+/// Настройки модерации: одна строка (id = 1).
+model moderation_settings {
+  id             Int      @id @default(1) @db.SmallInt
+  auto_approve   Boolean  @default(true)
+  check_contacts Boolean  @default(true)
+  updated_at     DateTime @default(now()) @db.Timestamptz(6)
+}
+
+/// Журнал решений автоматической модерации. decision: approve | review | reject.
+model moderation_events {
+  id         BigInt   @id @default(autoincrement())
+  entity     String   @db.VarChar(20)
+  entity_id  BigInt
+  user_id    BigInt?
+  title      String   @default("") @db.VarChar(200)
+  decision   String   @db.VarChar(10)
+  reason     String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([created_at(sort: Desc)], map: "idx_moderation_events_created")
+}
+
+/// Тренировка, которую клиент собрал сам. status: private | review | public | rejected.
+model user_workouts {
+  id             BigInt    @id @default(autoincrement())
+  author_id      BigInt
+  title          String    @db.VarChar(100)
+  description    String?   @db.VarChar(500)
+  status         String    @default("private") @db.VarChar(10)
+  status_comment String?
+  source_id      BigInt?
+  copies_count   Int       @default(0)
+  published_at   DateTime? @db.Timestamptz(6)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([author_id, updated_at(sort: Desc)], map: "idx_user_workouts_author")
+  @@index([status, published_at(sort: Desc)], map: "idx_user_workouts_status")
+}
+
+model user_workout_items {
+  id          BigInt @id @default(autoincrement())
+  workout_id  BigInt
+  position    Int    @db.SmallInt
+  exercise_id BigInt
+  sets        Int    @db.SmallInt
+  reps        Int    @db.SmallInt
+  weight_kg   Int?   @db.SmallInt
+
+  @@index([workout_id, position], map: "idx_user_workout_items_workout")
+}
+
+/// Продукты, значения на 100 г. owner_id = null — общий справочник, иначе продукт виден только владельцу.
+model foods {
+  id         BigInt   @id @default(autoincrement())
+  owner_id   BigInt?
+  name       String   @db.VarChar(120)
+  calories   Int
+  protein_g  Decimal  @default(0) @db.Decimal(5, 1)
+  fat_g      Decimal  @default(0) @db.Decimal(5, 1)
+  carbs_g    Decimal  @default(0) @db.Decimal(5, 1)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+}
+
+/// План питания тренера для клиента: нормы на день и комментарий. Меню — nutrition_plan_items.
+model nutrition_plans {
+  id         BigInt   @id @default(autoincrement())
+  client_id  BigInt
+  coach_id   BigInt
+  calories   Int?
+  protein_g  Int?
+  fat_g      Int?
+  carbs_g    Int?
+  comment    String?  @db.VarChar(1000)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([client_id, coach_id])
+}
+
+/// Позиция меню. meal: breakfast | lunch | snack | dinner. Калории и БЖУ — снимок на порцию.
+model nutrition_plan_items {
+  id        BigInt  @id @default(autoincrement())
+  plan_id   BigInt
+  weekday   Int     @db.SmallInt
+  meal      String  @db.VarChar(10)
+  position  Int     @default(0) @db.SmallInt
+  food_id   BigInt?
+  name      String  @db.VarChar(120)
+  grams     Int
+  calories  Int
+  protein_g Decimal @default(0) @db.Decimal(6, 1)
+  fat_g     Decimal @default(0) @db.Decimal(6, 1)
+  carbs_g   Decimal @default(0) @db.Decimal(6, 1)
+
+  @@index([plan_id, weekday, position], map: "idx_nutrition_plan_items_plan")
+}

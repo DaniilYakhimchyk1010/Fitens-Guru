@@ -1,0 +1,2 @@
+ALTER TABLE IF EXISTS client_tasks
+ADD COLUMN IF NOT EXISTS planned_day DATE;

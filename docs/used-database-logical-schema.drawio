@@ -1,0 +1,110 @@
+<mxfile host="app.diagrams.net" modified="2026-05-15T16:38:00.000Z" agent="Cursor" version="24.7.17">
+  <diagram id="used-db-schema" name="Used DB logical schema">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="Логическая схема используемой части БД приложения Fitness SPA" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="360" y="10" width="680" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="В схему включены таблицы, которые реально используются backend/frontend. Служебная user_sessions создаётся connect-pg-simple и не имеет FK на users, поэтому не показана." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;align=left;verticalAlign=top;spacing=8" vertex="1" parent="1">
+          <mxGeometry x="40" y="790" width="1260" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="roles" value="&lt;b&gt;roles&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;code UNIQUE&lt;br&gt;name&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="40" y="70" width="220" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="user_roles" value="&lt;b&gt;user_roles&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK/FK user_id → users.id&lt;br&gt;PK/FK role_id → roles.id&lt;br&gt;assigned_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="330" y="70" width="260" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="users" value="&lt;b&gt;users&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;email UNIQUE&lt;br&gt;password_hash&lt;br&gt;first_name&lt;br&gt;last_name&lt;br&gt;birth_date&lt;br&gt;is_active&lt;br&gt;created_at&lt;br&gt;updated_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="690" y="60" width="250" height="200" as="geometry" />
+        </mxCell>
+
+        <mxCell id="user_notifications" value="&lt;b&gt;user_notifications&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;FK user_id → users.id&lt;br&gt;body&lt;br&gt;created_at&lt;br&gt;read_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="1040" y="70" width="260" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="coach_clients" value="&lt;b&gt;coach_clients&lt;/b&gt;&lt;br&gt;&lt;hr&gt;FK coach_id → users.id&lt;br&gt;PK/FK client_id → users.id&lt;br&gt;assigned_at&lt;br&gt;CHECK coach_id &lt;&gt; client_id" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="330" y="260" width="260" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client_programs" value="&lt;b&gt;client_programs&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;FK client_id → users.id&lt;br&gt;FK coach_id → users.id&lt;br&gt;name&lt;br&gt;status&lt;br&gt;starts_on&lt;br&gt;ends_on&lt;br&gt;created_at&lt;br&gt;updated_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="690" y="310" width="270" height="190" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client_training_days" value="&lt;b&gt;client_training_days&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;FK client_id → users.id&lt;br&gt;weekday_code&lt;br&gt;created_at&lt;br&gt;UNIQUE(client_id, weekday_code)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="40" y="440" width="270" height="140" as="geometry" />
+        </mxCell>
+
+        <mxCell id="progress_metrics" value="&lt;b&gt;progress_metrics&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;FK client_id → users.id&lt;br&gt;metric_date&lt;br&gt;age_years&lt;br&gt;height_cm&lt;br&gt;weight_kg&lt;br&gt;chest_cm&lt;br&gt;waist_cm&lt;br&gt;hips_cm&lt;br&gt;note&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="40" y="620" width="270" height="160" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client_tasks" value="&lt;b&gt;client_tasks&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;FK client_id → users.id&lt;br&gt;FK program_id → client_programs.id&lt;br&gt;FK exercise_id → exercises.id&lt;br&gt;valid_from&lt;br&gt;valid_until&lt;br&gt;planned_day&lt;br&gt;planned_weekday&lt;br&gt;title&lt;br&gt;exercise_name&lt;br&gt;planned_weight_kg / sets / reps&lt;br&gt;actual_weight_kg / sets / reps&lt;br&gt;is_completed&lt;br&gt;completed_at&lt;br&gt;coach_comment&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="690" y="560" width="300" height="220" as="geometry" />
+        </mxCell>
+
+        <mxCell id="exercises" value="&lt;b&gt;exercises&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;muscle_group&lt;br&gt;name&lt;br&gt;description&lt;br&gt;instruction_text&lt;br&gt;media_image_url&lt;br&gt;media_video_url&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="1040" y="350" width="260" height="170" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client_task_comments" value="&lt;b&gt;client_task_comments&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;FK task_id → client_tasks.id&lt;br&gt;FK coach_id → users.id&lt;br&gt;comment_text&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+          <mxGeometry x="1040" y="620" width="260" height="140" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_roles_user_roles" value="roles.id 1:N user_roles.role_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="roles" target="user_roles">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_users_user_roles" value="users.id 1:N user_roles.user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="user_roles">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_users_notifications" value="users.id 1:N user_notifications.user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="user_notifications">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_users_coach_clients_coach" value="users.id 1:N coach_clients.coach_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="coach_clients">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_users_coach_clients_client" value="users.id 1:1 coach_clients.client_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="coach_clients">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_users_programs_client" value="users.id 1:N client_programs.client_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="client_programs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_users_programs_coach" value="users.id 1:N client_programs.coach_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="client_programs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_users_training_days" value="users.id 1:N client_training_days.client_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="client_training_days">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_users_metrics" value="users.id 1:N progress_metrics.client_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="progress_metrics">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_users_tasks" value="users.id 1:N client_tasks.client_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="client_tasks">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_programs_tasks" value="client_programs.id 1:N client_tasks.program_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="client_programs" target="client_tasks">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_exercises_tasks" value="exercises.id 1:N client_tasks.exercise_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="exercises" target="client_tasks">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_tasks_comments" value="client_tasks.id 1:N client_task_comments.task_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="client_tasks" target="client_task_comments">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_users_comments" value="users.id 1:N client_task_comments.coach_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="users" target="client_task_comments">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

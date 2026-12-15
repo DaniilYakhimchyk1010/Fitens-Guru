@@ -1,0 +1,10 @@
+# В образ попадают только backend и frontend, без секретов и загруженных файлов.
+*
+!backend
+!frontend
+**/node_modules
+**/.env
+**/.env.*
+backend/uploads
+frontend/dist
+frontend/android

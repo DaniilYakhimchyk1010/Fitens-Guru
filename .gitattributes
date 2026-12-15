@@ -1,0 +1,2 @@
+# Скрипты для Linux-образов Docker — только LF
+deploy/nginx/docker-entrypoint.d/*.sh text eol=lf

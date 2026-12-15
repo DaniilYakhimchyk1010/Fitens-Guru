@@ -1,0 +1,43 @@
+node_modules/
+dist/
+*.log
+
+# Секреты
+.env
+.env.*
+!.env.example
+!frontend/.env.mobile
+client_secret_*.json
+учетные данные для входа.txt
+deploy/nginx/ssl/*
+!deploy/nginx/ssl/*.ps1
+*.pem
+*.key
+*.jks
+*.keystore
+
+# Загруженные пользователями файлы и копии базы
+backend/uploads/
+backups/
+*.dump
+
+# Сборка мобильного приложения
+frontend/android/app/src/main/assets/public/
+frontend/android/**/build/
+frontend/android/.gradle/
+
+# Внутренние заметки
+/docs/audit/
+/APP_CONTEXT.md
+
+# Учебные материалы, не нужные для работы сервиса
+/*.docx
+/*.pdf
+/*.txt
+/*.drawio
+/*.png
+/_lab_extract/
+/testing-assignment/
+/tools/*.txt
+/.claude/
+~$*

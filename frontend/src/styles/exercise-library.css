@@ -1,0 +1,207 @@
+/* Библиотека упражнений администратора (ExerciseLibraryModal.jsx).
+   До 1024 px — полноэкранный слой: экран списка или экран редактора (data-view).
+   От 1024 px — большое окно: список слева, редактор справа. */
+
+.exlib {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  background: var(--bg);
+  animation: ui-sheet-in var(--motion-slow) var(--ease-out);
+}
+.ui-layer.is-closing .exlib { animation: ui-sheet-out var(--motion-base) var(--ease-in) forwards; }
+.exlib__frame { display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; min-height: 0; }
+
+.exlib__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-2) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.exlib__title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.exlib__title > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exlib__back { margin-left: calc(-1 * var(--space-2)); }
+.exlib__frame[data-view="list"] .exlib__back,
+.exlib__frame[data-view="list"] .exlib__title-edit,
+.exlib__frame[data-view="edit"] .exlib__title-list { display: none; }
+
+.exlib__body { min-height: 0; display: grid; }
+.exlib__list, .exlib-form__scroll, .exlib-instruction { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.exlib__list, .exlib__editor { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.exlib__frame[data-view="list"] .exlib__editor,
+.exlib__frame[data-view="edit"] .exlib__list { display: none; }
+
+/* ——— Список ——— */
+.exlib__list { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }
+.exlib__list > * { flex-shrink: 0; }
+.exlib__tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+.exlib__search { min-height: 44px; }
+.exlib__chips, .exlib-choice { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: var(--space-1); }
+.exlib-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.exlib-chip span { color: var(--muted); font-size: var(--text-xs); }
+.exlib-chip:hover { border-color: var(--border-strong); }
+.exlib-chip.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.exlib-chip.is-on span { color: var(--accent-ink); }
+.exlib-chip--gap { border-style: dashed; }
+
+.exlib__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.exlib-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.exlib-row:hover { background: var(--surface); }
+.exlib-row.is-active { background: var(--surface-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.exlib-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-ink) center / cover no-repeat;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--muted);
+}
+.exlib-row__text { display: grid; gap: 2px; min-width: 0; }
+.exlib-row__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exlib-row__meta { font-size: var(--text-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exlib-row__flag { font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }
+.exlib__empty { margin: var(--space-4) 0; text-align: center; }
+
+/* ——— Редактор ——— */
+.exlib__editor { display: flex; flex-direction: column; overflow: hidden; }
+.exlib__placeholder { margin: auto; display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-5); }
+.exlib__placeholder-title { margin: 0; color: var(--muted); }
+
+.exlib-form { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.exlib-form__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-5);
+}
+.exlib-card {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.exlib-card__title { float: left; width: 100%; padding: 0; margin: 0; font-size: var(--text-md); font-weight: 700; }
+.exlib-card__title + * { clear: both; }
+
+.exlib-segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  justify-self: start;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px;
+  gap: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+}
+.exlib-segmented__item {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.exlib-segmented__item.is-on { background: var(--accent); color: var(--on-accent); }
+
+.exlib-instruction { min-height: 280px; font-family: var(--font); line-height: var(--leading-body); }
+.exlib-preview {
+  min-height: 200px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.exlib-media { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.exlib-media__img, .exlib-media__none {
+  width: 120px;
+  height: 120px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--surface-ink);
+}
+.exlib-media__none { display: grid; place-items: center; color: var(--muted); font-size: var(--text-sm); }
+.exlib-media__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.exlib-media__hint { flex-basis: 100%; margin: 0; font-size: var(--text-xs); overflow-wrap: anywhere; }
+.exlib-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+.exlib-video-link { color: var(--accent); }
+
+.exlib-form__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.exlib-form__state { flex: 1 1 auto; min-width: 0; font-size: var(--text-xs); }
+.btn.btn--text.exlib-form__delete { color: var(--danger); }
+
+@media (max-width: 639px) {
+  .exlib__tools { grid-template-columns: minmax(0, 1fr); }
+  .exlib__chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4) 2px; scrollbar-width: none; }
+  .exlib-chip { flex: 0 0 auto; }
+  .exlib-form__state { display: none; }
+  .exlib-form__bar .btn--primary { flex: 1 1 auto; }
+  .exlib-media { grid-template-columns: 88px minmax(0, 1fr); }
+  .exlib-media__img, .exlib-media__none { width: 88px; height: 88px; }
+}
+
+@media (min-width: 640px) {
+  .exlib { height: calc(100dvh - 2 * var(--space-4)); border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border); }
+}
+
+@media (min-width: 1024px) {
+  .exlib { width: min(1240px, 100%); height: min(900px, calc(100dvh - 2 * var(--space-4))); animation-name: ui-dialog-in; }
+  .exlib__frame[data-view] .exlib__back,
+  .exlib__frame[data-view] .exlib__title-edit { display: none; }
+  .exlib__frame[data-view] .exlib__title-list { display: block; }
+  .exlib__body { grid-template-columns: 380px minmax(0, 1fr); }
+  .exlib__frame[data-view] .exlib__list,
+  .exlib__frame[data-view] .exlib__editor { display: flex; }
+  .exlib__list { border-right: 1px solid var(--border); }
+  .exlib__tools { grid-template-columns: minmax(0, 1fr); }
+  .exlib-form__scroll { padding: var(--space-4) var(--space-5) var(--space-5); }
+  .exlib-form__bar { padding: var(--space-3) var(--space-5); }
+}

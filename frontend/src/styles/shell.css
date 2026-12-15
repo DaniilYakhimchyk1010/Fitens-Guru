@@ -1,0 +1,178 @@
+/*
+ * Каркас мобильного экрана (DESIGN_RULES.md, раздел 5): шапка 56 px, нижнее меню 64 px,
+ * панель главного действия. Подключается последним. Без !important: у шапки и меню
+ * свои классы (.fg-header, .fg-nav), старые правила .topbar / .bottom-nav на них не действуют.
+ */
+
+/* ---------- Контейнер экрана ---------- */
+.app.app--mx {
+  max-width: 100%;
+  padding: 0 16px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-4));
+}
+body.tg-mini-app .app.app--mx {
+  padding-bottom: calc(var(--bottom-nav-h) + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)) + var(--space-4));
+}
+@media (min-width: 640px) {
+  .app.app--mx { padding-left: 24px; padding-right: 24px; }
+}
+body.keyboard-open .app.app--mx { padding-bottom: var(--space-4); }
+
+/* ---------- Шапка (5.1) ---------- */
+.fg-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--header-h);
+  margin: 0 -16px var(--space-2);
+  padding: env(safe-area-inset-top, 0px) 6px 0;
+  background: var(--bg);
+  border-bottom: 1px solid transparent;
+}
+body.tg-mini-app .fg-header { padding-top: 0; }
+@media (min-width: 640px) {
+  .fg-header { margin-left: -24px; margin-right: -24px; padding-left: 14px; padding-right: 14px; }
+}
+.fg-header--no-lead { padding-left: 16px; }
+.fg-header__lead { display: flex; }
+.fg-header__title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: 0;
+}
+.fg-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.fg-header__actions .dashboard-top-actions { display: flex; align-items: center; gap: 2px; }
+
+/* Кнопка «назад» в шапке заменяет внутреннюю строку «← К клиентам» на телефоне. */
+.app--mx .coach-workspace-backrow { display: none; }
+
+/* ---------- Нижнее меню (5.2) ---------- */
+.fg-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-nav);
+  display: grid;
+  grid-template-columns: repeat(var(--fg-nav-cols, 4), minmax(0, 1fr));
+  min-height: var(--bottom-nav-h);
+  padding: 0 4px env(safe-area-inset-bottom, 0px);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+body.tg-mini-app .fg-nav { padding-bottom: var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)); }
+body.keyboard-open .fg-nav { display: none; }
+
+.fg-nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--bottom-nav-h);
+  color: var(--muted);
+  text-align: center;
+}
+.fg-nav__pill {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+}
+.fg-nav__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.fg-nav__item:hover .fg-nav__pill { background: var(--surface-soft); }
+.fg-nav__item.is-active { color: var(--text); }
+.fg-nav__item.is-active .fg-nav__pill { background: var(--accent); color: var(--on-accent); }
+.fg-nav__item.is-active .fg-nav__label { font-weight: 700; }
+.fg-nav__item:focus-visible { box-shadow: none; }
+.fg-nav__item:focus-visible .fg-nav__pill { box-shadow: var(--focus-ring); }
+
+.fg-nav__badge {
+  position: absolute;
+  top: -4px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  border: 2px solid var(--bg);
+  box-sizing: content-box;
+}
+.fg-nav__item.is-active .fg-nav__badge { background: var(--text); color: var(--bg); }
+.fg-nav__badge--dot { min-width: 8px; height: 8px; padding: 0; top: 0; right: 12px; }
+
+/* ---------- Панель главного действия (5.3) ---------- */
+.card { --action-bar-bg: var(--surface); }
+.ui-action-bar {
+  position: sticky;
+  bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding: var(--space-3) 0;
+  background: var(--action-bar-bg, var(--bg));
+  border-top: 1px solid var(--border);
+}
+body.tg-mini-app .ui-action-bar { bottom: calc(var(--bottom-nav-h) + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px))); }
+.ui-action-bar--no-nav,
+body.keyboard-open .ui-action-bar { bottom: 0; }
+.ui-action-bar__hint { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: 16px; }
+.ui-action-bar__actions { display: flex; flex-direction: column; gap: var(--space-2); }
+.ui-action-bar__actions > .btn { width: 100%; }
+
+/* На десктопе нижнего меню нет — панель прилипает к низу окна. */
+@media (min-width: 1024px) {
+  .ui-action-bar { bottom: 0; }
+  .ui-action-bar__actions { flex-direction: row; justify-content: flex-end; }
+  .ui-action-bar__actions > .btn { width: auto; }
+}
+
+/* Колокольчик уведомлений: кнопка-иконка без плашки, точка — есть непрочитанные. */
+.fg-bell { position: relative; }
+.fg-bell__dot {
+  position: absolute;
+  top: 10px;
+  right: 11px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+}
+
+/* Элементы сетки по умолчанию не сжимаются уже своего содержимого (min-width: auto),
+   из-за этого карточка с длинной полосой вкладок раздвигала экран. */
+.app--mx .grid.main > *,
+.app--mx .coach-layout > *,
+.app--mx .coach-right-pane > * { min-width: 0; }

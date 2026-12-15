@@ -1,0 +1,425 @@
+/* Агрегатор тренеров: карточка тренера и модерация. Использует переменные темы (theme-accmate.css). */
+
+/* --- Бейдж статуса модерации --- */
+.moderation-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill, 999px);
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.moderation-badge--neutral { background: var(--surface-soft); color: var(--muted); border-color: var(--border); }
+.moderation-badge--warn { background: rgba(245, 197, 24, 0.14); color: var(--warn, #f5c518); }
+.moderation-badge--ok { background: var(--accent-soft); color: var(--accent-ink, var(--accent)); }
+.moderation-badge--danger { background: rgba(255, 107, 74, 0.14); color: var(--danger, #ff6b4a); }
+
+/* --- Карточка тренера --- */
+.coach-card-hub { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.coach-card-status {
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.coach-card-status p { margin: 0; }
+.coach-card-status__head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.coach-card-status--draft { border-left-color: var(--border-strong, var(--border)); }
+.coach-card-status--pending { border-left-color: var(--warn, #f5c518); }
+.coach-card-status--approved { border-left-color: var(--accent); }
+.coach-card-status--rejected,
+.coach-card-status--blocked { border-left-color: var(--danger, #ff6b4a); }
+.coach-card-status__comment {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  white-space: pre-wrap;
+}
+
+.coach-card-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-ink, var(--accent));
+}
+
+.coach-card-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.coach-card-fieldset:disabled { opacity: 0.72; }
+.coach-card-form textarea,
+.coach-cert-form textarea { width: 100%; resize: vertical; }
+
+.coach-card-form__top { display: grid; grid-template-columns: 112px 1fr; gap: var(--space-3); align-items: start; }
+.coach-card-form__names { display: flex; flex-direction: column; gap: var(--space-3); }
+.coach-card-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+@media (max-width: 520px) {
+  .coach-card-form__row { grid-template-columns: 1fr; }
+}
+
+.coach-card-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-soft);
+  border: 1px dashed var(--border-strong, var(--border));
+  color: var(--muted);
+  cursor: pointer;
+}
+.coach-card-photo img { width: 100%; height: 100%; object-fit: cover; }
+.coach-card-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.coach-card-fieldset:disabled .coach-card-photo { cursor: default; }
+
+.coach-card-segmented { position: static; margin-bottom: 0; }
+
+.chip-group { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.chip {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  border-radius: var(--radius-pill, 999px);
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  min-height: 34px;
+}
+.chip:hover:not(:disabled) { border-color: var(--accent); }
+.chip--on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent, #121212);
+  font-weight: 700;
+}
+.chip:disabled { opacity: 0.4; cursor: not-allowed; }
+.chip--static { cursor: default; background: var(--surface-soft); }
+
+.coach-card-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+.coach-card-section {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.coach-card-section h3 { margin: 0; font-size: 1rem; }
+.coach-card-section > p { margin: 0; }
+
+.coach-cert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.coach-cert {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+.coach-cert > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.coach-cert__aside { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
+.coach-cert-form { margin-top: var(--space-2); }
+
+.coach-card-missing { margin: 0; padding-left: 1.2em; color: var(--warn, #f5c518); }
+.coach-card-submit button { align-self: flex-start; }
+
+/* --- Модерация --- */
+.moderation-hub { display: flex; flex-direction: column; gap: var(--space-3); }
+.moderation-count {
+  display: inline-block;
+  margin-left: 6px;
+  min-width: 1.6em;
+  padding: 0 6px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.moderation-empty { padding: var(--space-4) 0; text-align: center; }
+
+.moderation-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.moderation-item {
+  width: 100%;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  text-align: left;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.moderation-item:hover { border-color: var(--accent); }
+.moderation-item__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.moderation-item__title { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.moderation-item__meta { font-size: 12px; }
+
+.moderation-avatar {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 700;
+}
+.moderation-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.moderation-avatar--lg { width: 84px; height: 84px; font-size: 1.4rem; }
+
+.moderation-detail { display: flex; flex-direction: column; gap: var(--space-3); }
+.moderation-detail > .link-btn { align-self: flex-start; }
+.moderation-detail__head { display: flex; gap: var(--space-3); align-items: center; }
+.moderation-detail__head h3 { margin: 0; }
+.moderation-detail__head p { margin: 0 0 var(--space-1); }
+
+.moderation-facts { display: grid; grid-template-columns: 140px 1fr; gap: var(--space-2) var(--space-3); margin: 0; }
+.moderation-facts dt { color: var(--muted); }
+.moderation-facts dd { margin: 0; min-width: 0; }
+.moderation-facts__bio { white-space: pre-wrap; }
+@media (max-width: 520px) {
+  .moderation-facts { grid-template-columns: 1fr; }
+  .moderation-facts dd { margin-bottom: var(--space-2); }
+}
+
+.moderation-warning {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: rgba(245, 197, 24, 0.12);
+  color: var(--warn, #f5c518);
+}
+.moderation-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.moderation-decision__buttons { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+/* --- Регистрация: выбор типа аккаунта --- */
+.account-type-switch { margin-bottom: var(--space-3); }
+.account-type-hint { margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: var(--text-sm, 0.875rem); }
+
+/* Тема перекрашивает все кнопки; .chip, .agg-seg и .moderation-item исключены из того правила
+   в theme-accmate.css, поэтому выбранное состояние задаём здесь. */
+.segmented-tabs .segmented-tab.agg-seg {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+}
+.segmented-tabs .segmented-tab.agg-seg:not(.is-active):hover { color: var(--text); background: var(--surface); }
+.segmented-tabs .segmented-tab.agg-seg.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent, #121212);
+  font-weight: 700;
+}
+.segmented-tabs .segmented-tab.agg-seg.is-active:hover { background: var(--accent); color: var(--on-accent, #121212); }
+.segmented-tabs .segmented-tab.agg-seg.is-active .moderation-count { background: rgba(0, 0, 0, 0.2); }
+
+/* --- Размещение в каталоге --- */
+.listing-hub { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.listing-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border-left: 4px solid var(--border);
+}
+.listing-status p { margin: 0; }
+.listing-status--ok { border-left-color: var(--accent); }
+.listing-status--warn { border-left-color: var(--warn, #f5c518); }
+.listing-status__main { font-size: var(--text-lg, 1.125rem); font-weight: 700; }
+
+.listing-plans { display: grid; gap: var(--space-2); }
+@media (min-width: 640px) {
+  .listing-plans { grid-template-columns: 1fr 1fr; }
+}
+.listing-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  cursor: pointer;
+  min-height: 44px;
+}
+.listing-plan:hover { border-color: var(--border-strong, var(--border)); }
+.listing-plan--on { border-color: var(--accent); }
+.listing-plan:has(.listing-plan__radio:focus-visible) { box-shadow: var(--focus-ring); }
+/* Радиокнопка остаётся для клавиатуры и экранных дикторов, но визуально — вся карточка. */
+.listing-plan__radio { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.listing-plan__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.listing-plan__price {
+  font-size: var(--text-2xl, 1.75rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight, 1.2);
+}
+.listing-plan__price small { font-size: var(--text-sm, 0.875rem); font-weight: 400; color: var(--muted); }
+.listing-plan__features { margin: var(--space-1) 0 0; padding-left: 1.1em; color: var(--muted); font-size: var(--text-sm, 0.875rem); }
+
+.listing-action { display: flex; flex-direction: column; gap: var(--space-2); }
+.listing-action__hint { margin: 0; font-size: var(--text-sm, 0.875rem); color: var(--muted); }
+.listing-action button[type="submit"] { width: 100%; min-height: 48px; }
+.listing-action .link-btn { align-self: center; min-height: 44px; }
+
+.listing-payments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.listing-payment {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.listing-payment:last-child { border-bottom: 0; }
+.listing-payment > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.listing-payment__aside { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.listing-payment__amount { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.skeleton { background: var(--surface-soft); border-radius: var(--radius-md); animation: skeleton-pulse 1.2s ease-in-out infinite alternate; }
+.skeleton--block { height: 96px; }
+@keyframes skeleton-pulse { from { opacity: 0.6; } to { opacity: 1; } }
+
+/* --- Учебная касса: полноэкранный поток оплаты --- */
+.checkout-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.checkout-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.checkout-head .link-btn { min-height: 44px; }
+.checkout-head__title { font-weight: 700; }
+.checkout-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4) 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.checkout-body h2 { margin: 0; font-size: var(--text-xl, 1.375rem); outline: none; }
+.checkout-summary { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-3); margin: 0; }
+.checkout-summary dt { color: var(--muted); }
+.checkout-summary dd { margin: 0; text-align: right; }
+.checkout-summary__amount { font-size: var(--text-2xl, 1.75rem); font-weight: 900; font-variant-numeric: tabular-nums; }
+.checkout-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: rgba(245, 197, 24, 0.12);
+  color: var(--warn, #f5c518);
+  font-size: var(--text-sm, 0.875rem);
+}
+.checkout-decline { align-self: flex-start; min-height: 44px; }
+.checkout-result { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--border); }
+.checkout-result p { margin: 0; }
+.checkout-result--ok { border-left-color: var(--accent); }
+.checkout-result--fail { border-left-color: var(--danger, #ff6b4a); }
+.checkout-action {
+  padding: var(--space-3) 16px calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.checkout-action button { width: 100%; max-width: 560px; min-height: 48px; display: block; margin: 0 auto; }
+.coach-card-views { position: static; margin-bottom: var(--space-3); }
+.coach-card-status__link { align-self: flex-start; min-height: 44px; padding: 0; }
+
+/* .link-btn в styles.css растянут на всю ширину — в агрегаторе текстовые кнопки по размеру текста. */
+.checkout-head .link-btn,
+.checkout-decline,
+.listing-action .link-btn,
+.coach-card-status__link {
+  width: auto;
+  margin-top: 0;
+  flex: 0 0 auto;
+}
+.checkout-head__title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ——— Набор клиентов (лимит тренера) ——— */
+.coach-capacity { border-top: 0; padding-top: 0; padding-bottom: var(--space-4); }
+.coach-capacity__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.coach-capacity__meter { display: flex; flex-direction: column; gap: var(--space-2); }
+.coach-capacity__count { margin: 0; color: var(--muted); }
+.coach-capacity__count strong { color: var(--text); font-size: var(--text-lg, 1.25rem); }
+.coach-capacity__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+.coach-capacity__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--motion-base, 200ms) var(--ease-out, ease-out);
+}
+.coach-capacity__bar.is-full > span { background: var(--warn, #f5b942); }
+.coach-capacity__form { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
+.coach-capacity__form label { font-weight: 500; font-size: var(--text-sm); color: var(--muted); }
+.coach-capacity__controls { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.coach-capacity__stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface);
+}
+.coach-capacity__stepper .btn--icon { font-size: 1.25rem; }
+.coach-capacity__stepper input {
+  width: 64px;
+  min-height: 44px;
+  text-align: center;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-weight: 700;
+  -moz-appearance: textfield;
+}
+.coach-capacity__stepper input::-webkit-outer-spin-button,
+.coach-capacity__stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.coach-capacity__hint { margin: 0; font-size: var(--text-sm); color: var(--muted); }
+.coach-capacity__hint.is-error { color: var(--danger, #ff6b4a); }
+.coach-admin-card__capacity { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }

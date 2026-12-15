@@ -1,0 +1,168 @@
+/* Экран «Прогресс»: плитки замеров тела и силовой прогресс (ProgressHub.jsx). */
+.progress-hub { display: grid; gap: var(--space-5); }
+
+.progress-section { display: grid; gap: var(--space-3); }
+.progress-section__head { display: grid; gap: 4px; }
+.progress-section__title { margin: 0; font-size: var(--text-xl); font-weight: 700; }
+.progress-section__lead { margin: 0; font-size: var(--text-sm); }
+
+/* ——— Плитки замеров ——— */
+.progress-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.progress-tile {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.progress-tile__main {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 132px;
+  padding: var(--space-3);
+  padding-right: 48px;
+  text-align: left;
+  color: var(--text);
+  border-radius: inherit;
+}
+.progress-tile__main:hover { background: var(--surface-soft); }
+.progress-tile__label { font-size: var(--text-sm); color: var(--muted); }
+.progress-tile__value { font-size: var(--text-2xl); font-weight: 700; line-height: 1.1; }
+.progress-tile__value small { font-size: var(--text-sm); font-weight: 400; color: var(--muted); }
+.progress-tile__change { font-size: var(--text-xs); color: var(--muted); }
+.progress-tile__add { position: absolute; top: 6px; right: 6px; }
+
+.progress-spark { display: block; width: 100%; height: 24px; margin-top: auto; }
+.progress-spark--empty { height: 24px; }
+.progress-spark polyline { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.progress-spark--muted polyline { stroke: var(--muted); }
+.progress-spark--accent polyline { stroke: var(--accent); }
+
+/* ——— Шторка с графиком ——— */
+.progress-detail { display: grid; gap: var(--space-3); }
+.progress-periods { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+.progress-periods__chip {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.progress-periods__chip.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+
+.progress-chart { margin: 0; }
+.progress-chart svg { display: block; width: 100%; height: auto; }
+.progress-chart__grid { stroke: var(--border); stroke-dasharray: 3 4; }
+.progress-chart__line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.progress-chart__dot { fill: var(--accent); }
+.progress-chart__dot.is-last { stroke: var(--bg); stroke-width: 2; }
+.progress-chart__label { fill: var(--muted); font-size: 11px; }
+
+.progress-history { list-style: none; margin: 0; padding: 0; display: grid; }
+.progress-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+.progress-history li:last-child { border-bottom: 0; }
+.progress-add { display: grid; gap: var(--space-3); }
+
+/* ——— Сила ——— */
+.progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.progress-stats--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.progress-stat {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.progress-stat__label { font-size: var(--text-xs); color: var(--muted); }
+.progress-stat__value { font-size: var(--text-xl); font-weight: 700; }
+.progress-stat__value small { font-size: var(--text-sm); font-weight: 400; color: var(--muted); }
+.progress-stat__hint { font-size: var(--text-xs); color: var(--muted); }
+.progress-stat__hint.is-up { color: var(--accent); }
+
+.progress-volume, .progress-muscles {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.progress-volume__title { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--muted); }
+.progress-volume__bars { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; height: 132px; }
+.progress-volume__col { display: grid; grid-template-rows: 1fr auto; gap: 4px; min-width: 0; }
+.progress-volume__bar {
+  align-self: end;
+  width: 100%;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--surface-ink);
+}
+.progress-volume__bar.is-current { background: var(--accent); }
+.progress-volume__label {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress-muscles { display: grid; gap: var(--space-1); }
+.progress-muscles .progress-volume__title { margin-bottom: 2px; }
+.progress-muscles__row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.progress-muscles__row .muted { text-align: right; }
+.progress-muscles__track { height: 8px; border-radius: var(--radius-pill); background: var(--surface-ink); overflow: hidden; }
+.progress-muscles__track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+.progress-exercises { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.progress-exercise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.progress-exercise:hover { background: var(--surface-soft); }
+.progress-exercise .progress-spark { grid-column: 1 / -1; }
+.progress-exercise__body { display: grid; gap: 2px; min-width: 0; }
+.progress-exercise__name { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; font-weight: 700; }
+.progress-exercise__meta { font-size: var(--text-xs); }
+.progress-exercise__score { display: grid; justify-items: end; gap: 1px; font-size: var(--text-xs); }
+.progress-exercise__best { font-size: var(--text-lg); font-weight: 700; }
+.progress-exercise__up { color: var(--accent); font-weight: 700; }
+.progress-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+
+@media (min-width: 640px) {
+  .progress-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .progress-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

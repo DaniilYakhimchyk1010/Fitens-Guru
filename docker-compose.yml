@@ -1,0 +1,96 @@
+name: fitness_course
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: fitness_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fitness_db
+      POSTGRES_USER: fitness_user
+      POSTGRES_PASSWORD: fitness_pass
+    ports:
+      # Снаружи 5433: порт 5432 обычно занят локальным PostgreSQL для разработки.
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitness_user -d fitness_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fitness_backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      # Учебная касса агрегатора (деньги не списываются) — для демонстрации дипломного проекта.
+      # Поставьте "0", когда будет подключён настоящий платёжный провайдер.
+      MOCK_PAYMENTS: ${MOCK_PAYMENTS:-1}
+      TRUST_PROXY: "1"
+      PORT: "4000"
+      BIND_HOST: "0.0.0.0"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: fitness_db
+      DB_USER: fitness_user
+      DB_PASSWORD: fitness_pass
+      SESSION_SECRET: ${SESSION_SECRET:?Задайте SESSION_SECRET в файле .env}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-https://localhost,https://127.0.0.1}
+      # Ссылки на загрузки (фото/видео упражнений) — только https, иначе браузер: «небезопасно» / смешанный контент.
+      PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-https://localhost}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://localhost}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      # Первый администратор создаётся при старте, если такого email ещё нет в базе.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@fitness.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    expose:
+      - "4000"
+    volumes:
+      # Фото/медиа не должны пропадать при пересборке образа backend
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+    container_name: fitness_frontend
+    restart: unless-stopped
+    expose:
+      - "3000"
+
+  nginx:
+    build:
+      context: .
+      dockerfile: deploy/nginx/Dockerfile
+    container_name: fitness_nginx
+    restart: unless-stopped
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      # Свои cert.pem + key.pem → без предупреждения (mkcert / Let's Encrypt). Пустая папка → самоподпись при старте.
+      - ./deploy/nginx/ssl:/etc/nginx/ssl
+    depends_on:
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_healthy
+
+volumes:
+  pg_data:

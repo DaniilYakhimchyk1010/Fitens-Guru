@@ -1,0 +1,2 @@
+ALTER TABLE IF EXISTS progress_metrics
+ADD COLUMN IF NOT EXISTS height_cm NUMERIC(5,2);
