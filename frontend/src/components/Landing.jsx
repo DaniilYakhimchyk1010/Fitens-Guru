@@ -25,34 +25,6 @@ const STEPS = [
   },
 ];
 
-const FEATURES = [
-  { title: "План по дням", text: "Упражнения, подходы, повторы, вес и отдых — тренер расписывает, вы выполняете." },
-  { title: "Тренировка с таймером", text: "Идёте по упражнениям, таймер считает отдых, фактический вес сохраняется." },
-  { title: "Прогресс", text: "Вес и обхваты на графиках, рекорды и объём тренировок — и вам, и тренеру." },
-  { title: "Питание", text: "Дневник блюд и калорий, если питание входит в тариф тренера." },
-  { title: "Чат с тренером", text: "Вопросы по технике и плану — рядом с самим планом, если чат входит в тариф тренера." },
-  { title: "Телефон и браузер", text: "Приложение для Android и веб-версия с теми же данными." },
-];
-
-const COACH_POINTS = [
-  {
-    title: "Клиенты приходят с целью",
-    text: "В заявке — выбранный тариф и что человек хочет получить. Вы принимаете или отказываете с причиной.",
-  },
-  {
-    title: "Свои тарифы",
-    text: "До 6 тарифов: цена, срок, что входит — план, питание, чат. Деньги клиента идут вам.",
-  },
-  {
-    title: "Рейтинг, который не подделать",
-    text: "Отзывы оставляют только ваши клиенты. На каждый можно ответить публично.",
-  },
-  {
-    title: "Работа в одном окне",
-    text: "Планы по дням, выполнение, замеры, чат и заметки по каждому клиенту.",
-  },
-];
-
 function Wordmark() {
   return (
     <span className="landing-wordmark">
@@ -100,7 +72,6 @@ export default function Landing({ onRegister, onLogin }) {
         </a>
         <nav className="landing-header__nav" aria-label="Разделы">
           <a href="#landing-how">Как это работает</a>
-          <a href="#landing-coach">Тренерам</a>
         </nav>
         <Button variant="text" onClick={onLogin}>
           Войти
@@ -138,39 +109,6 @@ export default function Landing({ onRegister, onLogin }) {
               </li>
             ))}
           </ol>
-        </section>
-
-        <section className="landing-section" aria-labelledby="landing-features">
-          <h2 id="landing-features">Что будет в приложении после выбора тренера</h2>
-          <dl className="landing-features">
-            {FEATURES.map((f) => (
-              <div key={f.title}>
-                <dt>{f.title}</dt>
-                <dd>{f.text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section className="landing-section landing-coach" aria-labelledby="landing-coach">
-          <h2 id="landing-coach">Тренерам: клиенты из каталога, а не из сторис</h2>
-          <p className="landing-lead">
-            Заполните карточку, пройдите проверку и задайте свои тарифы. Клиенты находят вас по фильтрам и пишут
-            заявку сами. Размещение в каталоге — 30 BYN за 30 дней.
-          </p>
-          <dl className="landing-features landing-features--two">
-            {COACH_POINTS.map((f) => (
-              <div key={f.title}>
-                <dt>{f.title}</dt>
-                <dd>{f.text}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="landing-cta">
-            <Button variant="secondary" onClick={() => onRegister("coach")}>
-              Стать тренером в каталоге
-            </Button>
-          </div>
         </section>
 
         <section className="landing-final" aria-labelledby="landing-final">

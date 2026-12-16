@@ -50,7 +50,6 @@ import AdminUserDetailModal, {
 } from "./components/AdminUserDetailModal";
 import AdminClientDetailModal from "./components/AdminClientDetailModal";
 import { ageFromBirthDate } from "./utils/ageLabels";
-import { muscleGroupLabel } from "./constants/muscleGroups";
 import { exerciseAllowsExternalWeight } from "./constants/loadTypes";
 import { normalizeMediaUrl } from "./utils/mediaUrl";
 import {
@@ -60,6 +59,7 @@ import {
   prepareTelegramUi,
 } from "./telegram";
 import { INT_INPUT_PROPS, digitsOnly } from "./utils/intInput";
+import AssignExerciseForm from "./components/coach/AssignExerciseForm";
 import TrainingScheduleSection from "./components/TrainingScheduleSection";
 import ProgressHub from "./components/ProgressHub";
 
@@ -280,15 +280,6 @@ function todayIsoDateInputMax() {
 
 // До ответа сервера ничего не открываем, чтобы форма своего плана не мелькала у клиента с тренером.
 const NO_CLIENT_ACCESS = { selfPlan: false, coach: false, chat: false, nutrition: false };
-
-const COACH_TODO_DRAFT_EMPTY = {
-  exerciseId: "",
-  plannedWeekday: "",
-  title: "",
-  plannedWeightKg: "",
-  plannedSets: "",
-  plannedReps: "",
-};
 
 /** Черновики комментариев тренера из актуальных задач выбранного клиента. */
 function coachCommentDraftsFromTodos(todos) {
@@ -853,7 +844,6 @@ function App() {
     coachId: "",
     clientId: "",
   });
-  const [coachTodoDraft, setCoachTodoDraft] = useState({ ...COACH_TODO_DRAFT_EMPTY });
   const [openedTodoInstructionId, setOpenedTodoInstructionId] = useState("");
   const [instructionTab, setInstructionTab] = useState("guide");
   const [todoDrafts, setTodoDrafts] = useState({});
@@ -930,13 +920,7 @@ function App() {
     }
     return s;
   }, [trainingDays]);
-  const exercisesSortedForSelect = useMemo(() => {
-    return [...exercises].sort((a, b) => {
-      const mg = String(a.muscle_group || "").localeCompare(String(b.muscle_group || ""));
-      if (mg !== 0) return mg;
-      return String(a.name || "").localeCompare(String(b.name || ""), "ru");
-    });
-  }, [exercises]);
+  const selectedCalendarWeekday = isoWeekdayCodeFromDate(selectedCalendarDate);
   const calendarMonthLabel = calendarCursor.toLocaleString("ru-RU", {
     month: "long",
     year: "numeric",
@@ -1249,7 +1233,6 @@ function App() {
     setMetrics([]);
     setWorkoutTodos([]);
     setTrainingDays([]);
-    setCoachTodoDraft({ ...COACH_TODO_DRAFT_EMPTY });
     setCoachCommentDrafts({});
     setOpenedTodoInstructionId("");
   }
@@ -1428,7 +1411,6 @@ function App() {
         setSelectedTrainingWeekday("");
       }
       setSelectedCoachClientId(String(clientIdFromCoach));
-      setCoachTodoDraft({ ...COACH_TODO_DRAFT_EMPTY });
       setCoachCommentDrafts(coachCommentDraftsFromTodos(todosResult));
       setOpenedTodoInstructionId("");
     } catch (err) {
@@ -1451,68 +1433,27 @@ function App() {
     setCoachMobileTab("workspace");
   }
 
-  async function handleCoachCreateTodo(e) {
-    e.preventDefault();
-    try {
-      setError("");
-      if (!selectedCoachClientId) {
-        setError("Сначала выберите клиента");
-        return;
+  /** Добавляет упражнение на каждый выбранный день; возвращает дни, на которые добавить не удалось. */
+  async function handleCoachAssignExercise({ weekdays, ...exercise }) {
+    const clientId = selectedCoachClientId;
+    const failedDays = [];
+    let error = "";
+    for (const plannedWeekday of weekdays) {
+      try {
+        await api.createWorkoutTodo({
+          ...exercise,
+          clientId: Number(clientId),
+          plannedWeekday,
+          validFrom: coachRecurringTodoValidFrom(selectedCalendarDate, plannedWeekday),
+          description: null,
+        });
+      } catch (err) {
+        failedDays.push(plannedWeekday);
+        error = err.message;
       }
-      let plannedWeekday = coachTodoDraft.plannedWeekday
-        ? Number(coachTodoDraft.plannedWeekday)
-        : null;
-      if (!plannedWeekday) {
-        const fromCalendar = isoWeekdayCodeFromDate(selectedCalendarDate);
-        if (fromCalendar && activeTrainingWeekdaySet.has(fromCalendar)) {
-          plannedWeekday = fromCalendar;
-        }
-      }
-      if (!plannedWeekday || !coachTodoDraft.title) {
-        setError("Выберите тренировочный день клиента в календаре или в списке и введите упражнение");
-        return;
-      }
-      if (!activeTrainingWeekdaySet.has(plannedWeekday)) {
-        setError("Упражнение можно назначить только на день из графика тренировок клиента");
-        return;
-      }
-      const selectedExercise = exercises.find(
-        (item) => String(item.id) === String(coachTodoDraft.exerciseId)
-      );
-      const allowsWeight = exerciseAllowsExternalWeight(selectedExercise);
-      const plannedWeightKg =
-        allowsWeight && coachTodoDraft.plannedWeightKg
-          ? Number(coachTodoDraft.plannedWeightKg)
-          : null;
-      if (plannedWeightKg != null && plannedWeightKg < 0) {
-        setError("Плановый вес не может быть отрицательным");
-        return;
-      }
-      if (plannedWeightKg != null && plannedWeightKg > 9999.99) {
-        setError("Плановый вес не может быть больше 9999.99 кг");
-        return;
-      }
-      const validFrom = coachRecurringTodoValidFrom(selectedCalendarDate, plannedWeekday);
-      if (!validFrom) {
-        setError("Не удалось определить дату начала повторения");
-        return;
-      }
-      await api.createWorkoutTodo({
-        clientId: Number(selectedCoachClientId),
-        exerciseId: coachTodoDraft.exerciseId ? Number(coachTodoDraft.exerciseId) : null,
-        plannedWeekday,
-        validFrom,
-        title: coachTodoDraft.title,
-        description: null,
-        plannedWeightKg,
-        plannedSets: coachTodoDraft.plannedSets ? Number(coachTodoDraft.plannedSets) : null,
-        plannedReps: coachTodoDraft.plannedReps ? Number(coachTodoDraft.plannedReps) : null,
-      });
-      setCoachTodoDraft({ ...COACH_TODO_DRAFT_EMPTY });
-      await loadCoachClientData(selectedCoachClientId);
-    } catch (err) {
-      setError(err.message);
     }
+    if (failedDays.length < weekdays.length) await loadCoachClientData(clientId);
+    return { failedDays, error };
   }
 
   async function handleDeleteWorkoutTodo(todoId) {
@@ -1593,9 +1534,6 @@ function App() {
     const weekday = isoWeekdayCodeFromDate(date);
     if (weekday == null) return;
     setSelectedTrainingWeekday(String(weekday));
-    if (selectedCoachClientId && activeTrainingWeekdaySet.has(weekday)) {
-      setCoachTodoDraft((prev) => ({ ...prev, plannedWeekday: String(weekday) }));
-    }
   }
 
   async function handleCompleteTodo(todoId) {
@@ -2077,15 +2015,6 @@ function App() {
       setStatsModalOpen(false);
     }
   }, [currentUser?.id]);
-
-  useEffect(() => {
-    if (!selectedCoachClientId || trainingDays.length === 0) return;
-    const weekday = isoWeekdayCodeFromDate(selectedCalendarDate);
-    if (weekday == null || !activeTrainingWeekdaySet.has(weekday)) return;
-    setCoachTodoDraft((prev) =>
-      prev.plannedWeekday === String(weekday) ? prev : { ...prev, plannedWeekday: String(weekday) }
-    );
-  }, [selectedCoachClientId, trainingDays, selectedCalendarDate, activeTrainingWeekdaySet]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 1023px)");
@@ -2632,7 +2561,6 @@ function App() {
   const coachDesktopSplit = coachOnlyView && !staffCompactUi;
   const showWorkoutsSection =
     !showProfileSection &&
-    !(coachOnlyView && coachWorkspaceTab === "nutrition") &&
     !(
       coachOnlyView &&
       (coachMobileTab === "profile" || coachMobileTab === "notes" || coachMobileTab === "card")
@@ -2641,9 +2569,7 @@ function App() {
     (coachOnlyView
       ? Boolean(selectedCoachClientId) &&
         (coachDesktopSplit || coachMobileTab === "workspace") &&
-        (coachWorkspaceTab === "schedule" ||
-          coachWorkspaceTab === "client" ||
-          coachDesktopSplit)
+        (coachWorkspaceTab === "schedule" || coachWorkspaceTab === "client")
       : isClientRole
         ? clientMobileTab === "workouts"
         : clientMobileTab === "workouts");
@@ -4472,142 +4398,23 @@ function App() {
                       </>
                     ) : null}
 
-                    {coachWorkspaceTab === "assign" ? (
-                      <div className="list-wrap">
-                        <form
-                          className="form form-grid form-grid--2 coach-task-form"
-                          onSubmit={handleCoachCreateTodo}
-                        >
-                          <p className="label">Добавить упражнение клиенту</p>
-                          <select
-                            value={coachTodoDraft.exerciseId}
-                            onChange={(e) => {
-                              const selectedId = e.target.value;
-                              const selectedExercise = exercises.find(
-                                (exerciseItem) => String(exerciseItem.id) === String(selectedId)
-                              );
-                              const allowsWeight =
-                                exerciseAllowsExternalWeight(selectedExercise);
-                              setCoachTodoDraft({
-                                ...coachTodoDraft,
-                                exerciseId: selectedId,
-                                title: selectedExercise?.name || coachTodoDraft.title,
-                                plannedWeightKg: allowsWeight
-                                  ? coachTodoDraft.plannedWeightKg
-                                  : "",
-                              });
-                            }}
-                          >
-                            <option value="">Выберите упражнение из библиотеки</option>
-                            {exercisesSortedForSelect.map((exerciseItem) => (
-                              <option key={exerciseItem.id} value={exerciseItem.id}>
-                                [{muscleGroupLabel(exerciseItem.muscle_group)}] {exerciseItem.name}
-                              </option>
-                            ))}
-                          </select>
-                          <div className="form-field form-field--static">
-                            <span>Тренировочный день</span>
-                            <strong>
-                              {coachTodoDraft.plannedWeekday
-                                ? WEEKDAY_OPTIONS.find(
-                                    (weekdayOption) =>
-                                      Number(weekdayOption.value) ===
-                                      Number(coachTodoDraft.plannedWeekday)
-                                  )?.label || `День ${coachTodoDraft.plannedWeekday}`
-                                : "Не выбран"}
-                            </strong>
-                            <small className="muted">
-                              Упражнение повторяется каждую неделю. День можно выбрать здесь или во
-                              вкладке «Расписание».
-                            </small>
-                          </div>
-                          <select
-                            value={coachTodoDraft.plannedWeekday}
-                            onChange={(e) =>
-                              setCoachTodoDraft({
-                                ...coachTodoDraft,
-                                plannedWeekday: e.target.value,
-                              })
-                            }
-                          >
-                            <option value="">День из графика клиента</option>
-                            {trainingDays.map((day) => (
-                              <option key={day.id} value={day.weekday_code}>
-                                {WEEKDAY_OPTIONS.find(
-                                  (weekdayOption) =>
-                                    Number(weekdayOption.value) === Number(day.weekday_code)
-                                )?.label || `День ${day.weekday_code}`}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            value={coachTodoDraft.title}
-                            placeholder="Название упражнения"
-                            onChange={(e) =>
-                              setCoachTodoDraft({ ...coachTodoDraft, title: e.target.value })
-                            }
-                          />
-                          {exerciseAllowsExternalWeight(
-                            exercises.find(
-                              (item) => String(item.id) === String(coachTodoDraft.exerciseId)
-                            )
-                          ) ? (
-                            <input
-                              type="number"
-                              step="0.1"
-                              min="0"
-                              max="9999.99"
-                              value={coachTodoDraft.plannedWeightKg}
-                              placeholder="Плановый вес (кг)"
-                              onChange={(e) =>
-                                setCoachTodoDraft({
-                                  ...coachTodoDraft,
-                                  plannedWeightKg: e.target.value,
-                                })
-                              }
-                            />
-                          ) : coachTodoDraft.exerciseId ? (
-                            <p className="muted">
-                              Для этого упражнения вес не задаётся (вес тела / кардио).
-                            </p>
-                          ) : null}
-                          <input
-                            type="number"
-                            value={coachTodoDraft.plannedSets}
-                            placeholder="Плановые подходы"
-                            onChange={(e) =>
-                              setCoachTodoDraft({
-                                ...coachTodoDraft,
-                                plannedSets: e.target.value,
-                              })
-                            }
-                          />
-                          <input
-                            type="number"
-                            value={coachTodoDraft.plannedReps}
-                            placeholder="Плановые повторы"
-                            onChange={(e) =>
-                              setCoachTodoDraft({
-                                ...coachTodoDraft,
-                                plannedReps: e.target.value,
-                              })
-                            }
-                          />
-                          <button type="submit">Добавить упражнение</button>
-                        </form>
-                      </div>
-                    ) : null}
+                    {/* Скрыта, а не размонтирована: черновик не пропадает при переходе в «Расписание». */}
+                    <div hidden={coachWorkspaceTab !== "assign"}>
+                      <AssignExerciseForm
+                        key={selectedCoachClientId}
+                        exercises={exercises}
+                        activeDays={activeTrainingWeekdaySet}
+                        defaultDay={
+                          activeTrainingWeekdaySet.has(selectedCalendarWeekday)
+                            ? selectedCalendarWeekday
+                            : null
+                        }
+                        onAssign={handleCoachAssignExercise}
+                      />
+                    </div>
 
                     {coachWorkspaceTab === "nutrition" ? (
                       <ClientNutritionPanel key={selectedCoachClientId} clientId={selectedCoachClientId} />
-                    ) : null}
-
-                    {coachWorkspaceTab === "schedule" || coachWorkspaceTab === "metrics" ? (
-                      <p className="muted coach-workspace-tabs__hint">
-                        {coachWorkspaceTab === "schedule"
-                          ? "Календарь и задания клиента — ниже."
-                          : "Замеры клиента — ниже."}
-                      </p>
                     ) : null}
                   </>
                 ) : (
@@ -4920,6 +4727,7 @@ function App() {
                 {!currentUser.roles.includes("COACH") ? (
                   <p className="label">Метрики</p>
                 ) : null}
+                {metrics.length === 0 ? <p className="muted">Замеров пока нет.</p> : null}
                 <ul className="list">
                   {metrics.map((metric) => (
                     <li key={metric.id} className="metric-item">

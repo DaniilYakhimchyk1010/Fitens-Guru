@@ -1698,11 +1698,6 @@ button:not([type="submit"]):not(.link-btn):not(.password-toggle):not(.burger-btn
   color: var(--accent-ink) !important;
 }
 
-.coach-workspace-tabs__hint {
-  margin: 0 0 4px;
-  font-size: var(--text-sm);
-}
-
 /* ——— Coach clients square cards (4 per row) ——— */
 .coach-clients-panel.list-wrap,
 .list-wrap.coach-clients-panel {
@@ -5623,7 +5618,6 @@ body.tg-mini-app .app--staff-mobile .topbar.app-topbar {
 }
 
 .app--staff-mobile .admin-assign-coach-form,
-.app--staff-mobile .coach-task-form,
 .app--staff-mobile .form-grid--2 {
   grid-template-columns: 1fr !important;
 }
@@ -5666,8 +5660,6 @@ body.tg-mini-app .app--staff-mobile .topbar.app-topbar {
   grid-template-columns: 1fr !important;
 }
 
-.app--staff-mobile .coach-task-form input,
-.app--staff-mobile .coach-task-form select,
 .app--staff-mobile .admin-assign-coach-form input,
 .app--staff-mobile .admin-assign-coach-form select {
   width: 100%;
@@ -5697,11 +5689,6 @@ body.tg-mini-app .app--staff-mobile .topbar.app-topbar {
   width: 72px;
   aspect-ratio: 1;
   border-radius: 14px;
-}
-
-.app--staff-mobile .coach-workspace-tabs__hint {
-  margin: 0 0 10px;
-  font-size: 13px;
 }
 
 .app--staff-mobile .settings-modal-dialog,

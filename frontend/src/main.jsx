@@ -11,6 +11,7 @@ import "./styles/fields.css";
 import "./styles/progress.css";
 import "./styles/exercise-library.css";
 import "./styles/user-workouts.css";
+import "./styles/assign-exercise.css";
 import "./styles/moderation.css";
 import "./styles/chat.css";
 import "./styles/nutrition.css";

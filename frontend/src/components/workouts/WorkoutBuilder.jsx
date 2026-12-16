@@ -4,7 +4,7 @@ import { Button, Field, useUi } from "../ui";
 import Layer from "../ui/Layer";
 import { MUSCLE_GROUPS, muscleGroupLabel } from "../../constants/muscleGroups";
 import { normalizeMediaUrl } from "../../utils/mediaUrl";
-import { INT_INPUT_PROPS, digitsOnly } from "../../utils/intInput";
+import Stepper from "./Stepper";
 import { hasWeight, isCardio, workoutSummary } from "./workoutFormat";
 
 /**
@@ -51,39 +51,6 @@ export function ExerciseThumb({ src, name }) {
     <span className="uw-thumb" aria-hidden="true" style={url ? { backgroundImage: `url("${url}")` } : undefined}>
       {url ? null : (name || "?").charAt(0).toUpperCase()}
     </span>
-  );
-}
-
-function Stepper({ label, value, step = 1, min, max, onChange }) {
-  const n = Number(value) || 0;
-  const move = (delta) => onChange(String(Math.min(max, Math.max(min, n + delta))));
-  return (
-    <div className="uw-stepper">
-      <span className="uw-stepper__label">{label}</span>
-      <div className="uw-stepper__control">
-        <button type="button" className="ui-raw" aria-label={`${label}: меньше`} disabled={n <= min} onClick={() => move(-step)}>
-          −
-        </button>
-        <input
-          {...INT_INPUT_PROPS}
-          aria-label={label}
-          value={value}
-          placeholder={min === 0 ? "0" : undefined}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => {
-            const digits = digitsOnly(e.target.value);
-            onChange(digits === "" ? "" : String(Math.min(max, Number(digits))));
-          }}
-          onBlur={() => {
-            if (value !== "" && n < min) onChange(String(min));
-            if (value === "" && min > 0) onChange(String(min));
-          }}
-        />
-        <button type="button" className="ui-raw" aria-label={`${label}: больше`} disabled={n >= max} onClick={() => move(step)}>
-          +
-        </button>
-      </div>
-    </div>
   );
 }
 

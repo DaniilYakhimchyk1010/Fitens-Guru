@@ -1,0 +1,44 @@
+/* Форма тренера «Добавить упражнение клиенту» (components/coach/AssignExerciseForm.jsx).
+   Список, дни и счётчики — общие с конструктором тренировки: user-workouts.css. */
+
+.assign-form {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 640px;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.assign-form__title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.assign-form__step { display: grid; gap: var(--space-2); min-width: 0; }
+.assign-form__label { font-size: var(--text-sm); color: var(--muted); }
+.assign-form__step .form-field__hint,
+.assign-form__step .form-field__error { margin: 0; }
+
+.assign-form__list {
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.assign-form .uw-pick__row { grid-template-columns: auto minmax(0, 1fr); }
+.assign-form .uw-pick__row:hover { background: var(--surface-soft); }
+.assign-form__custom { justify-self: start; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+.assign-form__chosen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+.assign-form .uw-day:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.assign-form__foot { display: grid; gap: var(--space-2); }
+.assign-form__summary { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 640px) {
+  .assign-form__submit { justify-self: start; }
+}
