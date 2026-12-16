@@ -37,7 +37,6 @@
 .assign-form .uw-day:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .assign-form__foot { display: grid; gap: var(--space-2); }
-.assign-form__summary { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 640px) {
   .assign-form__submit { justify-self: start; }

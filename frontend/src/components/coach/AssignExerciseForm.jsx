@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button, EmptyState, useUi } from "../ui";
 import Stepper from "../workouts/Stepper";
 import { ExerciseThumb } from "../workouts/WorkoutBuilder";
-import { WEEKDAYS, isCardio, itemLoad } from "../workouts/workoutFormat";
+import { WEEKDAYS, isCardio } from "../workouts/workoutFormat";
 import { MUSCLE_GROUPS, muscleGroupLabel } from "../../constants/muscleGroups";
 import { exerciseAllowsExternalWeight } from "../../constants/loadTypes";
 
@@ -223,14 +223,7 @@ export default function AssignExerciseForm({ exercises = [], activeDays, default
             );
           })}
         </div>
-        {errors.days ? (
-          <p className="form-field__error" role="alert">{errors.days}</p>
-        ) : (
-          <p className="form-field__hint">
-            Повторяется каждую неделю.
-            {activeDays.size < 7 ? " Доступны только дни из графика клиента." : ""}
-          </p>
-        )}
+        {errors.days ? <p className="form-field__error" role="alert">{errors.days}</p> : null}
       </section>
 
       {item ? (
@@ -254,11 +247,6 @@ export default function AssignExerciseForm({ exercises = [], activeDays, default
       ) : null}
 
       <div className="assign-form__foot">
-        {item && chosenDays.length ? (
-          <p className="assign-form__summary">
-            {itemLoad({ ...item, weightKg: Number(item.weightKg) || "" })} · {shortDays(chosenDays)}
-          </p>
-        ) : null}
         <Button type="submit" variant="primary" className="assign-form__submit" loading={saving} loadingText="Добавление…">
           Добавить упражнение
         </Button>
