@@ -146,8 +146,7 @@
   padding: 40px 0;
   border-top: 1px solid var(--border);
 }
-.landing-section h2,
-.landing-final h2 {
+.landing-section h2 {
   margin: 0 0 24px;
   font-size: clamp(1.5rem, 4.5vw, 2rem);
   line-height: var(--leading-tight);
@@ -183,20 +182,6 @@
 .landing-steps h3 { margin: 0 0 4px; font-size: var(--text-lg); align-self: end; }
 .landing-steps p { margin: 0; color: var(--muted); line-height: var(--leading-body); }
 
-/* Финальный призыв */
-.landing-final {
-  margin: 8px 0 48px;
-  padding: 32px 24px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.landing-final h2 { margin-bottom: 8px; }
-.landing-final p { margin: 0 0 16px; color: var(--muted); }
-
 .landing-footer {
   display: flex;
   justify-content: space-between;
@@ -230,8 +215,6 @@
     padding: 56px 0 72px;
   }
   .landing-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .landing-final { flex-direction: row; align-items: center; justify-content: space-between; }
-  .landing-final p { margin: 0; }
   .landing-header__nav { display: flex; margin-right: var(--space-3); }
 }
 

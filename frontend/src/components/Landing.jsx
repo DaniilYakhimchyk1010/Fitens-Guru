@@ -110,16 +110,6 @@ export default function Landing({ onRegister, onLogin }) {
             ))}
           </ol>
         </section>
-
-        <section className="landing-final" aria-labelledby="landing-final">
-          <div>
-            <h2 id="landing-final">Посмотрите тренеров — это бесплатно</h2>
-            <p>Регистрация занимает минуту: имя, email и пароль.</p>
-          </div>
-          <Button variant="primary" onClick={() => onRegister("client")}>
-            Подобрать тренера
-          </Button>
-        </section>
       </main>
 
       <footer className="landing-footer">
