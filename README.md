@@ -100,7 +100,7 @@ Backend доступен только во внутренней сети Docker.
 
 | Слой | Технологии |
 |---|---|
-| Интерфейс | React 19, Vite 5, собственные компоненты (`frontend/src/components/ui`), DOMPurify |
+| Интерфейс | React 19, Vite 6, собственные компоненты (`frontend/src/components/ui`), DOMPurify |
 | Сервер | Node.js 20, Express 5, Prisma ORM 6 + `pg`, express-session, bcryptjs, multer, sanitize-html |
 | База | PostgreSQL 16 |
 | Развёртывание | Docker Compose: `postgres`, `backend`, `frontend`, `nginx` |

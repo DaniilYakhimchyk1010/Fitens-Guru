@@ -6,7 +6,7 @@
 
 ## Стек
 
-- React 19 + Vite 5
+- React 19 + Vite 6
 - CSS: `styles.css`, тема `theme-accmate.css`
 - API: `src/api/client.js` (credentials: include)
 
