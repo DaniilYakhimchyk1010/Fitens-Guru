@@ -1,6 +1,17 @@
 const crypto = require("crypto");
 const authService = require("../services/authService");
 
+/** Новый номер сессии при входе: подброшенный заранее номер ничего не даёт. */
+function signIn(req, user, extra = {}) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((error) => {
+      if (error) return reject(error);
+      Object.assign(req.session, { userId: user.id, roles: user.roles, ...extra });
+      return resolve();
+    });
+  });
+}
+
 async function register(req, res) {
   if (req.session?.userId) {
     return res
@@ -9,15 +20,13 @@ async function register(req, res) {
   }
 
   const user = await authService.register(req.body);
-  req.session.userId = user.id;
-  req.session.roles = user.roles;
+  await signIn(req, user);
   res.status(201).json({ user });
 }
 
 async function login(req, res) {
   const user = await authService.login(req.body);
-  req.session.userId = user.id;
-  req.session.roles = user.roles;
+  await signIn(req, user);
   res.json({ user });
 }
 
@@ -27,7 +36,10 @@ async function me(req, res) {
 }
 
 async function patchMe(req, res) {
-  const user = await authService.patchMeProfile(req.session.userId, req.user.roles, req.body || {});
+  const user = await authService.patchMeProfile(req.user.id, req.user.roles, req.body || {}, {
+    sid: req.sessionID,
+    googleLoginAt: req.session.googleLoginAt,
+  });
   res.json(user);
 }
 
@@ -69,8 +81,7 @@ async function googleOAuthCallback(req, res, next) {
 
     const profile = await authService.exchangeGoogleCode(String(code));
     const { user } = await authService.loginOrRegisterWithGoogleProfile(profile);
-    req.session.userId = user.id;
-    req.session.roles = user.roles;
+    await signIn(req, user, { googleLoginAt: Date.now() });
 
     req.session.save((err) => {
       if (err) return next(err);

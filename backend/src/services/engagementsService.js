@@ -126,13 +126,17 @@ async function loadForCoach(actor, id) {
 async function assertCoachListed(coachId) {
   const profile = await prisma.coach_profiles.findUnique({
     where: { user_id: toId(coachId) },
-    select: { moderation_status: true, user: { select: { is_active: true } } },
+    select: {
+      moderation_status: true,
+      user: { select: { is_active: true, user_roles: { select: { role: { select: { code: true } } } } } },
+    },
   });
   const sub = await prisma.coach_platform_subscriptions.findFirst({
     where: { coach_id: toId(coachId), status: "active", current_period_end: { gt: new Date() } },
     select: { id: true },
   });
-  if (!profile || profile.moderation_status !== "approved" || !profile.user?.is_active || !sub) {
+  const isCoach = profile?.user?.user_roles.some((link) => link.role.code === "COACH");
+  if (!isCoach || profile.moderation_status !== "approved" || !profile.user?.is_active || !sub) {
     throw httpError(409, "Тренер сейчас не принимает заявки через каталог");
   }
 }
@@ -504,6 +508,42 @@ async function ensureActiveForAdminAssignment(coachId, clientId) {
   });
 }
 
+/** Пользователь перестал быть тренером или клиентом (side): закрывает всё, что он вёл в этой роли. */
+async function closeAllForUser(userId, side) {
+  const isCoach = side === "coach";
+  const own = isCoach ? { coach_id: toId(userId) } : { client_id: toId(userId) };
+  const reason = isCoach ? "Тренер больше не работает на платформе" : "Клиент больше не пользуется платформой как клиент";
+  const now = new Date();
+  const open = await prisma.$transaction(async (tx) => {
+    const rows = await tx.coach_engagements.findMany({
+      where: { ...own, status: { in: OPEN_STATUSES } },
+      include: ENGAGEMENT_INCLUDE,
+    });
+    const close = (statuses, status) =>
+      tx.coach_engagements.updateMany({
+        where: { ...own, status: { in: statuses } },
+        data: { status, ended_at: now, end_reason: reason, updated_at: now },
+      });
+    await close(CURRENT_STATUSES, "completed");
+    await close(["requested", "pending_payment"], "canceled");
+    await tx.payments.updateMany({
+      where: { engagement_id: { in: rows.map((e) => e.id) }, status: "pending" },
+      data: { status: "canceled", updated_at: now },
+    });
+    await tx.coach_clients.deleteMany({ where: own });
+    return rows;
+  });
+  for (const e of open) {
+    const what = CURRENT_STATUSES.includes(e.status) ? "Сотрудничество завершено" : "Заявка отменена";
+    await notificationsService.notifyUserSafe(
+      isCoach ? e.client_id : e.coach_id,
+      isCoach
+        ? `${what}: тренер ${fullName(e.coach.user)} больше не работает на платформе. Выберите другого тренера в каталоге.`
+        : `${what}: ${fullName(e.client)} больше не клиент платформы.`
+    );
+  }
+}
+
 /** Фоновая задача: завершает сотрудничества с истёкшим периодом и напоминает о скором окончании. */
 async function runEngagementMaintenance(now = new Date()) {
   const ACTIVE = { in: ["active", "paused"] };
@@ -599,6 +639,7 @@ module.exports = {
   rejectByCoach,
   endEngagement,
   ensureActiveForAdminAssignment,
+  closeAllForUser,
   runEngagementMaintenance,
   getCurrentFeatures,
   getViewerStateForCoach,

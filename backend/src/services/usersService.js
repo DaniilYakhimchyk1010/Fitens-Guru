@@ -1,5 +1,6 @@
 const usersRepository = require("../repositories/usersRepository");
 const coachProfilesRepository = require("../repositories/coachProfilesRepository");
+const engagementsService = require("./engagementsService");
 const bcrypt = require("bcryptjs");
 const { assertReasonableBirthDateForRegistration } = require("../utils/birthDateAge");
 const { normalizeMediaUrl } = require("../utils/mediaUrl");
@@ -54,6 +55,9 @@ async function assignUserRole(data) {
   if (normalizedRole === "COACH") {
     await coachProfilesRepository.ensureCoachProfileRow(Number(data.userId));
   }
+  // Прежняя роль больше не действует: её сотрудничества и заявки закрываются.
+  if (normalizedRole !== "COACH") await engagementsService.closeAllForUser(data.userId, "coach");
+  if (normalizedRole !== "CLIENT") await engagementsService.closeAllForUser(data.userId, "client");
   return result;
 }
 

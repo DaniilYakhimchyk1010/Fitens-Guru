@@ -878,6 +878,11 @@ function App() {
     newPassword: "",
     confirmPassword: "",
   });
+  const settingsNeedsPassword = Boolean(
+    currentUser &&
+      (settingsDraft.newPassword.trim() ||
+        settingsDraft.email.trim().toLowerCase() !== String(currentUser.email || "").toLowerCase())
+  );
   const coachOnlyView =
     currentUser?.roles?.includes("COACH") && !currentUser?.roles?.includes("ADMIN");
   // Тренер без одобренной карточки начинает с неё: это его следующий шаг.
@@ -1565,6 +1570,13 @@ function App() {
         setError("Выберите роль для назначения");
         return;
       }
+      if (
+        !window.confirm(
+          "Сменить роль? Сотрудничества и заявки пользователя в прежней роли будут закрыты, вернуть их нельзя."
+        )
+      ) {
+        return;
+      }
       await api.assignUserRole(userId, roleCode);
       await loadBaseData();
     } catch (err) {
@@ -1707,8 +1719,12 @@ function App() {
       if (settingsDraft.newPassword.trim()) {
         payload.newPassword = settingsDraft.newPassword;
       }
+      if (settingsNeedsPassword && settingsDraft.currentPassword) {
+        payload.currentPassword = settingsDraft.currentPassword;
+      }
       const updated = await api.patchMe(payload);
       setCurrentUser(updated);
+      setSettingsDraft((prev) => ({ ...prev, currentPassword: "", newPassword: "", confirmPassword: "" }));
       if (currentUser.roles.includes("CLIENT")) {
         await loadClientData();
       }
@@ -2190,6 +2206,24 @@ function App() {
                     </button>
                   </div>
                 </label>
+                {settingsNeedsPassword ? (
+                  <label className="form-field">
+                    <span>Текущий пароль</span>
+                    <input
+                      type={showSettingsPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      value={settingsDraft.currentPassword}
+                      onChange={(e) =>
+                        setSettingsDraft({ ...settingsDraft, currentPassword: e.target.value })
+                      }
+                    />
+                    <small className="muted">
+                      {currentUser.hasGoogle
+                        ? "Нужен для смены почты или пароля. Если пароля нет, войдите через Google заново и сохраните в течение 10 минут."
+                        : "Нужен для смены почты или пароля."}
+                    </small>
+                  </label>
+                ) : null}
                 <button type="submit" disabled={settingsSaving}>
                   {settingsSaving ? "Сохранение..." : "Сохранить"}
                 </button>
@@ -4614,6 +4648,24 @@ function App() {
                         </button>
                       </div>
                     </label>
+                    {settingsNeedsPassword ? (
+                      <label className="form-field admin-profile-panel__full">
+                        <span>Текущий пароль</span>
+                        <input
+                          type={showSettingsPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          value={settingsDraft.currentPassword}
+                          onChange={(e) =>
+                            setSettingsDraft({ ...settingsDraft, currentPassword: e.target.value })
+                          }
+                        />
+                        <small className="muted">
+                          {currentUser.hasGoogle
+                            ? "Нужен для смены почты или пароля. Если пароля нет, войдите через Google заново и сохраните в течение 10 минут."
+                            : "Нужен для смены почты или пароля."}
+                        </small>
+                      </label>
+                    ) : null}
                     <div className="admin-profile-panel__actions admin-profile-panel__full">
                       <button type="submit" disabled={settingsSaving}>
                         {settingsSaving ? "Сохранение…" : "Сохранить"}

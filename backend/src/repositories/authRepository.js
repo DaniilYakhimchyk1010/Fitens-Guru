@@ -76,6 +76,20 @@ async function getUserRoles(userId) {
   return links.map((link) => link.role.code);
 }
 
+/** Активен ли пользователь и его роли; null — пользователь удалён. */
+async function getAccess(userId) {
+  const user = await prisma.users.findUnique({
+    where: { id: toId(userId) },
+    select: { is_active: true, user_roles: { select: { role: { select: { code: true } } } } },
+  });
+  return user && { is_active: user.is_active, roles: user.user_roles.map((link) => link.role.code).sort() };
+}
+
+/** Завершает все входы пользователя, кроме текущего. */
+async function deleteOtherSessions(userId, currentSid) {
+  await prisma.$executeRaw`DELETE FROM user_sessions WHERE sess->>'userId' = ${String(userId)} AND sid <> ${currentSid}`;
+}
+
 async function listActiveUserIdsByRole(roleCode) {
   const users = await prisma.users.findMany({
     where: {
@@ -210,6 +224,8 @@ module.exports = {
   getUserByGoogleSub,
   linkGoogleSub,
   getUserRoles,
+  getAccess,
+  deleteOtherSessions,
   listActiveUserIdsByRole,
   createUserWithClientRole,
   createUserWithRole,

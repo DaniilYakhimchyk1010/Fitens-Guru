@@ -37,6 +37,10 @@ const BASE_CTE = `
       COALESCE(done.completed_count, 0) AS completed_engagements
     FROM coach_profiles cp
     JOIN users u ON u.id = cp.user_id AND u.is_active = TRUE
+      AND EXISTS (
+        SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+        WHERE ur.user_id = u.id AND r.code = 'COACH'
+      )
     JOIN coach_platform_subscriptions sub
       ON sub.coach_id = cp.user_id AND sub.status = 'active' AND sub.current_period_end > NOW()
     JOIN platform_plans pp ON pp.id = sub.plan_id

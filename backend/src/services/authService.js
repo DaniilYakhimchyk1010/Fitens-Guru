@@ -23,6 +23,7 @@ function mapUserPublic(user, roles) {
     lastName: user.last_name,
     birthDate: normalizeDbDate(user.birth_date),
     gender: user.gender || null,
+    hasGoogle: Boolean(user.google_sub),
     isActive: user.is_active,
     createdAt: user.created_at,
     roles,
@@ -92,7 +93,7 @@ async function registerCoach(data, normalizedEmail) {
 }
 
 async function login(data) {
-  if (!validateEmail(data.email) || !data.password) {
+  if (!validateEmail(data.email) || !data.password || typeof data.password !== "string") {
     throw httpError(400, "email and password are required");
   }
 
@@ -105,6 +106,9 @@ async function login(data) {
   const passwordMatches = await bcrypt.compare(data.password, user.password_hash);
   if (!passwordMatches) {
     throw httpError(401, "Invalid email or password");
+  }
+  if (!user.is_active) {
+    throw httpError(403, "Учётная запись отключена");
   }
 
   const roles = await authRepository.getUserRoles(user.id);
@@ -121,7 +125,28 @@ async function getMeByUserId(userId) {
   return mapUserPublic(user, roles);
 }
 
-async function patchMeProfile(userId, roles, body) {
+const GOOGLE_CONFIRM_MS = 10 * 60 * 1000;
+
+/**
+ * Почту и пароль меняет только тот, кто знает текущий пароль. У созданных через Google аккаунтов
+ * пароля нет, поэтому вместо него подходит недавний вход через Google.
+ */
+async function confirmIdentity(user, currentPassword, googleLoginAt) {
+  if (googleLoginAt && Date.now() - googleLoginAt < GOOGLE_CONFIRM_MS) return;
+  if (!currentPassword) {
+    throw httpError(
+      400,
+      user.google_sub
+        ? "Введите текущий пароль. Если его нет, войдите через Google заново и повторите в течение 10 минут"
+        : "Введите текущий пароль"
+    );
+  }
+  if (!(await bcrypt.compare(String(currentPassword), user.password_hash))) {
+    throw httpError(400, "Текущий пароль неверный");
+  }
+}
+
+async function patchMeProfile(userId, roles, body, { sid, googleLoginAt } = {}) {
   const user = await authRepository.getUserById(userId);
   if (!user) {
     throw httpError(404, "User not found");
@@ -170,6 +195,7 @@ async function patchMeProfile(userId, roles, body) {
     }
     passwordHash = await bcrypt.hash(newPassword, 10);
   }
+  if (passwordHash || updates.email) await confirmIdentity(user, body.currentPassword, googleLoginAt);
 
   const profileUpdates = {};
   if (updates.firstName !== undefined) profileUpdates.firstName = updates.firstName;
@@ -195,6 +221,8 @@ async function patchMeProfile(userId, roles, body) {
   if (Object.keys(profileUpdates).length > 0) {
     await authRepository.updateUserProfile(userId, profileUpdates);
   }
+
+  if (passwordHash) await authRepository.deleteOtherSessions(userId, sid);
 
   if (Object.keys(profileUpdates).length === 0) {
     throw httpError(400, "Нет данных для сохранения");

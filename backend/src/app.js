@@ -34,7 +34,7 @@ const coachDictionariesRoutes = require("./routes/coachDictionariesRoutes");
 const moderationRoutes = require("./routes/moderationRoutes");
 const userWorkoutsRoutes = require("./routes/userWorkoutsRoutes");
 const { UPLOADS_ROOT, restoreUpload } = require("./utils/fileStorage");
-const { authenticate } = require("./middlewares/authMiddleware");
+const { authenticate, refreshSessionUser } = require("./middlewares/authMiddleware");
 const errorHandler = require("./middlewares/errorHandler");
 
 const app = express();
@@ -120,6 +120,7 @@ for (const folder of ["exercises", "coaches", "clients", "certificates"]) {
 }
 
 app.use("/api/health", healthRoutes);
+app.use(refreshSessionUser);
 app.use("/api/auth", authRoutes);
 app.use("/api/coach-profiles", coachProfilesRoutes);
 app.use("/api/client-profiles", clientProfilesRoutes);
