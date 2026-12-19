@@ -57,6 +57,8 @@ import { INT_INPUT_PROPS, digitsOnly } from "./utils/intInput";
 import AssignExerciseForm from "./components/coach/AssignExerciseForm";
 import TrainingScheduleSection from "./components/TrainingScheduleSection";
 import ProgressHub from "./components/ProgressHub";
+import PushToggle from "./components/PushToggle";
+import { attachPushToUser, detachPushFromUser } from "./push";
 
 function isSameCalendarDay(a, b) {
   return (
@@ -1658,8 +1660,9 @@ function App() {
   }
 
   function handleLogout() {
-    api
-      .logout()
+    detachPushFromUser()
+      .catch(() => null)
+      .then(() => api.logout())
       .catch(() => null)
       .finally(() => {
         resetWorkspaceOnLogout();
@@ -1930,6 +1933,10 @@ function App() {
     }
     loadClientAccess();
   }, [currentUser?.id, userIsClient]);
+
+  useEffect(() => {
+    if (currentUser?.id) attachPushToUser().catch(() => {});
+  }, [currentUser?.id]);
 
   useEffect(() => {
     const wantsNotifications =
@@ -2223,6 +2230,7 @@ function App() {
             </button>
           </div>
           <div className="settings-modal-body notifications-modal-body">
+            <PushToggle />
             {items.length === 0 ? (
               <p className="muted">Пока нет уведомлений.</p>
             ) : (

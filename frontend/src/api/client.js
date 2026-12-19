@@ -193,6 +193,11 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({}),
     }),
+  getPushKey: () => request("/notifications/push"),
+  savePushSubscription: (subscription) =>
+    request("/notifications/push", { method: "POST", body: JSON.stringify(subscription) }),
+  deletePushSubscription: (endpoint) =>
+    request("/notifications/push", { method: "DELETE", body: JSON.stringify({ endpoint }) }),
   getMyAccess: () => request("/engagements/access"),
   // Питание: продукты, план тренера, дневник клиента
   searchFoods: (q = "") => request(`/nutrition/foods?q=${encodeURIComponent(q)}`),

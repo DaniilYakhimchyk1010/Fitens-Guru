@@ -1,4 +1,6 @@
 const notificationsService = require("../services/notificationsService");
+const pushService = require("../services/pushService");
+const handle = require("../utils/handle");
 
 async function getNotifications(req, res) {
   const payload = await notificationsService.listForUser(req.user.id);
@@ -13,4 +15,7 @@ async function patchNotificationsReadAll(req, res) {
 module.exports = {
   getNotifications,
   patchNotificationsReadAll,
+  getPushKey: handle(() => ({ publicKey: pushService.getPublicKey() })),
+  postPushSubscription: handle((req) => pushService.subscribe(req.user.id, req.body)),
+  deletePushSubscription: handle((req) => pushService.unsubscribe(req.user.id, req.body)),
 };

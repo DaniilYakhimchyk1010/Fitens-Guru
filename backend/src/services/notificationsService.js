@@ -1,6 +1,7 @@
 const notificationsRepository = require("../repositories/notificationsRepository");
 const coachClientsRepository = require("../repositories/coachClientsRepository");
 const authRepository = require("../repositories/authRepository");
+const pushService = require("./pushService");
 
 const ISO_WEEKDAY_RU_ACC = {
   1: "понедельник",
@@ -20,25 +21,29 @@ function snippet(raw, fallback = "") {
   return base.length <= SNIPPET_MAX ? base : `${base.slice(0, SNIPPET_MAX)}…`;
 }
 
-async function notifyUserSafe(userId, body) {
+async function notifyUserSafe(userId, body, options) {
   const uid = Number(userId);
   if (!Number.isFinite(uid) || uid <= 0 || !body || typeof body !== "string") return;
   try {
     await notificationsRepository.insertNotification(uid, body.trim());
+    // Не ждём: ответ пользователю не должен зависеть от сервиса пушей.
+    pushService.sendToUser(uid, body.trim(), options);
   } catch (err) {
     console.error("[notifications] insert failed", err);
   }
 }
 
-async function notifyClientSafe(clientId, body) {
-  await notifyUserSafe(clientId, body);
+async function notifyClientSafe(clientId, body, options) {
+  await notifyUserSafe(clientId, body, options);
 }
 
 async function notifyWorkoutTodoAdded(clientId, title) {
   const t = snippet(title, "упражнение");
   await notifyClientSafe(
     clientId,
-    `Тренер добавил упражнение «${t}» в ваш план тренировок.`
+    `Тренер добавил упражнение «${t}» в ваш план тренировок.`,
+    // Тренер добавляет упражнения подряд: на экране остаётся одно уведомление, а не десяток.
+    { tag: "plan" }
   );
 }
 

@@ -62,7 +62,18 @@ node deploy/render/copy-data.mjs
 Без `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL` и `ADMIN_PASSWORD` сервис не запустится: причина
 будет в журнале.
 
-## 6. Google
+## 6. Push-уведомления
+
+Создайте пару ключей и запишите её в `VAPID_PUBLIC_KEY` и `VAPID_PRIVATE_KEY` сервиса:
+
+```powershell
+npx web-push generate-vapid-keys
+```
+
+Пару создают один раз: после замены пользователям придётся включать уведомления заново. Без ключей
+уведомления видны только в колокольчике.
+
+## 7. Google
 
 В Google Cloud Console у клиента OAuth добавьте адреса возврата с адресом вашего сервиса:
 

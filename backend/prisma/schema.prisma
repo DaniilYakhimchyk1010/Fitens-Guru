@@ -392,6 +392,19 @@ model training_types {
   creator           users?              @relation(fields: [created_by], references: [id], onUpdate: NoAction)
 }
 
+/// Браузер, в котором пользователь включил push-уведомления.
+model push_subscriptions {
+  id         BigInt   @id @default(autoincrement())
+  user_id    BigInt
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  user       users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id], map: "idx_push_subscriptions_user")
+}
+
 model user_notifications {
   id         BigInt    @id @default(autoincrement())
   user_id    BigInt
@@ -458,6 +471,7 @@ model users {
   progress_stats                progress_stats[]
   created_training_types        training_types[]
   user_notifications            user_notifications[]
+  push_subscriptions            push_subscriptions[]
   user_roles                    user_roles[]
 }
 

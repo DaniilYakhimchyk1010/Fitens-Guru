@@ -18,6 +18,12 @@ const env = {
     clientId: process.env.GOOGLE_OAUTH_CLIENT_ID || "",
     clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET || "",
   },
+  /** Ключи push-уведомлений: npx web-push generate-vapid-keys */
+  push: {
+    publicKey: process.env.VAPID_PUBLIC_KEY || "",
+    privateKey: process.env.VAPID_PRIVATE_KEY || "",
+    subject: "",
+  },
   admin: {
     email: process.env.ADMIN_EMAIL || "admin@fitness.local",
     password: process.env.ADMIN_PASSWORD || "",
@@ -32,6 +38,10 @@ const env = {
     password: process.env.DB_PASSWORD || "fitness_pass",
   },
 };
+
+// Контакт для сервисов пушей: mailto: или https-адрес сайта.
+env.push.subject =
+  process.env.VAPID_SUBJECT || (env.publicAppUrl.startsWith("https:") ? env.publicAppUrl : "https://localhost");
 
 /** Строка подключения для Prisma: DATABASE_URL или сборка из DB_* (пароль экранируется). */
 env.databaseUrl =
