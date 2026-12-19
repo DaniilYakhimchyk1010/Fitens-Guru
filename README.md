@@ -1,7 +1,7 @@
 # Fitness Guru — платформа фитнес-сопровождения
 
 Дипломный проект. Веб-приложение, где клиенты занимаются с персональными тренерами, а тренеры
-находят клиентов через каталог. Работает в браузере, как мобильное приложение и как Telegram Mini App.
+находят клиентов через каталог. Работает в браузере и как мобильное приложение.
 
 Все технические решения бесплатные: React, Node.js, PostgreSQL, Prisma, Docker, nginx.
 Оплата в проекте учебная: деньги не списываются.
@@ -81,7 +81,7 @@
 ### Архитектура
 
 ```
-Браузер / Telegram
+Браузер
       │  HTTPS :443  (HTTP :80 → редирект на HTTPS)
       ▼
 ┌──────────────┐   /        ┌──────────────────────┐
@@ -141,7 +141,6 @@ routes → controllers → services → repositories → PostgreSQL
 - Общие компоненты: `Button`, `Sheet` (нижняя панель), диалог подтверждения, уведомления-тосты,
   `ActionBar`, `StatusBadge`, `ListRow`, `EmptyState`, скелетоны загрузки.
 - Правила дизайна, цвета и отступы описаны в [DESIGN_RULES.md](DESIGN_RULES.md).
-- Внутри Telegram используются системная кнопка «Назад» и цвета Telegram.
 
 ### Уведомления
 
@@ -265,7 +264,7 @@ requested ──тренер принял──▶ pending_payment ──опл�
 | Префикс | Назначение | Доступ |
 |---|---|---|
 | `/health` | проверка сервера и базы | все |
-| `/auth` | регистрация, вход, выход, профиль, Google, Telegram | все |
+| `/auth` | регистрация, вход, выход, профиль, Google | все |
 | `/catalog` | каталог: фильтры, поиск, страница тренера, отзывы | все |
 | `/engagements` | заявки клиента, оплата, отзыв, завершение | клиент (завершить — и тренер) |
 | `/coach/offers`, `/coach/engagements`, `/coach/reviews` | тарифы, заявки, отзывы тренера | тренер |
@@ -306,7 +305,6 @@ requested ──тренер принял──▶ pending_payment ──опл�
    # необязательно:
    # GOOGLE_OAUTH_CLIENT_ID=
    # GOOGLE_OAUTH_CLIENT_SECRET=
-   # TELEGRAM_BOT_TOKEN=
    ```
 
 3. В PowerShell из корня проекта соберите и запустите контейнеры:
@@ -508,7 +506,6 @@ docker compose down -v
 | `PUBLIC_APP_URL`, `PUBLIC_API_BASE_URL` | внешний адрес для ссылок и файлов | `https://localhost` |
 | `POSTGRES_HOST_PORT` | порт базы снаружи Docker | `5433` |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | вход через Google, Google Календарь | пусто: выключено |
-| `TELEGRAM_BOT_TOKEN` | вход из Telegram Mini App | пусто: выключено |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | внешнее хранилище файлов | пусто: файлы в `backend/uploads` |
 | `DB_AUTO_MIGRATE` | `0` — не применять миграции при старте | вкл. |
 | `LISTING_JOB_INTERVAL_MS` | период фоновой задачи размещения | 1 час |

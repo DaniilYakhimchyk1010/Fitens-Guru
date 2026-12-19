@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "version": "1.0.0",
-  "description": "Fitnes Guru — веб, мобильное приложение (Capacitor) и Telegram Mini App",
+  "description": "Fitnes Guru — веб и мобильное приложение (Capacitor)",
   "main": "index.js",
   "scripts": {
     "dev": "vite",

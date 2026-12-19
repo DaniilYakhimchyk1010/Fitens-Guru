@@ -35,7 +35,6 @@ npm run android
 - `src/native.js` — системная кнопка «Назад» (закрывает шторку → возвращает с вложенного экрана → сворачивает приложение), статус-бар, заставка.
 - `src/utils/mediaUrl.js` — фото и видео `/api/uploads/...` берутся с адреса из `VITE_API_BASE_URL`.
 - Иконка и заставка генерируются из `public/logo-fitnes-guru.jpg`: `python scripts/make-android-assets.py`, затем `npx cap sync android`.
-- Скрипт Telegram в приложении не загружается.
 
 ## Ограничения
 

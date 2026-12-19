@@ -24,7 +24,6 @@ const env = require("../src/config/env");
 const MANUALLY_MANAGED = [
   "uq_client_training_days_client_weekday",
   "idx_user_notifications_unread",
-  "idx_users_telegram_id",
   "uq_coach_platform_subs_one_current",
   "uq_coach_engagements_one_open_per_pair",
   "uq_coach_engagements_one_current_coach",

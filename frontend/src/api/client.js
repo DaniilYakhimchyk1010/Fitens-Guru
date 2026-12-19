@@ -96,12 +96,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  telegramAuthStatus: () => request("/auth/telegram/status"),
-  loginWithTelegram: (initData) =>
-    request("/auth/telegram", {
-      method: "POST",
-      body: JSON.stringify({ initData }),
-    }),
   me: () => request("/auth/me"),
   patchMe: (payload) =>
     request("/auth/me", {

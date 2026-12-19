@@ -20,7 +20,6 @@ CREATE TABLE IF NOT EXISTS users (
     gender          VARCHAR(16),
     phone           VARCHAR(30),
     google_sub      VARCHAR(255) UNIQUE,
-    telegram_id     BIGINT UNIQUE,
     google_calendar_refresh_token TEXT,
     google_calendar_access_token  TEXT,
     google_calendar_token_expiry  TIMESTAMPTZ,
@@ -34,9 +33,6 @@ ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS google_calendar_refresh_tok
 ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS google_calendar_access_token TEXT;
 ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS google_calendar_token_expiry TIMESTAMPTZ;
 ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS google_calendar_id VARCHAR(255);
-ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS telegram_id BIGINT UNIQUE;
-CREATE INDEX IF NOT EXISTS idx_users_telegram_id ON users (telegram_id)
-  WHERE telegram_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS food_entries (
     id              BIGSERIAL PRIMARY KEY,

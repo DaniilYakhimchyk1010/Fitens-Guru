@@ -41,7 +41,6 @@ erDiagram
         varchar gender
         varchar phone
         varchar google_sub UK
-        bigint telegram_id UK
         boolean is_active
     }
 

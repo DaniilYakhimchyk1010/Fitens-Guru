@@ -12,7 +12,7 @@ const MEDIA_ORIGIN = (() => {
   }
 })();
 
-/** Приводит URL фото к пути /api/uploads/... (работает через nginx / Mini App / мобильное приложение). */
+/** Приводит URL фото к пути /api/uploads/... (работает через nginx / мобильное приложение). */
 export function normalizeMediaUrl(value) {
   const path = normalizeMediaPath(value);
   return path && MEDIA_ORIGIN && path.startsWith("/api/uploads/") ? `${MEDIA_ORIGIN}${path}` : path;

@@ -29,14 +29,13 @@
 |------|-----|-------------|--------|----------|
 | id | BIGSERIAL | PK | активен | ID пользователя |
 | email | VARCHAR(255) | UNIQUE NOT NULL | активен | Логин |
-| password_hash | TEXT | NOT NULL | активен | Хэш пароля (bcrypt); для TG/Google может быть заглушка |
+| password_hash | TEXT | NOT NULL | активен | Хэш пароля (bcrypt); для Google может быть заглушка |
 | first_name | VARCHAR(100) | NOT NULL | активен | Имя |
 | last_name | VARCHAR(100) | NOT NULL | активен | Фамилия |
 | birth_date | DATE | | активен | Дата рождения |
 | gender | VARCHAR(16) | | активен | Пол |
 | phone | VARCHAR(30) | | активен | Телефон |
 | google_sub | VARCHAR(255) | UNIQUE | активен | Subject Google OAuth |
-| telegram_id | BIGINT | UNIQUE | активен | Telegram user id |
 | google_calendar_refresh_token | TEXT | | активен* | Refresh token Calendar (*рекомендуется вынести) |
 | google_calendar_access_token | TEXT | | активен* | Access token |
 | google_calendar_token_expiry | TIMESTAMPTZ | | активен* | Срок access token |

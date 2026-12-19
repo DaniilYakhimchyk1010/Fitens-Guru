@@ -1,6 +1,6 @@
 /**
  * Нормализует URL медиа к относительному пути /api/uploads/...
- * Абсолютные https://host/... ломаются при смене домена / ngrok / Telegram.
+ * Абсолютные https://host/... ломаются при смене домена / ngrok.
  */
 function normalizeMediaUrl(value) {
   if (value == null) return null;

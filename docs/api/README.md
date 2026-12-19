@@ -27,8 +27,6 @@
 | GET | `/oauth/google/status` | нет | Google login доступен? |
 | GET | `/oauth/google` | нет | Старт Google OAuth |
 | GET | `/oauth/google/callback` | нет | Callback |
-| GET | `/telegram/status` | нет | TG auth доступен? |
-| POST | `/telegram` | нет | Вход по Telegram initData |
 
 ---
 

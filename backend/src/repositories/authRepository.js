@@ -12,7 +12,6 @@ const AUTH_USER_SELECT = {
   is_active: true,
   created_at: true,
   google_sub: true,
-  telegram_id: true,
 };
 
 /** То, что возвращается после регистрации: без password_hash. */
@@ -26,7 +25,6 @@ const CREATED_USER_SELECT = {
   is_active: true,
   created_at: true,
   google_sub: true,
-  telegram_id: true,
 };
 
 const DATE_ONLY = ["birth_date"];
@@ -64,20 +62,8 @@ async function getUserByGoogleSub(googleSub) {
   return mapUser(user);
 }
 
-async function getUserByTelegramId(telegramId) {
-  const user = await prisma.users.findUnique({
-    where: { telegram_id: toId(telegramId) },
-    select: AUTH_USER_SELECT,
-  });
-  return mapUser(user);
-}
-
 async function linkGoogleSub(userId, googleSub) {
   return updateAndReturn(userId, { google_sub: googleSub, updated_at: new Date() });
-}
-
-async function linkTelegramId(userId, telegramId) {
-  return updateAndReturn(userId, { telegram_id: toId(telegramId), updated_at: new Date() });
 }
 
 async function getUserRoles(userId) {
@@ -122,7 +108,6 @@ async function createUserWithClientRole(payload) {
         birth_date: toDbDate(payload.birthDate || null),
         gender: payload.gender || null,
         google_sub: payload.googleSub || null,
-        telegram_id: payload.telegramId != null ? toId(payload.telegramId) : null,
       },
       select: CREATED_USER_SELECT,
     });
@@ -224,9 +209,7 @@ module.exports = {
   getUserById,
   getUserByEmail,
   getUserByGoogleSub,
-  getUserByTelegramId,
   linkGoogleSub,
-  linkTelegramId,
   getUserRoles,
   listActiveUserIdsByRole,
   createUserWithClientRole,

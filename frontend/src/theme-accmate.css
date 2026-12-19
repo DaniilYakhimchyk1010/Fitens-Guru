@@ -156,141 +156,6 @@ h3,
   max-width: 1180px;
 }
 
-html.tg-mini-app,
-body.tg-mini-app {
-  overscroll-behavior: none;
-  height: var(--tg-viewport-stable-height, 100dvh);
-  min-height: var(--tg-viewport-stable-height, 100dvh);
-  max-height: var(--tg-viewport-stable-height, 100dvh);
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-}
-
-html.tg-mini-app #root,
-body.tg-mini-app #root {
-  height: 100%;
-  min-height: 100%;
-  overflow: hidden;
-}
-
-body.tg-mini-app .app--dashboard,
-body.tg-mini-app .app--tg {
-  max-width: 100%;
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
-  margin: 0;
-  box-sizing: border-box;
-  padding:
-    calc(8px + var(--tg-safe-top, env(safe-area-inset-top, 0px)))
-    12px
-    calc(64px + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)))
-    12px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-body.tg-mini-app .app--auth,
-body.tg-mini-app .app--tg.app--auth {
-  padding:
-    calc(16px + var(--tg-safe-top, env(safe-area-inset-top, 0px)))
-    16px
-    calc(24px + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)));
-  max-width: 100%;
-  height: 100%;
-  overflow-y: auto;
-}
-
-body.tg-mini-app .topbar,
-body.tg-mini-app .topbar.topbar--desktop {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  gap: 8px;
-  padding: 6px 0 10px;
-  background: var(--tg-bg, var(--bg));
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 8px;
-}
-
-body.tg-mini-app .brand-wordmark {
-  font-size: 0.85rem;
-}
-
-body.tg-mini-app .topbar h1 {
-  font-size: 1.05rem;
-  line-height: 1.2;
-}
-
-body.tg-mini-app .topbar-brand-block {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-body.tg-mini-app .dashboard-top-actions {
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-body.tg-mini-app .topbar-icon-btn,
-body.tg-mini-app .topbar-notifications-btn,
-body.tg-mini-app .topbar-settings-btn,
-body.tg-mini-app .topbar-stats-btn {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  padding: 0;
-}
-
-body.tg-mini-app .app-main,
-body.tg-mini-app .grid.main {
-  gap: 12px;
-  width: 100%;
-  max-width: 100%;
-}
-
-body.tg-mini-app .card,
-body.tg-mini-app .list-wrap,
-body.tg-mini-app .dashboard-section {
-  border-radius: 14px;
-}
-
-body.tg-mini-app .settings-modal-dialog,
-body.tg-mini-app .settings-modal-dialog.card {
-  width: calc(100vw - 16px) !important;
-  max-width: calc(100vw - 16px) !important;
-  max-height: calc(var(--tg-viewport-stable-height, 100dvh) - 24px) !important;
-  margin: 8px auto;
-  border-radius: 16px;
-}
-
-body.tg-mini-app .settings-modal-body {
-  max-height: calc(var(--tg-viewport-stable-height, 100dvh) - 100px);
-  overflow: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-body.tg-mini-app .lyfta-hub,
-body.tg-mini-app .client-hub {
-  width: 100%;
-}
-
-body.tg-mini-app .week-strip {
-  gap: 4px;
-}
-
-body.tg-mini-app button,
-body.tg-mini-app .client-workout-submit-btn {
-  min-height: 44px;
-}
-
-body.tg-mini-app .auth-shell {
-  width: 100%;
-  padding: 0;
-}
-
 .app--auth {
   display: flex;
   flex-direction: column;
@@ -4545,11 +4410,6 @@ button.admin-user-cell--button:hover .admin-user-cell__email {
   }
 }
 
-body.tg-mini-app.app--client-mobile .burger-btn,
-body.tg-mini-app .app--client-mobile .burger-btn {
-  display: inline-flex !important;
-}
-
 .week-strip-card__head {
   display: flex;
   align-items: center;
@@ -4762,11 +4622,6 @@ button.mx-cal__cell,
   min-height: 52px;
   border-radius: var(--radius-pill) !important;
   font-size: 16px !important;
-}
-
-body.tg-mini-app.app--client-mobile .app--dashboard,
-body.tg-mini-app .app--client-mobile {
-  padding-bottom: calc(96px + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)));
 }
 
 /* ——— Client UX: flat, fewer frames ——— */
@@ -5214,11 +5069,7 @@ body.tg-mini-app .app--client-mobile {
   }
 }
 
-body.tg-mini-app .app--client-mobile .fx-home__cta {
-  bottom: calc(64px + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)));
-}
-
-/* ——— Staff (coach / admin) mobile Mini App ——— */
+/* ——— Staff (coach / admin) mobile ——— */
 .app--mx .brand-wordmark,
 .app--staff-mobile .brand-wordmark {
   display: none;
@@ -5567,45 +5418,6 @@ body.tg-mini-app .app--client-mobile .fx-home__cta {
   min-width: 0;
 }
 
-body.tg-mini-app.app--staff-mobile .app--dashboard,
-body.tg-mini-app .app--staff-mobile,
-body.tg-mini-app.app--mx .app--dashboard {
-  padding-bottom: calc(96px + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)));
-}
-
-body.tg-mini-app.app--staff-mobile .burger-btn,
-body.tg-mini-app .app--staff-mobile .burger-btn,
-body.tg-mini-app.app--mx .burger-btn {
-  display: inline-flex !important;
-}
-
-/* ——— Staff Mini App: full phone layout (not only ≤900px) ——— */
-body.tg-mini-app .app--staff-mobile,
-body.tg-mini-app.app--staff-mobile {
-  max-width: 100%;
-  width: 100%;
-  padding:
-    calc(8px + var(--tg-safe-top, env(safe-area-inset-top, 0px)))
-    12px
-    calc(96px + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)))
-    12px;
-  overflow-x: hidden;
-}
-
-body.tg-mini-app .app--staff-mobile .topbar,
-body.tg-mini-app .app--staff-mobile .topbar.app-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  background: var(--tg-bg, var(--bg));
-  display: grid !important;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: center;
-  flex-wrap: nowrap !important;
-}
-
 .admin-users-table-wrap--desktop-only {
   display: none !important;
 }
@@ -5694,18 +5506,9 @@ body.tg-mini-app .app--staff-mobile .topbar.app-topbar {
 .app--staff-mobile .settings-modal-dialog,
 .app--staff-mobile .settings-modal-dialog--admin-user {
   width: min(100vw - 16px, 520px);
-  max-height: calc(100vh - 24px - var(--tg-safe-top, 0px) - var(--tg-safe-bottom, 0px));
+  max-height: calc(100vh - 24px);
   margin: 8px;
   overflow: auto;
 }
 
-body.tg-mini-app .app--staff-mobile .grid.main,
-body.tg-mini-app .app--staff-mobile .app-main {
-  gap: 12px;
-  min-width: 0;
-}
-
-body.tg-mini-app .app--staff-mobile .one-column {
-  grid-template-columns: 1fr !important;
-}
 

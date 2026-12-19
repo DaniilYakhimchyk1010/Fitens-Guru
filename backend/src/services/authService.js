@@ -7,7 +7,6 @@ const {
   normalizeDbDate,
   assertReasonableBirthDateForPatch,
 } = require("../utils/birthDateAge");
-const { validateTelegramInitData } = require("../utils/telegramWebApp");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,13 +24,8 @@ function mapUserPublic(user, roles) {
     gender: user.gender || null,
     isActive: user.is_active,
     createdAt: user.created_at,
-    telegramId: user.telegram_id != null ? Number(user.telegram_id) : null,
     roles,
   };
-}
-
-function isTelegramAuthConfigured() {
-  return Boolean(String(env.telegramBotToken || "").trim());
 }
 
 const ACCOUNT_TYPES = ["client", "coach"];
@@ -400,54 +394,6 @@ async function ensureAdminUser() {
   return { created: false, email: adminUser.email };
 }
 
-async function loginOrRegisterWithTelegram(initData) {
-  if (!isTelegramAuthConfigured()) {
-    const error = new Error("Telegram Mini App не настроен (нет TELEGRAM_BOT_TOKEN)");
-    error.statusCode = 503;
-    throw error;
-  }
-
-  const parsed = validateTelegramInitData(initData, env.telegramBotToken);
-  const tg = parsed.user;
-  const telegramId = Number(tg.id);
-  if (!Number.isFinite(telegramId) || telegramId <= 0) {
-    const error = new Error("Некорректный Telegram user id");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  let user = await authRepository.getUserByTelegramId(telegramId);
-  let created = false;
-
-  if (!user) {
-    const firstName = tg.firstName || tg.username || "Telegram";
-    const lastName = tg.lastName || "User";
-    const email = `tg_${telegramId}@telegram.local`;
-    const randomPassword = crypto.randomBytes(32).toString("hex");
-    const passwordHash = await bcrypt.hash(randomPassword, 10);
-    user = await authRepository.createUserWithClientRole({
-      email,
-      passwordHash,
-      firstName,
-      lastName,
-      birthDate: null,
-      gender: null,
-      telegramId,
-    });
-    created = true;
-    await notificationsService.notifyAdminsNewClientRegistered(Number(user.id));
-  }
-
-  if (!user?.is_active) {
-    const error = new Error("Учётная запись отключена");
-    error.statusCode = 403;
-    throw error;
-  }
-
-  const roles = await authRepository.getUserRoles(user.id);
-  return { user: mapUserPublic(user, roles), created };
-}
-
 module.exports = {
   register,
   login,
@@ -455,10 +401,8 @@ module.exports = {
   patchMeProfile,
   ensureAdminUser,
   isGoogleOAuthConfigured,
-  isTelegramAuthConfigured,
   buildGoogleAuthUrl,
   exchangeGoogleCode,
   loginOrRegisterWithGoogleProfile,
-  loginOrRegisterWithTelegram,
   publicAppBaseUrl,
 };

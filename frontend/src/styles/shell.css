@@ -9,9 +9,6 @@
   max-width: 100%;
   padding: 0 16px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-4));
 }
-body.tg-mini-app .app.app--mx {
-  padding-bottom: calc(var(--bottom-nav-h) + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)) + var(--space-4));
-}
 @media (min-width: 640px) {
   .app.app--mx { padding-left: 24px; padding-right: 24px; }
 }
@@ -32,7 +29,6 @@ body.keyboard-open .app.app--mx { padding-bottom: var(--space-4); }
   background: var(--bg);
   border-bottom: 1px solid transparent;
 }
-body.tg-mini-app .fg-header { padding-top: 0; }
 @media (min-width: 640px) {
   .fg-header { margin-left: -24px; margin-right: -24px; padding-left: 14px; padding-right: 14px; }
 }
@@ -73,7 +69,6 @@ body.tg-mini-app .fg-header { padding-top: 0; }
   background: var(--bg);
   border-top: 1px solid var(--border);
 }
-body.tg-mini-app .fg-nav { padding-bottom: var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px)); }
 body.keyboard-open .fg-nav { display: none; }
 
 .fg-nav__item {
@@ -144,7 +139,6 @@ body.keyboard-open .fg-nav { display: none; }
   background: var(--action-bar-bg, var(--bg));
   border-top: 1px solid var(--border);
 }
-body.tg-mini-app .ui-action-bar { bottom: calc(var(--bottom-nav-h) + var(--tg-safe-bottom, env(safe-area-inset-bottom, 0px))); }
 .ui-action-bar--no-nav,
 body.keyboard-open .ui-action-bar { bottom: 0; }
 .ui-action-bar__hint { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: 16px; }

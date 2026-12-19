@@ -430,7 +430,6 @@ model users {
   google_calendar_access_token  String?
   google_calendar_token_expiry  DateTime?                 @db.Timestamptz(6)
   google_calendar_id            String?                   @db.VarChar(255)
-  telegram_id                   BigInt?                   @unique
   google_sub                    String?                   @unique @db.VarChar(255)
   client_profile                client_profiles?
   programs_as_client            client_programs[]         @relation("client_programs_client_idTousers")

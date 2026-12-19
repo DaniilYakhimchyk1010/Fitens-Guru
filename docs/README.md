@@ -1,6 +1,6 @@
 # Документация проекта FitPlan
 
-Курсовой проект: SPA + Telegram Mini App для планирования тренировок (роли `CLIENT`, `COACH`, `ADMIN`).
+Курсовой проект: SPA для планирования тренировок (роли `CLIENT`, `COACH`, `ADMIN`).
 
 ## Структура документации
 
@@ -8,7 +8,7 @@
 |-------|------------|
 | [database/](database/) | Схема БД, таблицы, связи, нормализация |
 | [backend/](backend/) | Архитектура API-сервера (Express) |
-| [frontend/](frontend/) | React SPA / Mini App |
+| [frontend/](frontend/) | React SPA |
 | [api/](api/) | HTTP-эндпоинты и контракты |
 | [changelog/](changelog/) | Журнал фундаментальных изменений и документации |
 
@@ -16,7 +16,7 @@
 
 ## Стек (факт)
 
-- **Frontend:** React 19, Vite 5, Telegram WebApp API
+- **Frontend:** React 19, Vite 5
 - **Backend:** Node.js, Express 5, `pg`, express-session, multer, Stripe
 - **БД:** PostgreSQL 16
 - **Инфра:** Docker Compose (nginx, frontend, backend, postgres)

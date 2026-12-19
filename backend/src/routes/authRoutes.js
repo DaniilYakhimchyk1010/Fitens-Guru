@@ -12,7 +12,5 @@ router.post("/logout", authenticate, authController.logout);
 router.get("/oauth/google/status", authController.googleOAuthStatus);
 router.get("/oauth/google", authController.googleOAuthStart);
 router.get("/oauth/google/callback", authController.googleOAuthCallback);
-router.get("/telegram/status", authController.telegramAuthStatus);
-router.post("/telegram", authController.telegramLogin);
 
 module.exports = router;

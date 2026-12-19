@@ -110,25 +110,6 @@ function googleOAuthStatus(req, res) {
   res.json({ enabled: authService.isGoogleOAuthConfigured() });
 }
 
-function telegramAuthStatus(req, res) {
-  res.json({ enabled: authService.isTelegramAuthConfigured() });
-}
-
-async function telegramLogin(req, res, next) {
-  try {
-    const initData = req.body?.initData ?? req.body?.init_data ?? "";
-    const { user, created } = await authService.loginOrRegisterWithTelegram(initData);
-    req.session.userId = user.id;
-    req.session.roles = user.roles;
-    req.session.save((err) => {
-      if (err) return next(err);
-      return res.status(created ? 201 : 200).json({ user, created });
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
 module.exports = {
   register,
   login,
@@ -138,6 +119,4 @@ module.exports = {
   googleOAuthStart,
   googleOAuthCallback,
   googleOAuthStatus,
-  telegramAuthStatus,
-  telegramLogin,
 };

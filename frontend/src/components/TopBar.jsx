@@ -1,5 +1,3 @@
-import { useEffect, useRef } from "react";
-import { getTelegramWebApp, isTelegramEnvironment } from "../telegram";
 import { useNativeBack } from "../native";
 import Button from "./ui/Button";
 
@@ -20,40 +18,14 @@ function IconBack() {
 }
 
 /**
- * Системная кнопка «Назад» Telegram вместо нашей стрелки (DESIGN_RULES.md, 12).
- * Возвращает true, если кнопка Telegram показана.
- */
-function useTelegramBackButton(onBack) {
-  const backButton = getTelegramWebApp()?.BackButton;
-  // Скрипт Telegram подключён всегда, поэтому BackButton есть и в обычном браузере — проверяем среду.
-  const supported = isTelegramEnvironment() && Boolean(backButton && typeof backButton.show === "function");
-  const latest = useRef(onBack);
-  latest.current = onBack;
-  const enabled = supported && Boolean(onBack);
-  // Обработчик регистрируем один раз на время показа: onBack может меняться каждый рендер.
-  useEffect(() => {
-    if (!enabled) return undefined;
-    const handler = () => latest.current?.();
-    backButton.onClick(handler);
-    backButton.show();
-    return () => {
-      backButton.offClick(handler);
-      backButton.hide();
-    };
-  }, [enabled, backButton]);
-  return enabled;
-}
-
-/**
  * Мобильная шапка (DESIGN_RULES.md, 5.1): 56 px, слева меню или «назад» (не одновременно),
  * заголовок в одну строку, справа не больше двух действий.
  */
 function MobileHeader({ title, onBack, menuOpen, onMenuClick, rightSlot }) {
-  const telegramBack = useTelegramBackButton(onBack);
   useNativeBack(Boolean(onBack), onBack);
   let lead = null;
   if (onBack) {
-    lead = telegramBack ? null : (
+    lead = (
       <Button variant="icon" aria-label="Назад" onClick={onBack}>
         <IconBack />
       </Button>

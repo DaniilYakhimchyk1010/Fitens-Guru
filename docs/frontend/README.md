@@ -1,15 +1,14 @@
-# Frontend (React SPA / Telegram Mini App)
+# Frontend (React SPA)
 
 ## Назначение
 
-Единый клиент FitPlan: веб и Telegram WebApp. UI зависит от роли (`CLIENT` / `COACH` / `ADMIN`) и тарифа подписки.
+Единый клиент FitPlan: веб и мобильное приложение. UI зависит от роли (`CLIENT` / `COACH` / `ADMIN`) и тарифа подписки.
 
 ## Стек
 
 - React 19 + Vite 5
 - CSS: `styles.css`, тема `theme-accmate.css`
 - API: `src/api/client.js` (credentials: include)
-- Telegram: `src/telegram.js`
 
 ## Структура
 
@@ -33,7 +32,7 @@ frontend/src/
 | COACH | Клиенты, чат, заметки, упражнения, календарь Google, профиль |
 | ADMIN | Пользователи, назначение тренер–клиент, статистика |
 
-В Telegram Mini App для COACH/ADMIN включается компактный UI (`staffCompactUi`): меньше вкладок, чат/тренировки доступны в адаптированной вёрстке.
+На узком экране для COACH/ADMIN включается компактный UI (`staffCompactUi`): меньше вкладок, чат/тренировки доступны в адаптированной вёрстке.
 
 ## Важные константы
 

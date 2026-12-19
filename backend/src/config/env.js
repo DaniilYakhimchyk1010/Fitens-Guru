@@ -23,8 +23,6 @@ const env = {
     clientId: process.env.GOOGLE_OAUTH_CLIENT_ID || "",
     clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET || "",
   },
-  /** BotFather token for Telegram Mini App initData validation */
-  telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || "",
   admin: {
     email: process.env.ADMIN_EMAIL || "admin@fitness.local",
     password: process.env.ADMIN_PASSWORD || "",

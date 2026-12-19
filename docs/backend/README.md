@@ -2,7 +2,7 @@
 
 ## Назначение
 
-REST API FitPlan: аутентификация (сессия / Google / Telegram), RBAC, упражнения, to-do тренировок, метрики, чат, платежи Stripe, питание, Google Calendar для тренера.
+REST API FitPlan: аутентификация (сессия / Google), RBAC, упражнения, to-do тренировок, метрики, чат, платежи Stripe, питание, Google Calendar для тренера.
 
 ## Структура каталогов
 
@@ -16,7 +16,7 @@ backend/src/
   services/           # бизнес-правила
   repositories/       # SQL через pg
   middlewares/        # auth, upload, roles
-  utils/              # mediaUrl, sanitize, BMI, telegram
+  utils/              # mediaUrl, sanitize, BMI
 ```
 
 Поток: `Route → Controller → Service → Repository → PostgreSQL`.
@@ -26,7 +26,6 @@ backend/src/
 - Cookie-сессия (`express-session` + `connect-pg-simple`, таблица `user_sessions`).
 - Middleware `authenticate` + `requireRole(['ADMIN'|'COACH'|'CLIENT'])`.
 - Роли в `user_roles` ↔ `roles`.
-- Telegram Mini App: `POST /api/auth/telegram` (валидация initData).
 - Google OAuth login и отдельно Google Calendar OAuth для COACH.
 
 ## Ключевые домены в коде

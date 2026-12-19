@@ -52,12 +52,6 @@ import AdminClientDetailModal from "./components/AdminClientDetailModal";
 import { ageFromBirthDate } from "./utils/ageLabels";
 import { exerciseAllowsExternalWeight } from "./constants/loadTypes";
 import { normalizeMediaUrl } from "./utils/mediaUrl";
-import {
-  getTelegramInitData,
-  isTelegramEnvironment,
-  isTelegramMiniApp,
-  prepareTelegramUi,
-} from "./telegram";
 import { INT_INPUT_PROPS, digitsOnly } from "./utils/intInput";
 import AssignExerciseForm from "./components/coach/AssignExerciseForm";
 import TrainingScheduleSection from "./components/TrainingScheduleSection";
@@ -1199,22 +1193,6 @@ function App() {
 
   async function loadCurrentUser() {
     try {
-      prepareTelegramUi();
-      const inTelegram = isTelegramMiniApp();
-      const initData = getTelegramInitData();
-
-      if (inTelegram && initData) {
-        try {
-          const result = await api.loginWithTelegram(initData);
-          if (result?.user) {
-            setCurrentUser(result.user);
-            return true;
-          }
-        } catch (tgErr) {
-          setError(tgErr.message || "Не удалось войти через Telegram");
-        }
-      }
-
       const user = await api.me();
       setCurrentUser(user);
       return true;
@@ -2291,9 +2269,7 @@ function App() {
           <div className="auth-shell" role="status" aria-live="polite">
             <p className="auth-loading">
               <span className="auth-loading__spinner" aria-hidden="true" />
-              {isTelegramMiniApp()
-                ? "Вход через Telegram…"
-                : "Проверяем сохранённую сессию…"}
+              Проверяем сохранённую сессию…
             </p>
           </div>
         </main>
@@ -2313,47 +2289,12 @@ function App() {
       window.scrollTo(0, 0);
     };
 
-    if (!isTelegramMiniApp() && publicRoute === "landing") {
+    if (publicRoute === "landing") {
       return (
         <Landing
           onRegister={(accountType) => openPublicRoute("register", accountType)}
           onLogin={() => openPublicRoute("login")}
         />
-      );
-    }
-
-    if (isTelegramMiniApp()) {
-      return (
-        <div className="app app--auth app--tg">
-          <a className="skip-link" href="#main-content">
-            Перейти к содержимому
-          </a>
-          <main className="app-main app-main--narrow" id="main-content">
-            <BrandMark size="hero" showText={false} />
-            <div className="auth-shell">
-              <h2>Fitnes Guru в Telegram</h2>
-              {error ? (
-                <div className="error-box auth-error" role="alert">
-                  {error}
-                </div>
-              ) : (
-                <p className="muted">
-                  Не удалось войти автоматически. Закройте Mini App и откройте снова из бота.
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthLoading(true);
-                  setError("");
-                  loadCurrentUser();
-                }}
-              >
-                Повторить вход
-              </button>
-            </div>
-          </main>
-        </div>
       );
     }
 
@@ -2556,8 +2497,7 @@ function App() {
         coachWorkspaceTab === "metrics"
       : clientMobileTab === "workouts" || clientMobileTab === "programs");
 
-  const inTelegramUiEarly = isTelegramEnvironment();
-  const staffCompactUi = inTelegramUiEarly || isCompactLayout;
+  const staffCompactUi = isCompactLayout;
   const coachDesktopSplit = coachOnlyView && !staffCompactUi;
   const showWorkoutsSection =
     !showProfileSection &&
@@ -2739,7 +2679,7 @@ function App() {
       }
       setCoachMobileTab(tabId);
       setMobileNavOpen(false);
-      // На узком экране / Mini App список и workspace не рядом — сбрасываем выбор.
+      // На узком экране список и workspace не рядом — сбрасываем выбор.
       if (tabId === "clients" && staffCompactUi) {
         setSelectedCoachClientId("");
       }
@@ -2825,15 +2765,14 @@ function App() {
     ADMIN: "Администратор",
   };
 
-  const inTelegramUi = inTelegramUiEarly;
   const useClientMobileChrome = isClientRole;
   const useStaffMobileChrome = coachOnlyView || isAdminConsoleView;
   const useMobileChrome = useClientMobileChrome || useStaffMobileChrome;
   /**
-   * Десктоп (≥1024 px, не Telegram): постоянное боковое меню вместо гамбургера и нижнего меню,
+   * Десктоп (≥1024 px): постоянное боковое меню вместо гамбургера и нижнего меню,
    * в шапке — заголовок раздела и уведомления, аккаунт и «Выйти» — в подвале меню.
    */
-  const isDesktopShell = !inTelegramUi && !isCompactLayout;
+  const isDesktopShell = !isCompactLayout;
   const showBottomNav = useMobileChrome && !isDesktopShell && (staffCompactUi || useClientMobileChrome);
   const clientGreetingHour = new Date().getHours();
   const clientGreetingLine =
@@ -2976,7 +2915,7 @@ function App() {
 
   return (
     <div
-      className={`app app--dashboard${inTelegramUi ? " app--tg" : ""}${
+      className={`app app--dashboard${
         useClientMobileChrome ? " app--client-mobile" : ""
       }${useStaffMobileChrome ? " app--staff-mobile" : ""}${
         useMobileChrome ? " app--mx" : ""
@@ -3011,7 +2950,7 @@ function App() {
         }
         desktopTitle={useMobileChrome ? mobileTopTitle : dashboardName}
         desktopSubtitle=""
-        showBrandLogo={!inTelegramUi && !useMobileChrome}
+        showBrandLogo={!useMobileChrome}
         rightSlot={
           <div className="dashboard-top-actions">
             {showClientStatisticsUi && !useMobileChrome ? (
@@ -3028,7 +2967,7 @@ function App() {
             (!useMobileChrome || !isCompactLayout) ? (
               <TopBarSettingsButton onClick={openSettingsModal} />
             ) : null}
-            {!isDesktopShell && !inTelegramUi && (!useMobileChrome || !isCompactLayout) ? (
+            {!isDesktopShell && (!useMobileChrome || !isCompactLayout) ? (
               <TopBarLogoutButton onClick={handleLogout} />
             ) : null}
           </div>
@@ -3049,7 +2988,7 @@ function App() {
                   ? `, ${roleLabelsRu[currentUser.roles[0]] || currentUser.roles[0]}`
                   : ""}
               </p>
-              {!inTelegramUi && isCompactLayout ? (
+              {isCompactLayout ? (
                 <button
                   type="button"
                   className="drawer-footer-logout danger-btn"
@@ -4233,15 +4172,13 @@ function App() {
                             ? "Сохранение…"
                             : "Сохранить"}
                         </button>
-                        {!inTelegramUi ? (
-                          <button
-                            type="button"
-                            className="danger-btn profile-logout-btn"
-                            onClick={handleLogout}
-                          >
-                            Выйти из аккаунта
-                          </button>
-                        ) : null}
+                        <button
+                          type="button"
+                          className="danger-btn profile-logout-btn"
+                          onClick={handleLogout}
+                        >
+                          Выйти из аккаунта
+                        </button>
                       </div>
                     </form>
                   </div>
@@ -4554,15 +4491,13 @@ function App() {
                         <button type="submit" disabled={clientProfileSaving}>
                           {clientProfileSaving ? "Сохранение…" : "Сохранить"}
                         </button>
-                        {!inTelegramUi ? (
-                          <button
-                            type="button"
-                            className="danger-btn profile-logout-btn"
-                            onClick={handleLogout}
-                          >
-                            Выйти из аккаунта
-                          </button>
-                        ) : null}
+                        <button
+                          type="button"
+                          className="danger-btn profile-logout-btn"
+                          onClick={handleLogout}
+                        >
+                          Выйти из аккаунта
+                        </button>
                       </div>
                     </form>
                   </div>
@@ -4678,15 +4613,13 @@ function App() {
                       <button type="submit" disabled={settingsSaving}>
                         {settingsSaving ? "Сохранение…" : "Сохранить"}
                       </button>
-                      {!inTelegramUi ? (
-                        <button
-                          type="button"
-                          className="danger-btn profile-logout-btn"
-                          onClick={handleLogout}
-                        >
-                          Выйти из аккаунта
-                        </button>
-                      ) : null}
+                      <button
+                        type="button"
+                        className="danger-btn profile-logout-btn"
+                        onClick={handleLogout}
+                      >
+                        Выйти из аккаунта
+                      </button>
                     </div>
                   </form>
                 </div>

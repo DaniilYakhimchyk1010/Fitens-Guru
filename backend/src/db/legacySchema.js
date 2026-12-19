@@ -371,16 +371,6 @@ async function ensureLegacySchema(pool) {
     ALTER TABLE IF EXISTS client_profiles
     ADD COLUMN IF NOT EXISTS photo_url TEXT
   `);
-
-  // 018_users_telegram.sql: раньше применялась только через database/init.
-  await pool.query(`
-    ALTER TABLE IF EXISTS users
-    ADD COLUMN IF NOT EXISTS telegram_id BIGINT UNIQUE
-  `);
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_users_telegram_id ON users (telegram_id)
-    WHERE telegram_id IS NOT NULL
-  `);
 }
 
 module.exports = { ensureLegacySchema };
