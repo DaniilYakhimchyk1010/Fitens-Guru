@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { ageFromBirthDate, ruFullYearsLabel } from "../utils/ageLabels";
 import { genderLabelRu } from "../utils/genderLabel";
+import { formatNumber } from "../utils/intInput";
 
 const WEEKDAY_LABELS = {
   1: "Понедельник",
@@ -214,7 +215,7 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
               { id: "profile", label: "Профиль" },
               { id: "payments", label: "Оплаты" },
               { id: "workouts", label: "Тренировки" },
-              { id: "metrics", label: "Показатели" },
+              { id: "metrics", label: "Замеры" },
               { id: "schedule", label: "График" },
               { id: "chat", label: "Переписка" },
             ].map((item) => (
@@ -279,15 +280,15 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
                     label="Рост / вес"
                     value={
                       [
-                        client.heightCm != null ? `${client.heightCm} см` : null,
-                        client.weightKg != null ? `${client.weightKg} кг` : null,
+                        client.heightCm != null ? `${formatNumber(client.heightCm)} см` : null,
+                        client.weightKg != null ? `${formatNumber(client.weightKg)} кг` : null,
                       ]
                         .filter(Boolean)
                         .join(", ") || null
                     }
                   />
                   <Fact
-                    label="Жир %"
+                    label="Жир, %"
                     value={
                       client.bodyFatPct != null ? `${client.bodyFatPct}` : null
                     }
@@ -347,7 +348,7 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
             <section aria-label="Тренировки клиента">
               {sectionLoading ? <p className="muted">Загрузка…</p> : null}
               {!sectionLoading && todos.length === 0 ? (
-                <p className="muted">Нет заданий и тренировок.</p>
+                <p className="muted">Тренировок пока нет.</p>
               ) : null}
               {!sectionLoading && todos.length > 0 ? (
                 <ul className="admin-client-detail__list">
@@ -375,7 +376,7 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
                           todo.plan_sets != null ? `${todo.plan_sets} подх.` : null,
                           todo.plan_reps != null ? `${todo.plan_reps} повт.` : null,
                           todo.plan_weight_kg != null
-                            ? `${todo.plan_weight_kg} кг`
+                            ? `${formatNumber(todo.plan_weight_kg)} кг`
                             : null,
                         ]
                           .filter(Boolean)
@@ -389,10 +390,10 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
           ) : null}
 
           {!loading && tab === "metrics" ? (
-            <section aria-label="Показатели клиента">
+            <section aria-label="Замеры клиента">
               {sectionLoading ? <p className="muted">Загрузка…</p> : null}
               {!sectionLoading && metrics.length === 0 ? (
-                <p className="muted">Показателей пока нет.</p>
+                <p className="muted">Замеров пока нет.</p>
               ) : null}
               {!sectionLoading && metrics.length > 0 ? (
                 <div className="history-table-wrap">
@@ -463,7 +464,7 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
           {!loading && tab === "chat" ? (
             <section aria-label="Переписка с тренером">
               {!coach ? (
-                <p className="muted">Тренер не назначен — переписки нет.</p>
+                <p className="muted">У клиента нет тренера.</p>
               ) : null}
               {coach && chatLoading ? <p className="muted">Загрузка…</p> : null}
               {coach && !chatLoading && chatItems.length === 0 ? (

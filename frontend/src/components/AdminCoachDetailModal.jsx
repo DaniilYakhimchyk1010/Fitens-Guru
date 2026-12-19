@@ -302,7 +302,7 @@ export default function AdminCoachDetailModal({
           {!loading && tab === "history" ? (
             <section className="admin-coach-detail__history" aria-label="История действий">
               {activity.length === 0 ? (
-                <p className="muted">Пока нет зафиксированных действий.</p>
+                <p className="muted">Действий пока нет.</p>
               ) : (
                 <ul className="admin-coach-detail__timeline">
                   {activity.map((item, index) => (
@@ -326,7 +326,7 @@ export default function AdminCoachDetailModal({
           {!loading && tab === "chats" ? (
             <section className="admin-coach-detail__chats" aria-label="Диалоги с клиентами">
               {clients.length === 0 ? (
-                <p className="muted">У тренера пока нет назначенных клиентов.</p>
+                <p className="muted">Клиентов пока нет.</p>
               ) : (
                 <div className="admin-coach-detail__chats-layout">
                   <ul className="admin-coach-detail__client-list">

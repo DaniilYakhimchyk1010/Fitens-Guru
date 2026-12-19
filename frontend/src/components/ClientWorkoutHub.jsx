@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import WeekStrip from "./WeekStrip";
 import { exerciseAllowsExternalWeight } from "../constants/loadTypes";
 import { normalizeMediaUrl } from "../utils/mediaUrl";
-import { INT_INPUT_PROPS, digitsOnly } from "../utils/intInput";
+import { DECIMAL_INPUT_PROPS, INT_INPUT_PROPS, decimalOnly, digitsOnly, formatNumber } from "../utils/intInput";
 import { Button } from "./ui";
 import UserWorkoutsHub from "./workouts/UserWorkoutsHub";
 import { peekPendingWorkout } from "./workouts/workoutFormat";
@@ -18,7 +18,19 @@ const REST_BETWEEN_SETS_DEFAULT = 90;
 const REST_BETWEEN_EXERCISES_DEFAULT = 120;
 
 function fmt(v, unit = "") {
-  return v != null && v !== "" ? `${v}${unit ? ` ${unit}` : ""}` : "—";
+  return v != null && v !== "" ? `${formatNumber(v)}${unit ? ` ${unit}` : ""}` : "—";
+}
+
+/** «3 × 10». */
+function setsByReps(sets, reps) {
+  return `${fmt(sets)} × ${fmt(reps)}`;
+}
+
+/** «3 × 10, 40 кг»; без веса — «3 × 10», со своим весом — «3 × 10, вес тела». */
+function planLine(todo, bodyweight) {
+  const base = setsByReps(todo.planned_sets, todo.planned_reps);
+  if (bodyweight) return `${base}, вес тела`;
+  return todo.planned_weight_kg != null ? `${base}, ${fmt(todo.planned_weight_kg, "кг")}` : base;
 }
 
 function formatClock(totalSec) {
@@ -103,7 +115,7 @@ function buildSetsDraft(todo, existing, allowsWeight = true) {
   }
   const count = setCountForTodo(todo);
   const weight =
-    allowsWeight && todo.planned_weight_kg != null ? String(todo.planned_weight_kg) : "";
+    allowsWeight && todo.planned_weight_kg != null ? String(Number(todo.planned_weight_kg)) : "";
   const reps = todo.planned_reps != null ? String(todo.planned_reps) : "";
   return {
     ...existing,
@@ -193,7 +205,7 @@ function RestTimer({
             className={`fx-timer__chip${Number(activePreset) === sec ? " is-on" : ""}`}
             onClick={() => onPreset?.(sec)}
           >
-            {sec < 60 ? `${sec}с` : `${sec / 60}м`}
+            {sec < 60 ? `${sec} с` : `${formatNumber(sec / 60)} мин`}
           </button>
         ))}
       </div>
@@ -239,7 +251,7 @@ function CardioTimer({
       </p>
       <div className="fx-timer__actions">
         <button type="button" className="fx-timer__ghost" onClick={onAdd60} disabled={done}>
-          +1м
+          +1 мин
         </button>
         <button type="button" className="fx-timer__ghost" onClick={onReset}>
           Сброс
@@ -284,7 +296,7 @@ export default function ClientWorkoutHub({
   exercises = [],
   onPlanChanged,
   greetingName = "",
-  greetingLine = "Добро пожаловать",
+  greetingLine = "Здравствуйте",
 }) {
   const [sessionActive, setSessionActive] = useState(false);
   const [activeExerciseId, setActiveExerciseId] = useState("");
@@ -580,15 +592,14 @@ export default function ClientWorkoutHub({
           </div>
 
           {todos.length > 0 ? (
-            <div className="fx-progress-banner" aria-label="Прогресс дня">
+            <div className="fx-progress-banner" aria-label="Выполнено за день">
               <div className="fx-progress-banner__top">
                 <div>
-                  <p className="fx-progress-banner__label">Прогресс дня</p>
+                  <p className="fx-progress-banner__label">Выполнено</p>
                   <strong>
-                    {doneCount}/{todos.length}
+                    {doneCount} из {todos.length}
                   </strong>
                 </div>
-                <span className="fx-progress-banner__pct">{planPct}%</span>
               </div>
               <div className="fx-progress-banner__track" aria-hidden="true">
                 <i style={{ width: `${planPct}%` }} />
@@ -622,12 +633,7 @@ export default function ClientWorkoutHub({
                 const thumb = normalizeMediaUrl(todo.exercise_media_image_url);
                 const meta = cardio
                   ? `Кардио, ${formatClock(cardioTargetSeconds(todo))}`
-                  : bodyweight
-                    ? `${fmt(todo.planned_sets)}×${fmt(todo.planned_reps)}, вес тела`
-                    : `${fmt(todo.planned_sets)}×${fmt(todo.planned_reps)}, ${fmt(
-                        todo.planned_weight_kg,
-                        "кг"
-                      )}`;
+                  : planLine(todo, bodyweight);
                 return (
                   <li key={todo.id}>
                     <button
@@ -676,8 +682,10 @@ export default function ClientWorkoutHub({
                     ? "Продолжить"
                     : "Начать тренировку"
                   : isFutureDate
-                    ? "Доступно в этот день"
-                    : "Недоступно"}
+                    ? "Начать можно в день тренировки"
+                    : pendingTodos.length === 0
+                      ? "Тренировка выполнена"
+                      : "Недоступно в этот день"}
               </button>
             </div>
           ) : null}
@@ -746,12 +754,12 @@ export default function ClientWorkoutHub({
           onFinish={() => finishExercise(activeTodo)}
         />
       ) : (
-        <section className="lyfta-session" aria-label="Активная тренировка">
+        <section className="lyfta-session" aria-label="Тренировка">
           <header className="lyfta-session__bar">
             <div>
-              <h3>Активная тренировка</h3>
+              <h3>Тренировка</h3>
               <p className="muted">
-                {doneCount}/{todos.length} готово
+                Выполнено {doneCount} из {todos.length}
               </p>
             </div>
             <button type="button" className="lyfta-session__finish" onClick={endSession}>
@@ -778,10 +786,10 @@ export default function ClientWorkoutHub({
               const meta = cardio
                 ? `Кардио, ${formatClock(cardioTargetSeconds(todo))}`
                 : done
-                  ? `Факт ${fmt(todo.actual_sets)}×${fmt(todo.actual_reps)}`
+                  ? setsByReps(todo.actual_sets, todo.actual_reps)
                   : setsDone > 0
-                    ? `${setsDone}/${setsTotal} сета`
-                    : `${fmt(todo.planned_sets)}×${fmt(todo.planned_reps)}`;
+                    ? `Подходы: ${setsDone} из ${setsTotal}`
+                    : planLine(todo, isBodyweightTodo(todo, exercises));
               const barPct = done
                 ? 100
                 : cardio
@@ -872,7 +880,9 @@ function ExerciseScreen({
               ? "Выполнено"
               : isCardio
                 ? `Кардио, ${formatClock(cardioTotal)}`
-                : `${doneSets}/${sets.length || setCountForTodo(todo)} сета`}
+                : allSetsDone
+                  ? "Все подходы выполнены"
+                  : `Подход ${doneSets + 1} из ${sets.length || setCountForTodo(todo)}`}
           </p>
         </div>
         {todo.exercise_id ? (
@@ -892,16 +902,9 @@ function ExerciseScreen({
 
       <div className="lyfta-exercise-screen__plan">
         {isCardio ? (
-          <span>Цель по времени {formatClock(cardioTargetSeconds(todo))}</span>
-        ) : allowsWeight ? (
-          <span>
-            Цель {fmt(todo.planned_sets)}×{fmt(todo.planned_reps)} @{" "}
-            {fmt(todo.planned_weight_kg, "кг")}
-          </span>
+          <span>План: {formatClock(cardioTargetSeconds(todo))}</span>
         ) : (
-          <span>
-            Цель {fmt(todo.planned_sets)}×{fmt(todo.planned_reps)}, вес тела
-          </span>
+          <span>План: {planLine(todo, !allowsWeight)}</span>
         )}
         {prev ? (
           <span className="lyfta-ex__prev">
@@ -910,9 +913,7 @@ function ExerciseScreen({
               ? `${fmt(prev.weightKg, "кг")} × ${fmt(prev.reps)}`
               : `${fmt(prev.reps)} повт.`}
           </span>
-        ) : (
-          <span className="muted">Нет прошлого результата</span>
-        )}
+        ) : null}
       </div>
 
       {hasMedia ? (
@@ -933,15 +934,13 @@ function ExerciseScreen({
       <div className="lyfta-exercise-screen__body">
         {done ? (
           <div className="lyfta-exercise-screen__done-card">
-            <p className="label">Факт</p>
+            <p className="label">Результат</p>
             <p>
               {isCardio
                 ? `${fmt(todo.actual_reps, "мин")}`
                 : allowsWeight
-                  ? `${fmt(todo.actual_weight_kg, "кг")}, ${fmt(todo.actual_sets)}×${fmt(
-                      todo.actual_reps
-                    )}`
-                  : `${fmt(todo.actual_sets)}×${fmt(todo.actual_reps)}, вес тела`}
+                  ? `${setsByReps(todo.actual_sets, todo.actual_reps)}, ${fmt(todo.actual_weight_kg, "кг")}`
+                  : `${setsByReps(todo.actual_sets, todo.actual_reps)}, вес тела`}
             </p>
           </div>
         ) : isCardio ? (
@@ -964,11 +963,11 @@ function ExerciseScreen({
             aria-label="Подходы"
           >
             <div className="lyfta-sets__row lyfta-sets__row--head" role="row">
-              <span>Сет</span>
-              <span>Прошлый</span>
-              {allowsWeight ? <span>кг</span> : null}
-              <span>Повт.</span>
-              <span>✓</span>
+              <span>№</span>
+              <span className="lyfta-sets__prev">Прошлый раз</span>
+              {allowsWeight ? <span>Вес, кг</span> : null}
+              <span>Повторы</span>
+              <span className="visually-hidden">Выполнен</span>
             </div>
             {sets.map((row, idx) => {
               const isCurrent = !done && canComplete && idx === currentIdx;
@@ -984,18 +983,17 @@ function ExerciseScreen({
                   <span className="muted lyfta-sets__prev">
                     {prev
                       ? allowsWeight
-                        ? `${fmt(prev.weightKg)}×${fmt(prev.reps)}`
+                        ? `${fmt(prev.weightKg)} × ${fmt(prev.reps)}`
                         : `${fmt(prev.reps)}`
                       : "—"}
                   </span>
                   {allowsWeight ? (
                     <input
-                      {...INT_INPUT_PROPS}
-                      min="0"
-                      aria-label={`Вес подхода ${idx + 1}`}
-                      value={row.weightKg}
+                      {...DECIMAL_INPUT_PROPS}
+                      aria-label={`Вес подхода ${idx + 1}, кг`}
+                      value={String(row.weightKg ?? "").replace(".", ",")}
                       disabled={!canComplete || showSetRest}
-                      onChange={(e) => onUpdateSet(idx, { weightKg: digitsOnly(e.target.value) })}
+                      onChange={(e) => onUpdateSet(idx, { weightKg: decimalOnly(e.target.value) })}
                     />
                   ) : null}
                   <input
@@ -1010,10 +1008,13 @@ function ExerciseScreen({
                     type="button"
                     className={`lyfta-sets__check${row.done ? " is-on" : ""}`}
                     aria-pressed={row.done}
+                    aria-label={`Подход ${idx + 1} выполнен`}
                     disabled={!canComplete || showSetRest}
                     onClick={() => onToggleSet(idx)}
                   >
-                    {row.done ? "✓" : ""}
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12.5l4.5 4.5L19 7" />
+                    </svg>
                   </button>
                 </div>
               );
@@ -1023,7 +1024,7 @@ function ExerciseScreen({
 
         {(todo.comments || []).length > 0 ? (
           <div className="client-exercise-card__comments lyfta-exercise-screen__notes">
-            <p className="label">Заметки тренера</p>
+            <p className="label">Комментарии тренера</p>
             <ul>
               {todo.comments.map((c) => (
                 <li key={c.id}>{c.comment_text}</li>
@@ -1037,7 +1038,7 @@ function ExerciseScreen({
         {showSetRest ? (
           <RestTimer
             label="Отдых между подходами"
-            subtitle={`Подход ${doneSets} готов`}
+            subtitle={`Дальше подход ${doneSets + 1}`}
             secondsLeft={restSeconds}
             totalSeconds={restTotal}
             activePreset={restPreset}

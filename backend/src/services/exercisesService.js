@@ -21,18 +21,18 @@ function normalizeMuscleGroup(value) {
   return raw;
 }
 
-function assertMuscleGroup(value, label = "muscleGroup") {
+function assertMuscleGroup(value) {
   const normalized = normalizeMuscleGroup(value);
   if (!normalized || !ALLOWED_MUSCLE_GROUPS.has(normalized)) {
-    throw httpError(400, `${label} is invalid`);
+    throw httpError(400, "Выберите группу мышц");
   }
   return normalized;
 }
 
-function assertLoadType(value, label = "loadType") {
+function assertLoadType(value) {
   const normalized = value == null ? "" : String(value).trim().toLowerCase();
   if (!normalized || !ALLOWED_LOAD_TYPES.has(normalized)) {
-    throw httpError(400, `${label} is invalid`);
+    throw httpError(400, "Выберите тип нагрузки");
   }
   return normalized;
 }
@@ -60,19 +60,19 @@ async function listExercises() {
 
 async function createExercise(data, actor) {
   if (!actor.roles.includes("ADMIN")) {
-    throw httpError(403, "Only admin can create exercises");
+    throw httpError(403, "Добавлять упражнения может только администратор");
   }
 
   const name = data.name ? String(data.name).trim() : "";
   if (!name) {
-    throw httpError(400, "name is required");
+    throw httpError(400, "Введите название");
   }
 
   const muscleGroup = assertMuscleGroup(data.muscleGroup);
   const loadType = resolveLoadType(data.loadType, muscleGroup);
 
   if (!instructionHasVisibleContent(data.instructionText)) {
-    throw httpError(400, "instructionText is required");
+    throw httpError(400, "Опишите технику выполнения");
   }
 
   return exercisesRepository.createExercise({
@@ -88,7 +88,7 @@ async function createExercise(data, actor) {
 
 async function updateExercise(id, data, actor) {
   if (!actor.roles.includes("ADMIN")) {
-    throw httpError(403, "Only admin can update exercises");
+    throw httpError(403, "Изменять упражнения может только администратор");
   }
 
   const patch = {};
@@ -96,7 +96,7 @@ async function updateExercise(id, data, actor) {
   if (data.name !== undefined) {
     const name = String(data.name).trim();
     if (!name) {
-      throw httpError(400, "name cannot be empty");
+      throw httpError(400, "Введите название");
     }
     patch.name = name;
   }
@@ -120,7 +120,7 @@ async function updateExercise(id, data, actor) {
 
   if (data.instructionText !== undefined) {
     if (!instructionHasVisibleContent(data.instructionText)) {
-      throw httpError(400, "instructionText cannot be empty");
+      throw httpError(400, "Опишите технику выполнения");
     }
     patch.instructionText = data.instructionText;
   }
@@ -135,24 +135,24 @@ async function updateExercise(id, data, actor) {
 
   const updated = await exercisesRepository.updateExercise(id, patch);
   if (!updated) {
-    throw httpError(404, "Exercise not found");
+    throw httpError(404, "Упражнение не найдено");
   }
   return updated;
 }
 
 async function deleteExercise(id, actor) {
   if (!actor.roles.includes("ADMIN")) {
-    throw httpError(403, "Only admin can delete exercises");
+    throw httpError(403, "Удалять упражнения может только администратор");
   }
 
   const numericId = Number(id);
   if (!Number.isFinite(numericId) || numericId <= 0) {
-    throw httpError(400, "Invalid exercise id");
+    throw httpError(400, "Упражнение не найдено");
   }
 
   const deleted = await exercisesRepository.deleteExerciseById(numericId);
   if (!deleted) {
-    throw httpError(404, "Exercise not found");
+    throw httpError(404, "Упражнение не найдено");
   }
 }
 

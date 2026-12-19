@@ -105,7 +105,7 @@ async function listActiveUserIdsByRole(roleCode) {
 async function requireRole(tx, roleCode) {
   const role = await tx.roles.findUnique({ where: { code: roleCode }, select: { id: true } });
   if (!role) {
-    throw httpError(500, `${roleCode} role not found`);
+    throw httpError(500, `Роль ${roleCode} не найдена`);
   }
   return role;
 }

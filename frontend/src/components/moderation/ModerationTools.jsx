@@ -57,7 +57,7 @@ function ReasonSheet({ open, title, label, confirmLabel, onClose, onSubmit }) {
   async function submit(e) {
     e.preventDefault();
     if (reason.trim().length < MIN_REASON) {
-      setError(`Причина — от ${MIN_REASON} символов`);
+      setError(`Напишите причину, хотя бы ${MIN_REASON} символов`);
       return;
     }
     setBusy(true);

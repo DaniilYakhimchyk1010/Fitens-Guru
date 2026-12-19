@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { Button, EmptyState, Field, Sheet, SkeletonList, useUi } from "./ui";
 import ShareAchievements from "./ShareAchievements";
-import { INT_INPUT_PROPS, digitsOnly } from "../utils/intInput";
+import { INT_INPUT_PROPS, digitsOnly, formatNumber } from "../utils/intInput";
 
 /**
  * Экран «Прогресс» клиента.
@@ -24,7 +24,7 @@ const MUSCLE_LABELS = {
   legs: "Ноги",
   shoulders: "Плечи",
   arms: "Руки",
-  core: "Кор",
+  core: "Пресс",
   cardio: "Кардио",
   full_body: "Всё тело",
 };
@@ -67,7 +67,7 @@ function seriesOf(metrics, key) {
   for (const m of metrics) {
     const raw = m[key];
     if (raw == null || raw === "") continue;
-    const day = m.metric_day || ymdOf(m.metric_date || m.created_at);
+    const day = ymdOf(m.metric_date || m.created_at);
     if (!byDay.has(day)) byDay.set(day, Number(raw));
   }
   return [...byDay.entries()]
@@ -234,11 +234,11 @@ function BodySection({ metrics, onMetricAdded }) {
                       {fmtNum(last.value)} <small>{m.unit}</small>
                     </>
                   ) : (
-                    <span className="muted">нет данных</span>
+                    <span className="muted">—</span>
                   )}
                 </span>
                 <span className="progress-tile__change">
-                  {change != null ? `${signed(change, m.unit)} со старта` : last ? shortDate(last.date) : "внесите первый замер"}
+                  {change != null ? `${signed(change, m.unit)} со старта` : last ? shortDate(last.date) : "Добавить"}
                 </span>
                 <Sparkline values={pts.slice(-12).map((p) => p.value)} />
               </button>
@@ -319,8 +319,8 @@ function exerciseScoreLabel(ex, s) {
 }
 
 function sessionLine(s) {
-  const work = s.reps ? `${s.sets}×${s.reps}` : `${s.sets} подх.`;
-  return s.weight ? `${s.weight} кг, ${work}` : `${work}, вес тела`;
+  const work = s.reps ? `${s.sets} × ${s.reps}` : `${s.sets} подх.`;
+  return s.weight ? `${work}, ${formatNumber(s.weight)} кг` : `${work}, вес тела`;
 }
 
 function StrengthSection({ clientScope, shareName }) {
@@ -366,7 +366,7 @@ function StrengthSection({ clientScope, shareName }) {
       {data && data.exercises.length === 0 ? (
         <EmptyState
           title="Пока нет выполненных упражнений"
-          text="Отметьте выполнение упражнения с весом и повторами."
+          text="Отметьте упражнение с весом и повторами, и здесь появится ваш прогресс."
         />
       ) : null}
 
@@ -388,10 +388,12 @@ function StrengthSection({ clientScope, shareName }) {
                 </span>
               ) : null}
             </div>
-            <div className="progress-stat">
-              <span className="progress-stat__label">Рекордов за 30 дней</span>
-              <span className="progress-stat__value">{data.summary.recordsLast30}</span>
-            </div>
+            {data.summary.recordsLast30 > 0 ? (
+              <div className="progress-stat">
+                <span className="progress-stat__label">Рекордов за 30 дней</span>
+                <span className="progress-stat__value">{data.summary.recordsLast30}</span>
+              </div>
+            ) : null}
           </div>
 
           <figure className="progress-volume" aria-label="Объём по неделям">
@@ -468,7 +470,7 @@ function StrengthSection({ clientScope, shareName }) {
                 <div className="progress-stat">
                   <span className="progress-stat__label">Лучший вес</span>
                   <span className="progress-stat__value">
-                    {opened.bestWeight} <small>кг</small>
+                    {formatNumber(opened.bestWeight)} <small>кг</small>
                   </span>
                   <span className="progress-stat__hint">в рабочем подходе</span>
                 </div>

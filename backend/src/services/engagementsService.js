@@ -34,7 +34,7 @@ const REMINDER_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const STATUS_LABELS = {
-  requested: "Ждёт ответа тренера",
+  requested: "Ждёт ответа",
   pending_payment: "Ожидает оплаты",
   active: "Активно",
   paused: "На паузе",
@@ -43,6 +43,9 @@ const STATUS_LABELS = {
   rejected: "Отклонено",
   disputed: "Спор",
 };
+
+/** Тренер видит те же статусы со своей стороны. */
+const COACH_STATUS_LABELS = { requested: "Новая заявка", pending_payment: "Ждёт оплаты" };
 
 function fullName(user) {
   return [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || user?.email || "";
@@ -63,7 +66,7 @@ function mapEngagement(e, viewer) {
   return {
     id: Number(e.id),
     status: e.status,
-    statusLabel: STATUS_LABELS[e.status] || e.status,
+    statusLabel: (!isClient && COACH_STATUS_LABELS[e.status]) || STATUS_LABELS[e.status] || e.status,
     coach: e.coach?.user
       ? {
           id: Number(e.coach_id),
@@ -143,7 +146,7 @@ async function assertCoachListed(coachId) {
 
 function parseMessage(value) {
   const text = String(value ?? "").trim();
-  if (text.length > MESSAGE_MAX) throw httpError(400, `Сообщение — до ${MESSAGE_MAX} символов`, { field: "message" });
+  if (text.length > MESSAGE_MAX) throw httpError(400, `Сообщение должно быть не длиннее ${MESSAGE_MAX} символов`, { field: "message" });
   return text || null;
 }
 
@@ -159,7 +162,7 @@ async function requestEngagement(actor, body = {}) {
 
   const offer = await prisma.coach_offers.findUnique({ where: { id: toId(body.offerId) } });
   if (!offer || offer.coach_id !== coachId || !offer.is_active) {
-    throw httpError(400, "Тариф не найден — выберите другой", { field: "offerId" });
+    throw httpError(400, "Тариф не найден. Выберите другой", { field: "offerId" });
   }
 
   const current = await prisma.coach_engagements.findFirst({
@@ -192,13 +195,13 @@ async function requestEngagement(actor, body = {}) {
       include: ENGAGEMENT_INCLUDE,
     });
   } catch (error) {
-    if (error.code === "P2002") throw httpError(409, "Заявка этому тренеру уже отправлена — дождитесь ответа");
+    if (error.code === "P2002") throw httpError(409, "Вы уже отправили заявку этому тренеру. Дождитесь ответа");
     throw error;
   }
 
   await notificationsService.notifyUserSafe(
     coachId,
-    `Новая заявка от ${fullName(created.client)}: тариф «${offer.title}». Ответьте в разделе «Клиенты».`
+    `Новая заявка: ${fullName(created.client)}, тариф «${offer.title}». Ответьте в разделе «Клиенты».`
   );
   return mapEngagement(created, "client");
 }
@@ -227,7 +230,7 @@ async function cancelByClient(actor, id) {
     where: { engagement_id: e.id, status: "pending" },
     data: { status: "canceled", updated_at: new Date() },
   });
-  await notificationsService.notifyUserSafe(e.coach_id, `${fullName(e.client)} отменил(а) заявку «${e.offer_title_snapshot}».`);
+  await notificationsService.notifyUserSafe(e.coach_id, `Заявка отменена: ${fullName(e.client)}, тариф «${e.offer_title_snapshot}».`);
   return mapEngagement(updated, "client");
 }
 
@@ -280,7 +283,7 @@ async function activateInTx(tx, engagement, now = new Date()) {
     where: { client_id: engagement.client_id, coach_id: engagement.coach_id },
   });
   if (!alreadyHere && activeClients >= limit) {
-    throw httpError(409, "Тренер набрал максимум клиентов — оплата не прошла, деньги не списаны", { code: "COACH_BUSY" });
+    throw httpError(409, "У тренера не осталось мест. Деньги не списаны", { code: "COACH_BUSY" });
   }
 
   // Прежнее сотрудничество клиента с другим тренером завершается.
@@ -324,17 +327,17 @@ async function notifyActivated(engagement, { previousCoachIds = [], canceledCoac
   const clientName = fullName(engagement.client);
   await notificationsService.notifyUserSafe(
     engagement.coach_id,
-    `${clientName} начинает работу с вами по тарифу «${engagement.offer_title_snapshot}». Составьте план в разделе «Клиенты».`
+    `Новый клиент: ${clientName}, тариф «${engagement.offer_title_snapshot}». Составьте план в разделе «Клиенты».`
   );
   await notificationsService.notifyUserSafe(
     engagement.client_id,
-    `Сотрудничество с тренером ${fullName(engagement.coach.user)} началось. План появится на главной, когда тренер его составит.`
+    `Ваш тренер: ${fullName(engagement.coach.user)}. План появится на главной, когда будет готов.`
   );
   for (const coachId of previousCoachIds) {
-    await notificationsService.notifyUserSafe(coachId, `${clientName} перешёл(ла) к другому тренеру — сотрудничество завершено.`);
+    await notificationsService.notifyUserSafe(coachId, `Сотрудничество завершено: у клиента ${clientName} теперь другой тренер.`);
   }
   for (const coachId of canceledCoachIds) {
-    await notificationsService.notifyUserSafe(coachId, `${clientName} выбрал(а) другого тренера — заявка отменена.`);
+    await notificationsService.notifyUserSafe(coachId, `Заявка отменена: у клиента ${clientName} теперь другой тренер.`);
   }
 }
 
@@ -351,7 +354,7 @@ async function settlePayment(paymentId, now = new Date()) {
       const payment = await tx.payments.findUnique({ where: { id: toId(paymentId) } });
       const engagement = await tx.coach_engagements.findUnique({ where: { id: payment.engagement_id } });
       if (!engagement || engagement.status !== "pending_payment") {
-        throw httpError(409, "Заявка уже закрыта — оплата не прошла, деньги не списаны");
+        throw httpError(409, "Заявка уже закрыта. Деньги не списаны");
       }
       return activateInTx(tx, engagement, now);
     });
@@ -402,7 +405,7 @@ async function acceptByCoach(actor, id, body = {}) {
     });
     await notificationsService.notifyUserSafe(
       e.client_id,
-      `Тренер ${fullName(e.coach.user)} принял(а) заявку. Оплатите ${formatMoney(e.price_cents_snapshot, e.currency_snapshot)} в разделе «Тренеры», чтобы начать.`
+      `Заявка принята, тренер ${fullName(e.coach.user)}. Оплатите ${formatMoney(e.price_cents_snapshot, e.currency_snapshot)} в разделе «Тренеры», чтобы начать.`
     );
     return mapEngagement(updated, "coach");
   }
@@ -423,8 +426,8 @@ async function rejectByCoach(actor, id, body = {}) {
   const e = await loadForCoach(actor, id);
   if (e.status !== "requested") throw httpError(409, "Заявка уже обработана");
   const reason = String(body.reason ?? "").trim();
-  if (reason.length < 5) throw httpError(400, "Напишите клиенту причину — от 5 символов", { field: "reason" });
-  if (reason.length > MESSAGE_MAX) throw httpError(400, `Причина — до ${MESSAGE_MAX} символов`, { field: "reason" });
+  if (reason.length < 5) throw httpError(400, "Напишите причину, хотя бы 5 символов", { field: "reason" });
+  if (reason.length > MESSAGE_MAX) throw httpError(400, `Причина должна быть не длиннее ${MESSAGE_MAX} символов`, { field: "reason" });
   const now = new Date();
   const updated = await prisma.coach_engagements.update({
     where: { id: e.id },
@@ -433,7 +436,7 @@ async function rejectByCoach(actor, id, body = {}) {
   });
   await notificationsService.notifyUserSafe(
     e.client_id,
-    `Тренер ${fullName(e.coach.user)} не может взять вас: ${reason}. Выберите другого тренера в каталоге.`
+    `Заявка отклонена, тренер ${fullName(e.coach.user)}: «${reason}». Посмотрите других тренеров в каталоге.`
   );
   return mapEngagement(updated, "coach");
 }
@@ -458,11 +461,11 @@ async function endEngagement(actor, id, body = {}) {
     await tx.coach_clients.deleteMany({ where: { client_id: e.client_id, coach_id: e.coach_id } });
   });
   if (isClient) {
-    await notificationsService.notifyUserSafe(e.coach_id, `${fullName(e.client)} завершил(а) сотрудничество: ${reason}`);
+    await notificationsService.notifyUserSafe(e.coach_id, `Сотрудничество завершено, клиент ${fullName(e.client)}: «${reason}».`);
   } else {
     await notificationsService.notifyUserSafe(
       e.client_id,
-      `Тренер ${fullName(e.coach.user)} завершил(а) сотрудничество: ${reason}. Оставьте отзыв — он поможет другим клиентам.`
+      `Сотрудничество завершено, тренер ${fullName(e.coach.user)}: «${reason}». Вы можете оставить отзыв.`
     );
   }
   const full = await loadEngagement(e.id);
@@ -512,7 +515,7 @@ async function ensureActiveForAdminAssignment(coachId, clientId) {
 async function closeAllForUser(userId, side) {
   const isCoach = side === "coach";
   const own = isCoach ? { coach_id: toId(userId) } : { client_id: toId(userId) };
-  const reason = isCoach ? "Тренер больше не работает на платформе" : "Клиент больше не пользуется платформой как клиент";
+  const reason = isCoach ? "Тренер больше не работает в сервисе" : "Пользователь больше не клиент";
   const now = new Date();
   const open = await prisma.$transaction(async (tx) => {
     const rows = await tx.coach_engagements.findMany({
@@ -538,8 +541,8 @@ async function closeAllForUser(userId, side) {
     await notificationsService.notifyUserSafe(
       isCoach ? e.client_id : e.coach_id,
       isCoach
-        ? `${what}: тренер ${fullName(e.coach.user)} больше не работает на платформе. Выберите другого тренера в каталоге.`
-        : `${what}: ${fullName(e.client)} больше не клиент платформы.`
+        ? `${what}: тренер ${fullName(e.coach.user)} больше не работает в сервисе. Посмотрите других тренеров в каталоге.`
+        : `${what}: ${fullName(e.client)} больше не клиент сервиса.`
     );
   }
 }
@@ -566,11 +569,11 @@ async function runEngagementMaintenance(now = new Date()) {
     expired += 1;
     await notificationsService.notifyUserSafe(
       e.client_id,
-      `Оплаченный период с тренером ${fullName(e.coach.user)} закончился. Чтобы продолжить, отправьте новую заявку в разделе «Тренеры».`
+      `Оплаченный период закончился, тренер ${fullName(e.coach.user)}. Чтобы продолжить, отправьте новую заявку в разделе «Тренеры».`
     );
     await notificationsService.notifyUserSafe(
       e.coach_id,
-      `У клиента ${fullName(e.client)} закончился оплаченный период — сотрудничество завершено.`
+      `Оплаченный период закончился: ${fullName(e.client)}. Сотрудничество завершено.`
     );
   }
 

@@ -16,7 +16,7 @@ async function register(req, res) {
   if (req.session?.userId) {
     return res
       .status(403)
-      .json({ message: "Authenticated users cannot register new accounts" });
+      .json({ message: "Вы уже вошли. Чтобы создать новый аккаунт, выйдите из этого" });
   }
 
   const user = await authService.register(req.body);

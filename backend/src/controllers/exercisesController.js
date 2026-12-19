@@ -48,12 +48,12 @@ async function postExercise(req, res) {
 async function patchExercise(req, res) {
   const id = Number(req.params.id);
   if (!Number.isFinite(id) || id <= 0) {
-    throw httpError(400, "Invalid exercise id");
+    throw httpError(400, "Упражнение не найдено");
   }
 
   const existing = await exercisesRepository.getExerciseById(id);
   if (!existing) {
-    throw httpError(404, "Exercise not found");
+    throw httpError(404, "Упражнение не найдено");
   }
 
   const base = publicBaseUrl(req);

@@ -224,3 +224,5 @@
 
 /* Якоря из шапки не прячутся под липкую шапку. */
 .landing-section h2 { scroll-margin-top: calc(var(--header-h) + 16px); }
+
+.landing-preview__caption { margin-top: 10px; color: var(--muted); font-size: var(--text-xs); text-align: center; }

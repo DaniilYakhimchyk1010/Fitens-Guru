@@ -1,12 +1,12 @@
 export const LOAD_TYPES = [
-  { value: "weighted", label: "Со свободным весом" },
+  { value: "weighted", label: "С весом" },
   { value: "bodyweight", label: "Вес тела" },
-  { value: "cardio", label: "Кардио / время" },
+  { value: "cardio", label: "Кардио" },
 ];
 
 export function loadTypeLabel(code) {
   const found = LOAD_TYPES.find((x) => x.value === String(code || "").toLowerCase());
-  return found ? found.label : "Со свободным весом";
+  return found ? found.label : "С весом";
 }
 
 /** Можно ли задавать внешний вес (кг) для упражнения. */

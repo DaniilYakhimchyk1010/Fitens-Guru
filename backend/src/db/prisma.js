@@ -18,7 +18,7 @@ function toId(value) {
   if (typeof value === "bigint") return value;
   const raw = String(value ?? "").trim();
   if (!/^\d+$/.test(raw)) {
-    throw httpError(400, "Некорректный идентификатор");
+    throw httpError(400, "Запись не найдена");
   }
   return BigInt(raw);
 }

@@ -1,16 +1,19 @@
 const pool = require("../db/pool");
 const { bmiSqlExpression } = require("../utils/bmi");
 
+// Дата строкой: объект Date из pg при переводе в JSON сдвигался на день назад (часовой пояс сервера).
+const METRIC_DATE = "to_char(metric_date, 'YYYY-MM-DD') AS metric_date";
+
 const METRIC_COLUMNS = `age_years, height_cm, weight_kg, body_fat_pct, chest_cm, waist_cm, hips_cm, note,
       ${bmiSqlExpression} AS bmi`;
 
 async function getClientMetrics(clientId) {
   const { rows } = await pool.query(
     `
-      SELECT id, client_id, metric_date, to_char(metric_date, 'YYYY-MM-DD') AS metric_day, ${METRIC_COLUMNS}
+      SELECT id, client_id, ${METRIC_DATE}, ${METRIC_COLUMNS}
       FROM progress_metrics
       WHERE client_id = $1
-      ORDER BY metric_date DESC, id DESC
+      ORDER BY progress_metrics.metric_date DESC, id DESC
     `,
     [clientId]
   );
@@ -24,7 +27,7 @@ async function createClientMetric(payload) {
         client_id, metric_date, age_years, height_cm, weight_kg, chest_cm, waist_cm, hips_cm, note
       )
       VALUES ($1, COALESCE($2, CURRENT_DATE), $3, $4, $5, $6, $7, $8, $9)
-      RETURNING id, client_id, metric_date, ${METRIC_COLUMNS}
+      RETURNING id, client_id, ${METRIC_DATE}, ${METRIC_COLUMNS}
     `,
     [
       payload.clientId,

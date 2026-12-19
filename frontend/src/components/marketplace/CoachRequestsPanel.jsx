@@ -35,7 +35,7 @@ export default function CoachRequestsPanel({ onChanged, onCountChange }) {
     try {
       setBusy(e.id);
       const updated = await api.acceptEngagement(e.id);
-      toast(updated.status === "active" ? `${e.client.name} теперь ваш клиент` : "Заявка принята — ждём оплату клиента");
+      toast(updated.status === "active" ? `${e.client.name} теперь ваш клиент` : "Заявка принята. Ждём оплату клиента");
       await load();
       onChanged?.();
     } catch (err) {
@@ -48,7 +48,7 @@ export default function CoachRequestsPanel({ onChanged, onCountChange }) {
   async function reject(event) {
     event.preventDefault();
     if (reason.trim().length < 5) {
-      setReasonError("Напишите клиенту причину — от 5 символов");
+      setReasonError("Напишите причину, хотя бы 5 символов");
       return;
     }
     try {
@@ -69,7 +69,7 @@ export default function CoachRequestsPanel({ onChanged, onCountChange }) {
   return (
     <section className="mk-section mk-requests" aria-labelledby="mk-requests-title">
       <h2 className="mk-section__title" id="mk-requests-title">
-        Заявки из каталога
+        Заявки
       </h2>
       <ul className="mk-engagements">
         {items.map((e) => (
@@ -107,7 +107,7 @@ export default function CoachRequestsPanel({ onChanged, onCountChange }) {
                 </Button>
               </div>
             ) : (
-              <p className="mk-muted mk-engagement__note">Клиент получил счёт. Сотрудничество начнётся после оплаты.</p>
+              <p className="mk-muted mk-engagement__note">Клиент получил счёт. Начнёте работать после оплаты.</p>
             )}
           </li>
         ))}

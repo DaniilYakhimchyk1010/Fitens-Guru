@@ -63,7 +63,7 @@ function mapMessage(row) {
 
 async function assertAdmin(actor) {
   if (!(actor?.roles || []).includes("ADMIN")) {
-    throw httpError(403, "Forbidden");
+    throw httpError(403, "Нет доступа");
   }
 }
 

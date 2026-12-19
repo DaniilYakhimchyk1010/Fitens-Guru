@@ -145,13 +145,13 @@ async function listPublic(actor, query = {}) {
 
 async function parseWorkout(body = {}) {
   const title = String(body.title ?? "").trim();
-  if (title.length < 3) throw httpError(400, "Название — от 3 символов");
-  if (title.length > LIMITS.title) throw httpError(400, `Название — до ${LIMITS.title} символов`);
+  if (title.length < 3) throw httpError(400, "Название должно быть не короче 3 символов");
+  if (title.length > LIMITS.title) throw httpError(400, `Название должно быть не длиннее ${LIMITS.title} символов`);
   const description = String(body.description ?? "").trim();
-  if (description.length > LIMITS.description) throw httpError(400, `Описание — до ${LIMITS.description} символов`);
+  if (description.length > LIMITS.description) throw httpError(400, `Описание должно быть не длиннее ${LIMITS.description} символов`);
   const raw = Array.isArray(body.items) ? body.items : [];
   if (!raw.length) throw httpError(400, "Добавьте хотя бы одно упражнение");
-  if (raw.length > LIMITS.items) throw httpError(400, `Упражнений — не больше ${LIMITS.items}`);
+  if (raw.length > LIMITS.items) throw httpError(400, `В тренировке может быть не больше ${LIMITS.items} упражнений`);
 
   const ids = raw.map((i) => intIn(i?.exerciseId, 1, Number.MAX_SAFE_INTEGER, "Упражнение"));
   const { rows } = await pool.query("SELECT id, name, load_type, muscle_group FROM exercises WHERE id = ANY($1::bigint[])", [ids]);
@@ -181,7 +181,7 @@ async function insertItems(db, workoutId, items) {
 
 async function assertWorkoutsLimit(actor) {
   const { rows } = await pool.query("SELECT COUNT(*)::int AS n FROM user_workouts WHERE author_id = $1", [actor.id]);
-  if (rows[0].n >= LIMITS.workouts) throw httpError(409, `Тренировок — не больше ${LIMITS.workouts}. Удалите ненужные`);
+  if (rows[0].n >= LIMITS.workouts) throw httpError(409, `Можно хранить не больше ${LIMITS.workouts} тренировок. Удалите ненужные`);
 }
 
 async function create(actor, body) {

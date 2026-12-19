@@ -117,7 +117,7 @@ async function createFood(actor, body = {}) {
     carbsG: number(body.carbsG, "Углеводы", 100),
   };
   if (values.proteinG + values.fatG + values.carbsG > 100) {
-    throw httpError(400, "Белки, жиры и углеводы вместе — не больше 100 г на 100 г продукта");
+    throw httpError(400, "Белков, жиров и углеводов вместе не может быть больше 100 г на 100 г продукта");
   }
   const { rows } = await pool.query(
     `INSERT INTO foods (owner_id, name, calories, protein_g, fat_g, carbs_g) VALUES ($1, $2, $3, $4, $5, $6)

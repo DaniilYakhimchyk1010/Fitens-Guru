@@ -173,7 +173,7 @@ async function completeMockCheckout(actor, token, body) {
   }
   const payment = await loadMockPayment(actor, token);
   if (payment.status !== "pending") {
-    throw httpError(409, payment.status === "expired" ? "Счёт просрочен — оформите оплату заново" : "Счёт уже закрыт");
+    throw httpError(409, payment.status === "expired" ? "Счёт просрочен. Оформите оплату заново" : "Счёт уже закрыт");
   }
 
   if (outcome !== "success") {
@@ -205,7 +205,7 @@ async function runListingMaintenance(now = new Date()) {
   for (const sub of expired) {
     await notificationsService.notifyUserSafe(
       sub.coach_id,
-      `Размещение «${sub.plan.name}» закончилось — карточка скрыта из каталога. Продлите его в разделе «Карточка» → «Размещение».`
+      `Размещение «${sub.plan.name}» закончилось, карточка скрыта из каталога. Продлить его можно в разделе «Карточка тренера».`
     );
   }
   const reminders = await coachListingRepository.takeSubscriptionsForReminder(REMINDER_DAYS, now);

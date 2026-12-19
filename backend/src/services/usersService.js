@@ -17,7 +17,7 @@ async function listUsers() {
 
 async function createUser(data) {
   if (!data.email || !data.password || !data.firstName || !data.lastName) {
-    throw httpError(400, "email, password, firstName, lastName are required");
+    throw httpError(400, "Заполните почту, пароль, имя и фамилию");
   }
 
   const passwordHash = await bcrypt.hash(data.password, 10);
@@ -39,12 +39,12 @@ async function createUser(data) {
 
 async function assignUserRole(data) {
   if (!data.userId || !data.roleCode) {
-    throw httpError(400, "userId and roleCode are required");
+    throw httpError(400, "Выберите пользователя и роль");
   }
 
   const normalizedRole = String(data.roleCode).toUpperCase();
   if (!["CLIENT", "COACH", "ADMIN"].includes(normalizedRole)) {
-    throw httpError(400, "Only CLIENT, COACH or ADMIN roles can be assigned");
+    throw httpError(400, "Выберите роль: клиент, тренер или администратор");
   }
 
   if (Number(data.userId) === Number(data.actorUserId)) {
@@ -63,7 +63,7 @@ async function assignUserRole(data) {
 
 async function deleteUser(data) {
   if (!data.userId) {
-    throw httpError(400, "userId is required");
+    throw httpError(400, "Выберите пользователя");
   }
 
   if (Number(data.userId) === Number(data.actorUserId)) {
@@ -72,7 +72,7 @@ async function deleteUser(data) {
 
   const deleted = await usersRepository.deleteUserById(Number(data.userId));
   if (!deleted) {
-    throw httpError(404, "User not found");
+    throw httpError(404, "Пользователь не найден");
   }
 
   return { success: true };

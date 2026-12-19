@@ -153,7 +153,7 @@ function FiltersForm({ filters, onChange, options, idPrefix }) {
             ))}
           </select>
         </Field>
-        <Field label="Цена в месяц до, BYN">
+        <Field label="Цена до, BYN в месяц">
           <input
             id={`${idPrefix}-price`}
             type="number"
@@ -404,7 +404,7 @@ export default function CoachCatalogHub({ onEngagementChanged }) {
   async function end(e) {
     const ok = await confirm({
       title: `Завершить сотрудничество с ${e.coach.name}?`,
-      text: "Тренер перестанет вести ваш план. Оплаченный период не возвращается автоматически — при споре напишите в поддержку.",
+      text: "Тренер перестанет вести ваш план. Деньги за оставшиеся дни автоматически не возвращаются.",
       confirmLabel: "Завершить сотрудничество",
       danger: true,
     });
@@ -547,13 +547,13 @@ export default function CoachCatalogHub({ onEngagementChanged }) {
           </ul>
         ) : !loading ? (
           <EmptyState
-            title={activeCount || filters.q ? "Под эти условия тренеров нет" : "В каталоге пока нет тренеров"}
+            title={activeCount || filters.q ? "Никого не нашлось" : "В каталоге пока нет тренеров"}
             text={
               result.relaxHints?.length
-                ? `Сильнее всего сужает выбор фильтр «${result.relaxHints[0].label}»: без него найдётся ${countLabel(result.relaxHints[0].count, "тренер", "тренера", "тренеров")}.`
+                ? `Если убрать фильтр «${result.relaxHints[0].label}», найдётся ${countLabel(result.relaxHints[0].count, "тренер", "тренера", "тренеров")}.`
                 : activeCount || filters.q
                   ? "Попробуйте убрать часть фильтров."
-                  : "Тренеры появятся после проверки карточек."
+                  : "Мы проверяем первые карточки. Загляните позже."
             }
             action={
               result.relaxHints?.length ? (

@@ -351,7 +351,7 @@ model workout_logs {
   exercise_id   BigInt?
   exercise_name String   @db.VarChar(200)
   performed_on  DateTime @db.Date
-  weight_kg     Int?
+  weight_kg     Decimal? @db.Decimal(6, 2)
   sets          Int?     @db.SmallInt
   reps          Int?     @db.SmallInt
   created_at    DateTime @default(now()) @db.Timestamptz(6)

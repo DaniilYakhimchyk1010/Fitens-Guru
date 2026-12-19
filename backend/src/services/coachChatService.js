@@ -48,7 +48,7 @@ async function resolvePair(actor, params = {}) {
     pair = { coachId: String(actor.id), clientId: parseId(params.clientId) };
   } else {
     const coachId = params.coachId || (await getClientAccess(actor.id)).coachId;
-    if (!coachId) throw httpError(404, "К вам ещё не назначен тренер");
+    if (!coachId) throw httpError(404, "У вас пока нет тренера");
     pair = { coachId: parseId(coachId), clientId: String(actor.id) };
   }
   const state = await coachChatRepository.getPairState(pair.coachId, pair.clientId);
@@ -108,7 +108,7 @@ async function resolveWritablePair(actor, params) {
 
 function parseText(value) {
   const text = String(value ?? "").trim();
-  if (text.length > BODY_MAX) throw httpError(400, `Сообщение — до ${BODY_MAX} символов`);
+  if (text.length > BODY_MAX) throw httpError(400, `Сообщение должно быть не длиннее ${BODY_MAX} символов`);
   return text;
 }
 
@@ -125,7 +125,7 @@ async function saveMessage(actor, pair, { body, media = null }) {
   // Одно уведомление на серию непрочитанных сообщений.
   if (!alreadyUnread) {
     const sender = await authRepository.getUserById(actor.id);
-    await notificationsService.notifyUserSafe(recipientId, `Новое сообщение в чате: ${nameOf(sender) || "собеседник"}.`);
+    await notificationsService.notifyUserSafe(recipientId, `Новое сообщение: ${nameOf(sender) || "чат"}.`);
   }
   return mapMessage(row);
 }

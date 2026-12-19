@@ -5,6 +5,7 @@ const coachClientsRepository = require("../repositories/coachClientsRepository")
 const paymentsRepository = require("../repositories/paymentsRepository");
 const { getClientAccess } = require("./clientAccess");
 const httpError = require("../utils/httpError");
+const { normalizeDbDate } = require("../utils/birthDateAge");
 
 function displayName(first, last, email) {
   const name = `${first || ""} ${last || ""}`.trim();
@@ -44,7 +45,7 @@ function mapMessage(row) {
 
 async function assertAdmin(actor) {
   if (!(actor?.roles || []).includes("ADMIN")) {
-    throw httpError(403, "Forbidden");
+    throw httpError(403, "Нет доступа");
   }
 }
 
@@ -93,7 +94,7 @@ async function getClientOverview(actor, clientIdRaw) {
       firstName: row.first_name || "",
       lastName: row.last_name || "",
       displayName: displayName(row.first_name, row.last_name, row.email),
-      birthDate: row.birth_date || null,
+      birthDate: normalizeDbDate(row.birth_date),
       gender: row.gender || null,
       phone: row.phone || null,
       isActive: row.is_active !== false,

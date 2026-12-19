@@ -3,14 +3,14 @@ const coachClientsRepository = require("../repositories/coachClientsRepository")
 const authRepository = require("../repositories/authRepository");
 const pushService = require("./pushService");
 
-const ISO_WEEKDAY_RU_ACC = {
-  1: "понедельник",
-  2: "вторник",
-  3: "среду",
-  4: "четверг",
-  5: "пятницу",
-  6: "субботу",
-  7: "воскресенье",
+const ISO_WEEKDAY_RU_ON = {
+  1: "в понедельник",
+  2: "во вторник",
+  3: "в среду",
+  4: "в четверг",
+  5: "в пятницу",
+  6: "в субботу",
+  7: "в воскресенье",
 };
 
 const SNIPPET_MAX = 140;
@@ -41,7 +41,7 @@ async function notifyWorkoutTodoAdded(clientId, title) {
   const t = snippet(title, "упражнение");
   await notifyClientSafe(
     clientId,
-    `Тренер добавил упражнение «${t}» в ваш план тренировок.`,
+    `Новое упражнение в плане: «${t}».`,
     // Тренер добавляет упражнения подряд: на экране остаётся одно уведомление, а не десяток.
     { tag: "plan" }
   );
@@ -49,12 +49,12 @@ async function notifyWorkoutTodoAdded(clientId, title) {
 
 async function notifyWorkoutTodoCoachComment(clientId, title) {
   const t = snippet(title, "упражнение");
-  await notifyClientSafe(clientId, `Тренер оставил комментарий к упражнению «${t}».`);
+  await notifyClientSafe(clientId, `Тренер прокомментировал упражнение «${t}».`);
 }
 
 async function notifyProgramAdded(clientId, name) {
   const n = snippet(name, "программа");
-  await notifyClientSafe(clientId, `Тренер добавил программу «${n}».`);
+  await notifyClientSafe(clientId, `Новая программа от тренера: «${n}».`);
 }
 
 async function notifyProgramUpdated(clientId, name) {
@@ -85,11 +85,11 @@ async function notifyCoachesClientTrainingScheduleChange(clientId, weekdayCode, 
     (user?.email != null ? String(user.email).trim() : "") ||
     "Клиент";
   const name = snippet(display, "Клиент");
-  const dayAcc = ISO_WEEKDAY_RU_ACC[wd] || `день ${wd}`;
+  const onDay = ISO_WEEKDAY_RU_ON[wd];
   const body =
     kind === "added"
-      ? `${name} добавил в график тренировок ${dayAcc}.`
-      : `${name} убрал из графика тренировок ${dayAcc}.`;
+      ? `${name} теперь тренируется ${onDay}.`
+      : `${name} больше не тренируется ${onDay}.`;
   await Promise.all(coachIds.map((coachUserId) => notifyUserSafe(coachUserId, body)));
 }
 
@@ -126,8 +126,8 @@ async function notifyAdminsNewClientRegistered(clientId) {
   const user = await authRepository.getUserById(cid);
   const { name, email } = formatClientDisplay(user);
   const body = email
-    ? `Зарегистрирован новый клиент: ${name} (${email}). Назначьте тренера в панели администратора.`
-    : `Зарегистрирован новый клиент: ${name}. Назначьте тренера в панели администратора.`;
+    ? `Новый клиент: ${name} (${email}).`
+    : `Новый клиент: ${name}.`;
   await Promise.all(adminIds.map((adminId) => notifyUserSafe(adminId, body)));
 }
 
@@ -141,8 +141,8 @@ async function notifyCoachClientAssigned(coachId, clientId) {
   const user = await authRepository.getUserById(cid);
   const { name, email } = formatClientDisplay(user);
   const body = email
-    ? `Вам назначен клиент: ${name} (${email}).`
-    : `Вам назначен клиент: ${name}.`;
+    ? `У вас новый клиент: ${name} (${email}).`
+    : `У вас новый клиент: ${name}.`;
   await notifyUserSafe(coachUserId, body);
 }
 
@@ -159,18 +159,18 @@ async function notifyAdminsCoachSubmitted(coachId) {
   const user = await authRepository.getUserById(id);
   const { name, email } = formatClientDisplay(user);
   const who = email ? `${name} (${email})` : name;
-  const body = `Тренер ${who} отправил карточку на модерацию. Проверьте её в разделе «Модерация».`;
+  const body = `Карточка на проверку: ${who}. Откройте раздел «Модерация».`;
   await Promise.all(adminIds.map((adminId) => notifyUserSafe(adminId, body)));
 }
 
 const MODERATION_MESSAGES = {
   approve: () =>
-    "Ваша карточка тренера одобрена. Чтобы появиться в каталоге, оформите размещение на платформе.",
+    "Карточка одобрена. Оплатите размещение, и клиенты увидят вас в каталоге.",
   reject: (comment) =>
-    `Карточка тренера отклонена модератором: «${snippet(comment, "без комментария")}». Исправьте и отправьте снова.`,
+    `Карточку нужно доработать: «${snippet(comment, "без комментария")}». Исправьте её и отправьте снова.`,
   block: (comment) =>
-    `Карточка тренера заблокирована администратором: «${snippet(comment, "без комментария")}».`,
-  unblock: () => "Карточка тренера разблокирована и отправлена на повторную проверку.",
+    `Карточка заблокирована: «${snippet(comment, "без комментария")}».`,
+  unblock: () => "Карточка разблокирована и снова проходит проверку.",
 };
 
 async function notifyCoachModerationResult(coachId, action, comment) {
@@ -182,8 +182,8 @@ async function notifyCoachModerationResult(coachId, action, comment) {
 async function notifyCoachLimitReached(coachId, limit) {
   await notifyUserSafe(
     coachId,
-    `Набран лимит: ${limit} из ${limit} клиентов. В каталоге карточка помечена «Пока занят». ` +
-      "Готовы взять больше — увеличьте лимит в разделе «Карточка»."
+    `Все места заняты: ${limit} из ${limit}. В каталоге вы отмечены как «Пока занят». ` +
+      "Чтобы взять больше клиентов, увеличьте лимит в разделе «Карточка тренера»."
   );
 }
 

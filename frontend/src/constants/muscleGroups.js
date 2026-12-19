@@ -4,9 +4,9 @@ export const MUSCLE_GROUPS = [
   { value: "legs", label: "Ноги" },
   { value: "shoulders", label: "Плечи" },
   { value: "arms", label: "Руки" },
-  { value: "core", label: "Пресс / кор" },
+  { value: "core", label: "Пресс" },
   { value: "glutes", label: "Ягодицы" },
-  { value: "full_body", label: "Все тело" },
+  { value: "full_body", label: "Всё тело" },
   { value: "cardio", label: "Кардио" },
   { value: "other", label: "Другое" },
 ];

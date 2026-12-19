@@ -23,8 +23,8 @@ export const hasWeight = (item) => item.loadType === "weighted" && item.muscleGr
 
 /** «4×8, 60 кг» / «15 мин» — нагрузка одного упражнения. */
 export function itemLoad(item) {
-  if (isCardio(item)) return `${Number(item.sets) > 1 ? `${item.sets}×` : ""}${item.reps} мин`;
-  const work = `${item.sets}×${item.reps}`;
+  if (isCardio(item)) return `${Number(item.sets) > 1 ? `${item.sets} × ` : ""}${item.reps} мин`;
+  const work = `${item.sets} × ${item.reps}`;
   return item.weightKg ? `${work}, ${item.weightKg} кг` : work;
 }
 

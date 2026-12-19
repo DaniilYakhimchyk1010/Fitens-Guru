@@ -19,7 +19,7 @@ async function refreshSessionUser(req, _res, next) {
 
 function authenticate(req, res, next) {
   if (!req.session || !req.session.userId) {
-    return res.status(401).json({ message: "Unauthorized" });
+    return res.status(401).json({ message: "Войдите в аккаунт" });
   }
 
   req.user = {
@@ -35,7 +35,7 @@ function requireRole(allowedRoles) {
     const hasRole = sessionRoles.some((role) => allowedRoles.includes(role));
 
     if (!hasRole) {
-      return res.status(403).json({ message: "Forbidden" });
+      return res.status(403).json({ message: "Нет доступа" });
     }
 
     return next();

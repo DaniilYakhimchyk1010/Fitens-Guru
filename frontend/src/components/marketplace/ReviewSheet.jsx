@@ -25,7 +25,7 @@ export default function ReviewSheet({ engagement, onClose, onSaved }) {
   function validate() {
     const next = {};
     if (!rating) next.rating = "Поставьте оценку от 1 до 5";
-    if (rating && rating <= 3 && text.trim().length < 20) next.text = "Расскажите, что не понравилось, — от 20 символов";
+    if (rating && rating <= 3 && text.trim().length < 20) next.text = "Расскажите, что не понравилось, хотя бы 20 символов";
     setErrors(next);
     return Object.keys(next).length === 0;
   }

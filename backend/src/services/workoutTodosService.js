@@ -19,7 +19,7 @@ const {
   sessionYmdToUtcNoonIso,
   todoAllowsClientCompletionSession,
 } = require("../utils/todoSessionDate");
-const { optionalNonNegativeInt } = require("../utils/nonNegativeInt");
+const { optionalNonNegativeDecimal, optionalNonNegativeInt } = require("../utils/nonNegativeInt");
 const workoutLogsRepository = require("../repositories/workoutLogsRepository");
 
 function todoDisplayTitle(row) {
@@ -45,7 +45,7 @@ async function createTodo(data, actor) {
   // Клиент добавляет в план свои тренировки целиком (userWorkoutsService.setSchedule).
   if (isCoach || isAdmin) {
     if (!clientId) {
-      throw httpError(400, "clientId, title and plannedWeekday are required");
+      throw httpError(400, "Выберите упражнение и день недели");
     }
     await assertManagesClient(actor, clientId);
     if (!isAdmin) await assertClientFeature(clientId, "training");
@@ -54,7 +54,7 @@ async function createTodo(data, actor) {
   }
 
   if (!clientId || !data.title || !data.plannedWeekday) {
-    throw httpError(400, "clientId, title and plannedWeekday are required");
+    throw httpError(400, "Выберите упражнение и день недели");
   }
 
   const hasSelectedDay = await workoutTodosRepository.hasTrainingWeekday(
@@ -62,7 +62,7 @@ async function createTodo(data, actor) {
     Number(data.plannedWeekday)
   );
   if (!hasSelectedDay) {
-    throw httpError(400, "Client has not selected this training day");
+    throw httpError(400, "Клиент не тренируется в этот день");
   }
 
   let plannedWeightKg = data.plannedWeightKg;
@@ -126,14 +126,14 @@ async function listTrainingDays(params) {
 
 async function createTrainingDay(data, actor) {
   if (!actor.roles.includes("CLIENT")) {
-    throw httpError(403, "Only client can select training day");
+    throw httpError(403, "Дни тренировок выбирает клиент");
   }
   if (!data.weekdayCode) {
-    throw httpError(400, "weekdayCode is required");
+    throw httpError(400, "Выберите день недели");
   }
   const weekdayCode = Number(data.weekdayCode);
   if (!Number.isInteger(weekdayCode) || weekdayCode < 1 || weekdayCode > 7) {
-    throw httpError(400, "weekdayCode must be integer from 1 to 7");
+    throw httpError(400, "Выберите день недели");
   }
 
   const created = await workoutTodosRepository.createTrainingDay(actor.id, null, weekdayCode);
@@ -151,15 +151,15 @@ async function createTrainingDay(data, actor) {
 
 async function deleteTrainingDay(trainingDayId, actor) {
   if (!actor.roles.includes("CLIENT")) {
-    throw httpError(403, "Only client can remove training day");
+    throw httpError(403, "Дни тренировок выбирает клиент");
   }
 
   const day = await workoutTodosRepository.getTrainingDayById(Number(trainingDayId));
   if (!day) {
-    throw httpError(404, "Training day not found");
+    throw httpError(404, "День тренировки не найден");
   }
   if (Number(day.client_id) !== Number(actor.id)) {
-    throw httpError(403, "You can remove only your own training days");
+    throw httpError(403, "Это не ваш день тренировки");
   }
 
   const deleted = await workoutTodosRepository.deleteTrainingDay(Number(trainingDayId));
@@ -174,16 +174,16 @@ async function deleteTrainingDay(trainingDayId, actor) {
 
 async function completeTodo(todoId, data, actor) {
   if (!actor.roles.includes("CLIENT")) {
-    throw httpError(403, "Only client can mark workout completion");
+    throw httpError(403, "Отмечать тренировку может только клиент");
   }
 
   const todo = await workoutTodosRepository.getTodoById(Number(todoId));
   if (!todo) {
-    throw httpError(404, "Todo not found");
+    throw httpError(404, "Упражнение не найдено");
   }
 
   if (Number(todo.client_id) !== Number(actor.id)) {
-    throw httpError(403, "You can update only your own todos");
+    throw httpError(403, "Это упражнение из чужого плана");
   }
 
   let completedAtIso = null;
@@ -195,18 +195,18 @@ async function completeTodo(todoId, data, actor) {
           ? String(data.session_date).trim().slice(0, 10)
           : "";
     if (!raw || !parseYmdToLocalDate(raw)) {
-      throw httpError(400, "Укажите корректную дату тренировки (YYYY-MM-DD)");
+      throw httpError(400, "Укажите дату тренировки");
     }
     if (!isYmdWithinClientCompletionCap(raw)) {
-      throw httpError(400, "Нельзя отметить выполнение за будущую дату");
+      throw httpError(400, "Тренировку нельзя отметить заранее");
     }
     if (!todoAllowsClientCompletionSession(todo, raw)) {
-      throw httpError(400, "Упражнение не относится к выбранной дате или дата вне периода программы");
+      throw httpError(400, "Упражнение назначено на другой день");
     }
     completedAtIso = sessionYmdToUtcNoonIso(raw);
   }
 
-  let actualWeightKg = optionalNonNegativeInt(data.actualWeightKg, "Вес");
+  let actualWeightKg = optionalNonNegativeDecimal(data.actualWeightKg, "Вес");
   const actualSets = optionalNonNegativeInt(data.actualSets, "Подходы", 100);
   const actualReps = optionalNonNegativeInt(data.actualReps, "Повторы", 1000);
   if (todo.exercise_id) {
@@ -266,14 +266,14 @@ async function deleteTodo(todoId, actor) {
 
   const todo = await workoutTodosRepository.getTodoById(Number(todoId));
   if (!todo) {
-    throw httpError(404, "Задача не найдена");
+    throw httpError(404, "Упражнение не найдено");
   }
 
   await assertManagesClient(actor, Number(todo.client_id));
 
   const deleted = await workoutTodosRepository.deleteTodoById(Number(todoId));
   if (!deleted) {
-    throw httpError(404, "Задача не найдена");
+    throw httpError(404, "Упражнение не найдено");
   }
 
   return deleted;
@@ -283,19 +283,19 @@ async function setCoachComment(todoId, data, actor) {
   const isCoach = actor.roles.includes("COACH");
   const isAdmin = actor.roles.includes("ADMIN");
   if (!isCoach && !isAdmin) {
-    throw httpError(403, "Only coach can add comment");
+    throw httpError(403, "Комментировать может только тренер");
   }
 
   const todo = await workoutTodosRepository.getTodoById(Number(todoId));
   if (!todo) {
-    throw httpError(404, "Todo not found");
+    throw httpError(404, "Упражнение не найдено");
   }
 
   await assertManagesClient(actor, Number(todo.client_id));
 
   const commentText = data.coachComment ? String(data.coachComment).trim() : "";
   if (!commentText) {
-    throw httpError(400, "coachComment is required");
+    throw httpError(400, "Введите комментарий");
   }
 
   await workoutTodosRepository.addCoachComment(Number(todoId), Number(actor.id), commentText);

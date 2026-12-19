@@ -15,7 +15,7 @@ function mapNote(row) {
 
 async function listNotes(actor) {
   if (!actor.roles.includes("COACH")) {
-    throw httpError(403, "Forbidden");
+    throw httpError(403, "Нет доступа");
   }
   const rows = await coachNotesRepository.listByCoachId(Number(actor.id));
   return { items: rows.map(mapNote) };
@@ -23,7 +23,7 @@ async function listNotes(actor) {
 
 async function createNote(actor, body) {
   if (!actor.roles.includes("COACH")) {
-    throw httpError(403, "Forbidden");
+    throw httpError(403, "Нет доступа");
   }
   const title = String(body?.title || "").trim().slice(0, 200);
   const text = String(body?.body || "").trim();
@@ -40,7 +40,7 @@ async function createNote(actor, body) {
 
 async function updateNote(actor, noteId, body) {
   if (!actor.roles.includes("COACH")) {
-    throw httpError(403, "Forbidden");
+    throw httpError(403, "Нет доступа");
   }
   const title =
     body?.title !== undefined ? String(body.title || "").trim().slice(0, 200) : undefined;
@@ -57,7 +57,7 @@ async function updateNote(actor, noteId, body) {
 
 async function removeNote(actor, noteId) {
   if (!actor.roles.includes("COACH")) {
-    throw httpError(403, "Forbidden");
+    throw httpError(403, "Нет доступа");
   }
   const ok = await coachNotesRepository.deleteNote(Number(noteId), Number(actor.id));
   if (!ok) {

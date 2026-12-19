@@ -54,7 +54,7 @@ async function updateCoachProfile(actor, coachUserId, data) {
   const isSelfCoach =
     (actor.roles || []).includes("COACH") && Number(actor.id) === targetId;
   if (!isAdmin && !isSelfCoach) {
-    throw httpError(403, "Forbidden");
+    throw httpError(403, "Нет доступа");
   }
 
   const isCoach = await coachProfilesRepository.userHasRole(targetId, "COACH");
@@ -67,7 +67,7 @@ async function updateCoachProfile(actor, coachUserId, data) {
   if (!isAdmin) {
     const current = await coachProfilesRepository.getCoachProfile(targetId);
     if (current?.moderation_status === "pending") {
-      throw httpError(409, "Карточка на проверке у модератора — изменения станут доступны после решения");
+      throw httpError(409, "Карточка на проверке. Изменить её можно будет после решения модератора");
     }
     if (current?.moderation_status === "blocked") {
       throw httpError(403, "Карточка заблокирована администратором");

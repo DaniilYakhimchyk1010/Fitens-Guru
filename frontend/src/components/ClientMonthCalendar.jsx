@@ -9,6 +9,12 @@ function sameDay(a, b) {
   );
 }
 
+/** «Декабрь 2026». */
+export function monthTitle(date) {
+  const month = date.toLocaleDateString("ru-RU", { month: "long" });
+  return `${month[0].toUpperCase()}${month.slice(1)} ${date.getFullYear()}`;
+}
+
 export default function ClientMonthCalendar({
   cursor,
   selectedDate,
@@ -19,7 +25,7 @@ export default function ClientMonthCalendar({
   onGoToday,
 }) {
   const title = cursor
-    ? cursor.toLocaleDateString("ru-RU", { month: "long", year: "numeric" })
+    ? monthTitle(cursor)
     : "";
   const today = new Date();
 

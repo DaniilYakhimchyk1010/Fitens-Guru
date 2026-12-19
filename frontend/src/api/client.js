@@ -53,7 +53,7 @@ async function request(path, options = {}) {
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({}));
-    throw new Error(errorBody.message || "API request failed");
+    throw new Error(errorBody.message || "Не удалось выполнить запрос. Попробуйте ещё раз");
   }
 
   const raw = await response.text();

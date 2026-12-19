@@ -60,9 +60,9 @@ export default function CoachOffersPanel() {
 
   function validate() {
     const next = {};
-    if (form.title.trim().length < 3) next.title = "Название — от 3 символов";
+    if (form.title.trim().length < 3) next.title = "Название должно быть не короче 3 символов";
     if (!/^\d{1,6}([.,]\d{1,2})?$/.test(String(form.price).trim()) || Number(String(form.price).replace(",", ".")) <= 0) {
-      next.price = "Укажите цену числом, например 45 или 45.50";
+      next.price = "Укажите цену числом, например 45 или 45,50";
     }
     if (!form.includesTraining && !form.includesNutrition) next.includes = "Тариф должен включать тренировки или питание";
     setErrors(next);

@@ -72,12 +72,12 @@ async function setRoleForUser(userId, roleCode) {
   return prisma.$transaction(async (tx) => {
     const user = await tx.users.findUnique({ where: { id }, select: { id: true } });
     if (!user) {
-      throw httpError(404, "User not found");
+      throw httpError(404, "Пользователь не найден");
     }
 
     const role = await tx.roles.findUnique({ where: { code: roleCode }, select: { id: true } });
     if (!role) {
-      throw httpError(404, "Role not found");
+      throw httpError(404, "Роль не найдена");
     }
 
     await tx.user_roles.deleteMany({ where: { user_id: id } });

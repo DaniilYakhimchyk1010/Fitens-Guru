@@ -598,7 +598,7 @@ button[type="submit"]:not(.btn):hover,
   filter: none;
 }
 
-button:not([type="submit"]):not(.link-btn):not(.password-toggle):not(.burger-btn):not(.topbar-icon-btn):not(.topbar-notifications-btn):not(.settings-modal-close):not(.calendar-cell):not(.week-strip__day):not(.week-strip-card__today):not(.mx-cal__cell):not(.mx-cal__nav):not(.mx-cal__today):not(.fab-btn):not(.danger-btn):not(.training-day-btn):not(.weekday-chip):not(.exercise-library-mini-item):not(.exercise-library-mini-delete):not(.exercise-library-new-btn):not(.admin-user-cell--button):not(.admin-users-table__role-hit):not(.drawer-nav-item):not(.drawer-close):not(.drawer-backdrop):not(.client-calendar-agenda__cta):not(.fx-plan-row):not(.fx-ex-card):not(.fx-timer__chip):not(.fx-timer__ghost):not(.fx-timer__skip):not(.coach-client-card):not(.coach-workspace-back):not(.coach-workspace-tabs__btn):not(.admin-stat):not(.admin-stat--btn):not(.admin-user-card):not(.chip):not(.agg-seg):not(.moderation-item):not(.btn):not(.ui-raw) {
+button:not([type="submit"]):not(.link-btn):not(.password-toggle):not(.burger-btn):not(.topbar-icon-btn):not(.topbar-notifications-btn):not(.settings-modal-close):not(.calendar-cell):not(.week-strip__day):not(.week-strip-card__today):not(.mx-cal__cell):not(.mx-cal__nav):not(.mx-cal__today):not(.fab-btn):not(.danger-btn):not(.training-day-btn):not(.weekday-chip):not(.exercise-library-mini-item):not(.exercise-library-mini-delete):not(.exercise-library-new-btn):not(.admin-user-cell--button):not(.admin-users-table__role-hit):not(.drawer-nav-item):not(.drawer-close):not(.drawer-backdrop):not(.client-calendar-agenda__cta):not(.fx-plan-row):not(.fx-ex-card):not(.fx-timer__chip):not(.fx-timer__ghost):not(.fx-timer__skip):not(.coach-client-card):not(.coach-workspace-back):not(.coach-workspace-tabs__btn):not(.admin-stat):not(.admin-stat--btn):not(.admin-user-card):not(.chip):not(.agg-seg):not(.moderation-item):not(.btn):not(.ui-raw):not(.client-workout-submit-btn):not(.lyfta-sets__check) {
   background: var(--surface-soft) !important;
   color: var(--text) !important;
   border: 1px solid var(--border) !important;
@@ -2924,6 +2924,7 @@ button.admin-user-cell--button:hover .admin-user-cell__email {
   letter-spacing: 0.04em;
   padding: 0 2px;
   border: none;
+  text-align: center;
 }
 
 .lyfta-sets__row.is-current {
@@ -2963,9 +2964,10 @@ button.admin-user-cell--button:hover .admin-user-cell__email {
   border-radius: 12px !important;
   background: var(--surface-soft) !important;
   border: 1px solid var(--border) !important;
-  color: var(--text) !important;
-  font-weight: 700 !important;
-  font-size: 18px !important;
+  color: var(--muted) !important;
+  display: grid;
+  place-items: center;
+  padding: 0 !important;
 }
 
 .lyfta-sets__check.is-on {
@@ -3090,7 +3092,6 @@ button.admin-user-cell--button:hover .admin-user-cell__email {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  flex: 1;
   padding: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -3172,28 +3173,32 @@ button.admin-user-cell--button:hover .admin-user-cell__email {
   .lyfta-sets__row {
     grid-template-columns: 40px 1fr 1fr 48px;
     grid-template-areas:
-      "num prev prev check"
       "num kg reps check";
   }
 
   .lyfta-sets--bodyweight .lyfta-sets__row {
     grid-template-columns: 40px 1fr 1fr 48px;
     grid-template-areas:
-      "num prev prev check"
       "num reps reps check";
   }
 
   .lyfta-sets__row--head {
-    display: none;
+    grid-template-areas: none;
+    text-align: center;
+  }
+
+  .lyfta-sets--bodyweight .lyfta-sets__row--head {
+    grid-template-columns: 40px 1fr 48px;
+    grid-template-areas: none;
   }
 
   .lyfta-sets__num {
     grid-area: num;
   }
 
+  /* На телефоне прошлый результат показан строкой над подходами. */
   .lyfta-sets__prev {
-    grid-area: prev;
-    font-size: 12px;
+    display: none;
   }
 
   .lyfta-sets__row input:nth-of-type(1) {
@@ -4467,7 +4472,6 @@ button.admin-user-cell--button:hover .admin-user-cell__email {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.05rem;
-  text-transform: capitalize;
 }
 
 .mx-cal__weekdays {
@@ -4962,6 +4966,14 @@ button.mx-cal__cell,
   margin-top: 16px;
   padding-top: 8px;
   background: linear-gradient(180deg, transparent, var(--bg) 28%);
+}
+
+/* На компьютере нижнего меню нет: кнопка прижата к краю окна. */
+@media (min-width: 1024px) {
+  .fx-home__cta {
+    bottom: 0;
+    padding-bottom: 16px;
+  }
 }
 
 .fx-progress-summary {

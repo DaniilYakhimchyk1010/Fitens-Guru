@@ -9,19 +9,19 @@ import "../styles/landing.css";
 const STEPS = [
   {
     title: "Выберите тренера",
-    text: "Фильтры по цели, формату, городу, цене и опыту. Сортировка по рейтингу, отзывам или цене.",
+    text: "Сравните опыт, цены и отзывы. Можно искать по цели, городу и формату занятий.",
   },
   {
     title: "Отправьте заявку",
-    text: "Выберите тариф и коротко напишите о цели. Тренер ответит в приложении — уведомление придёт сразу.",
+    text: "Выберите тариф и расскажите о своей цели. Когда тренер ответит, придёт уведомление.",
   },
   {
     title: "Оплатите месяц",
-    text: "Оплата только после того, как тренер принял заявку. Деньги получает тренер, сервис для вас бесплатный.",
+    text: "Платить нужно, только когда тренер принял заявку. Сам сервис для клиентов бесплатный.",
   },
   {
     title: "Тренируйтесь по плану",
-    text: "Тренер расписывает неделю по дням, вы отмечаете подходы и вес. Он видит результат и меняет нагрузку.",
+    text: "Отмечайте подходы и вес. Тренер видит результаты и меняет план.",
   },
 ];
 
@@ -36,7 +36,7 @@ function Wordmark() {
 /** Пример карточки из каталога — так тренер выглядит для клиента. */
 function CatalogPreview() {
   return (
-    <figure className="landing-preview" aria-label="Карточка тренера в каталоге">
+    <figure className="landing-preview">
       <div className="landing-preview__chips" aria-hidden="true">
         <span className="is-on">Похудение</span>
         <span>Онлайн</span>
@@ -50,7 +50,7 @@ function CatalogPreview() {
             <small>Онлайн, опыт 6 лет</small>
           </span>
         </div>
-        <p className="landing-preview__about">Снижение веса без жёстких диет. План на неделю и разбор техники по видео.</p>
+        <p className="landing-preview__about">Помогаю снизить вес без жёстких диет. Разбираю технику по видео.</p>
         <div className="landing-preview__price">
           <span>
             от <b>45 BYN</b> / мес
@@ -58,6 +58,7 @@ function CatalogPreview() {
           <span className="landing-preview__btn">Подробнее</span>
         </div>
       </div>
+      <figcaption className="landing-preview__caption">Пример карточки тренера</figcaption>
     </figure>
   );
 }
@@ -82,10 +83,10 @@ export default function Landing({ onRegister, onLogin }) {
         <section className="landing-hero" aria-labelledby="landing-title">
           <div className="landing-hero__text">
             <img className="landing-hero__logo" src="/logo-fitnes-guru.jpg" alt="Логотип Fitnes Guru" width="72" height="72" />
-            <h1 id="landing-title">Найдите тренера, который видит каждую вашу тренировку</h1>
+            <h1 id="landing-title">Тренер, который ведёт вас от тренировки к тренировке</h1>
             <p className="landing-lead">
-              Сравните тренеров по цели, цене и отзывам реальных клиентов. Выбранный тренер составит план на неделю,
-              увидит, что вы сделали, и поправит нагрузку — без таблиц и голосовых в мессенджере.
+              Выберите тренера по цели, цене и отзывам. Он составит план на неделю, увидит ваши результаты и вовремя
+              изменит нагрузку.
             </p>
             <div className="landing-cta">
               <Button variant="primary" onClick={() => onRegister("client")}>

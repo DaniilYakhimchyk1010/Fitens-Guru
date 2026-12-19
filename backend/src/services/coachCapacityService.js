@@ -25,7 +25,7 @@ function parseLimit(value) {
     throw httpError(400, "Укажите лимит клиентов целым числом");
   }
   if (limit < LIMIT_MIN || limit > LIMIT_MAX) {
-    throw httpError(400, `Лимит клиентов — от ${LIMIT_MIN} до ${LIMIT_MAX}`);
+    throw httpError(400, `Укажите лимит клиентов от ${LIMIT_MIN} до ${LIMIT_MAX}`);
   }
   return limit;
 }

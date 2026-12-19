@@ -158,7 +158,7 @@ async function loadCardOr404(coachId) {
 
 function editLockedError(status) {
   if (status === "pending") {
-    return httpError(409, "Карточка на проверке у модератора — изменения станут доступны после решения");
+    return httpError(409, "Карточка на проверке. Изменить её можно будет после решения модератора");
   }
   if (status === "blocked") {
     return httpError(403, "Карточка заблокирована администратором");

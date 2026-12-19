@@ -96,7 +96,7 @@ export default function CoachNotesHub() {
   if (loading) {
     return (
       <section className="coach-notes" aria-label="Заметки">
-        <p className="muted">Загрузка...</p>
+        <p className="muted">Загрузка…</p>
       </section>
     );
   }
@@ -105,7 +105,7 @@ export default function CoachNotesHub() {
     return (
       <section className="coach-notes" aria-label="Заметки">
         <p className="muted">
-          Google OAuth не настроен на сервере. Добавьте GOOGLE_OAUTH_CLIENT_ID и SECRET.
+          Заметки хранятся в Google Календаре, сейчас подключить его нельзя. Попробуйте позже.
         </p>
       </section>
     );
@@ -198,7 +198,7 @@ export default function CoachNotesHub() {
                 <option value={30}>30 мин</option>
                 <option value={45}>45 мин</option>
                 <option value={60}>1 час</option>
-                <option value={90}>1.5 часа</option>
+                <option value={90}>1,5 часа</option>
                 <option value={120}>2 часа</option>
               </select>
             </label>
@@ -214,7 +214,7 @@ export default function CoachNotesHub() {
             />
           </label>
           <button type="submit" disabled={saving}>
-            {saving ? "Сохранение..." : "Добавить в календарь"}
+            {saving ? "Сохранение…" : "Добавить в календарь"}
           </button>
         </form>
       </div>

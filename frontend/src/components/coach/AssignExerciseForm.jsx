@@ -104,7 +104,7 @@ export default function AssignExerciseForm({ exercises = [], activeDays, default
         toast(`Не добавлено на ${shortDays(failedDays)}: ${error}`, { tone: "error" });
         return;
       }
-      toast(`${item.name} — в плане на ${shortDays(chosenDays)}`);
+      toast(`${item.name}: добавлено на ${shortDays(chosenDays)}`);
       setItem(null);
       setQuery("");
     } finally {
@@ -230,9 +230,9 @@ export default function AssignExerciseForm({ exercises = [], activeDays, default
         <section className="assign-form__step" aria-label="Нагрузка">
           <span className="assign-form__label">Нагрузка</span>
           <div className="uw-item__load">
-            <Stepper label={cardio ? "Раундов" : "Подходы"} value={item.sets} min={1} max={20} onChange={(sets) => patch({ sets })} />
+            <Stepper label={cardio ? "Раунды" : "Подходы"} value={item.sets} min={1} max={20} onChange={(sets) => patch({ sets })} />
             <Stepper
-              label={cardio ? "Минут" : "Повторы"}
+              label={cardio ? "Минуты" : "Повторы"}
               value={item.reps}
               min={1}
               max={cardio ? 119 : 1000}

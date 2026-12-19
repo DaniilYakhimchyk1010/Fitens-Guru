@@ -4,23 +4,23 @@ const httpError = require("../utils/httpError");
 
 async function assignClient(data) {
   if (!data.coachId || !data.clientId) {
-    throw httpError(400, "coachId and clientId are required");
+    throw httpError(400, "Выберите тренера и клиента");
   }
 
   const coachId = Number(data.coachId);
   const clientId = Number(data.clientId);
   if (coachId === clientId) {
-    throw httpError(400, "coachId and clientId must be different");
+    throw httpError(400, "Тренер и клиент должны быть разными людьми");
   }
 
   const coachIsCoach = await coachClientsRepository.userHasRole(coachId, "COACH");
   if (!coachIsCoach) {
-    throw httpError(400, "Selected coach user does not have COACH role");
+    throw httpError(400, "Этот пользователь не тренер");
   }
 
   const clientIsClient = await coachClientsRepository.userHasRole(clientId, "CLIENT");
   if (!clientIsClient) {
-    throw httpError(400, "Selected client user does not have CLIENT role");
+    throw httpError(400, "Этот пользователь не клиент");
   }
 
   // Учитывает лимит тренера: набран — 409 «Тренер сейчас занят».

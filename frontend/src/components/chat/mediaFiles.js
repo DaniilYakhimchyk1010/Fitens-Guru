@@ -21,7 +21,7 @@ async function preparePhoto(file) {
   // GIF оставляем как есть, чтобы не потерять анимацию. Остальные сжимаем: заодно из файла уходит геометка.
   if (file.type === "image/gif") {
     bitmap.close();
-    if (file.size > PHOTO_MAX) throw new Error("GIF — до 15 МБ");
+    if (file.size > PHOTO_MAX) throw new Error("GIF слишком большой. Можно загрузить файл до 15 МБ");
     return { blob: file, width, height };
   }
   const canvas = document.createElement("canvas");

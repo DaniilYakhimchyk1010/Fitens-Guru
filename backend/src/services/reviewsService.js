@@ -130,7 +130,7 @@ function parseRating(value) {
 
 function parseText(value) {
   const text = String(value ?? "").trim();
-  if (text.length > TEXT_MAX) throw httpError(400, `Отзыв — до ${TEXT_MAX} символов`, { field: "text" });
+  if (text.length > TEXT_MAX) throw httpError(400, `Отзыв должен быть не длиннее ${TEXT_MAX} символов`, { field: "text" });
   return text || null;
 }
 
@@ -205,7 +205,7 @@ async function upsertMyReview(actor, engagementId, body = {}) {
   await notificationsService.notifyUserSafe(
     engagement.coach_id,
     isNew
-      ? `Новый отзыв: ${rating} из 5. Ответьте клиенту в разделе «Карточка» → «Отзывы».`
+      ? `Новый отзыв: ${rating} из 5. Ответить можно в разделе «Карточка тренера».`
       : `Клиент изменил отзыв: теперь ${rating} из 5.`
   );
   return mapPublicReview(review);

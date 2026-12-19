@@ -82,13 +82,12 @@ export default function MockCheckoutModal({ token, onDone }) {
         </h2>
         {result.engagement ? (
           <p>
-            Сотрудничество с тренером началось
             {result.engagement.currentPeriodEnd ? (
               <>
-                {" "}— оплачено до <strong>{formatDateLongRu(result.engagement.currentPeriodEnd)}</strong>
+                Оплачено до <strong>{formatDateLongRu(result.engagement.currentPeriodEnd)}</strong>.{" "}
               </>
             ) : null}
-            . План появится на главной, когда тренер его составит.
+            План появится на главной, когда тренер его составит.
           </p>
         ) : (
           <p>

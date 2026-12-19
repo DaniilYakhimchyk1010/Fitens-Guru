@@ -27,13 +27,13 @@ function parseEndpoint(value) {
   const text = String(value ?? "");
   const url = text.length <= 2000 && URL.canParse(text) ? new URL(text) : null;
   if (!url || url.protocol !== "https:" || url.port || !PUSH_HOSTS.test(url.hostname)) {
-    throw httpError(400, "Этот браузер не поддерживается для push-уведомлений");
+    throw httpError(400, "Этот браузер не поддерживает уведомления");
   }
   return text;
 }
 
 async function subscribe(userId, body = {}) {
-  if (!enabled) throw httpError(503, "Push-уведомления не настроены на сервере");
+  if (!enabled) throw httpError(503, "Уведомления на устройство пока недоступны");
   const endpoint = parseEndpoint(body.endpoint);
   const { p256dh, auth } = body.keys || {};
   // Длины заданы стандартом: 65 и 16 байт в base64url.

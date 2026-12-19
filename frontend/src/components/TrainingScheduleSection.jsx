@@ -25,7 +25,7 @@ export default function TrainingScheduleSection({ trainingDays = [], onAdd, onRe
     if (existing) {
       const ok = await confirm({
         title: `Убрать ${day.full} из расписания?`,
-        text: "Тренер получит уведомление и сможет перенести задания на другие дни.",
+        text: "Тренер получит уведомление и сможет перенести упражнения на другие дни.",
         confirmLabel: "Убрать день",
         danger: true,
       });
@@ -36,7 +36,7 @@ export default function TrainingScheduleSection({ trainingDays = [], onAdd, onRe
       if (existing) await onRemove(existing.id);
       else await onAdd(day.code);
     } catch (err) {
-      toast(err.message || "Не удалось изменить расписание — попробуйте ещё раз");
+      toast(err.message || "Не удалось изменить расписание. Попробуйте ещё раз");
     } finally {
       setBusyCode(null);
     }

@@ -107,7 +107,7 @@ export default function CoachListingHub({ onOpenCard }) {
 
   async function handleCheckoutDone(result) {
     setCheckoutToken("");
-    if (result?.status === "paid") setNotice("Оплата прошла — карточка в каталоге");
+    if (result?.status === "paid") setNotice("Оплата прошла. Карточка уже в каталоге");
     else if (result?.status === "canceled") setNotice("Оплата отменена, деньги не списаны");
     await load();
     if (result?.retry) startCheckout(selectedCode);
@@ -237,7 +237,7 @@ export default function CoachListingHub({ onOpenCard }) {
             })}
           </ul>
         ) : (
-          <p className="muted">Оплат пока не было.</p>
+          <p className="muted">Оплат пока нет.</p>
         )}
       </section>
 

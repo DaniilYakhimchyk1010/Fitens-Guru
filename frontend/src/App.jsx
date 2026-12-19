@@ -8,7 +8,7 @@ import BrandMark from "./components/BrandMark";
 import Landing from "./components/Landing";
 import { DataCard } from "./components/Cards";
 import ClientWorkoutHub from "./components/ClientWorkoutHub";
-import ClientMonthCalendar from "./components/ClientMonthCalendar";
+import ClientMonthCalendar, { monthTitle } from "./components/ClientMonthCalendar";
 import MobileDrawer from "./components/MobileDrawer";
 import AppSidebar from "./components/AppSidebar";
 import CoachCatalogHub from "./components/marketplace/CoachCatalogHub";
@@ -53,7 +53,8 @@ import { ageFromBirthDate } from "./utils/ageLabels";
 import { genderLabelRu } from "./utils/genderLabel";
 import { exerciseAllowsExternalWeight } from "./constants/loadTypes";
 import { normalizeMediaUrl } from "./utils/mediaUrl";
-import { INT_INPUT_PROPS, digitsOnly } from "./utils/intInput";
+import { DECIMAL_INPUT_PROPS, INT_INPUT_PROPS, decimalOnly, digitsOnly, formatNumber } from "./utils/intInput";
+import { countLabel } from "./components/marketplace/format";
 import AssignExerciseForm from "./components/coach/AssignExerciseForm";
 import TrainingScheduleSection from "./components/TrainingScheduleSection";
 import ProgressHub from "./components/ProgressHub";
@@ -251,6 +252,12 @@ function todoNumeric(plannedOrActual) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Наши сообщения приходят по-русски; служебные коды Google человеку не показываем. */
+function oauthErrorText(message, fallback) {
+  if (message === "access_denied") return "Вы не дали доступ к аккаунту Google";
+  return /[а-яё]/i.test(message || "") ? message : fallback;
+}
+
 function metricActualBelowPlan(planned, actual) {
   const p = todoNumeric(planned);
   const a = todoNumeric(actual);
@@ -332,7 +339,7 @@ function formatMetricNum(value, unit = "") {
   if (value == null || value === "") return "—";
   const n = Number(value);
   if (!Number.isFinite(n)) return "—";
-  const text = Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
+  const text = formatNumber(Math.round(n * 10) / 10);
   return unit ? `${text} ${unit}` : text;
 }
 
@@ -491,7 +498,7 @@ function CoachClientProfileCard({
       {hasContext ? (
         <section className="coach-client-profile__section" aria-labelledby="ccp-context">
           <h4 id="ccp-context" className="coach-client-profile__section-title">
-            Контекст
+            О клиенте
           </h4>
           <div className="coach-client-profile__prose">
             {client.training_goal ? (
@@ -526,17 +533,13 @@ function CoachClientProfileCard({
               ? trainingDayLabels.join(", ")
               : "Дни тренировок не заданы"}
           </span>
-          <span>
-            {programs?.length || 0}{" "}
-            {(programs?.length || 0) === 1 ? "программа" : "программ"}
-          </span>
-          <span>
-            {doneTodos}/{totalTodos} заданий
-          </span>
-          <span>
-            {metrics?.length || 0}{" "}
-            {(metrics?.length || 0) === 1 ? "замер" : "замеров"}
-          </span>
+          {programs?.length ? <span>{countLabel(programs.length, "программа", "программы", "программ")}</span> : null}
+          {totalTodos ? (
+            <span>
+              Выполнено упражнений: {doneTodos} из {totalTodos}
+            </span>
+          ) : null}
+          {metrics?.length ? <span>{countLabel(metrics.length, "замер", "замера", "замеров")}</span> : null}
         </p>
       </section>
 
@@ -915,10 +918,7 @@ function App() {
     return s;
   }, [trainingDays]);
   const selectedCalendarWeekday = isoWeekdayCodeFromDate(selectedCalendarDate);
-  const calendarMonthLabel = calendarCursor.toLocaleString("ru-RU", {
-    month: "long",
-    year: "numeric",
-  });
+  const calendarMonthLabel = monthTitle(calendarCursor);
   const selectedDateLabel = selectedCalendarDate.toLocaleDateString("ru-RU", {
     day: "2-digit",
     month: "2-digit",
@@ -1177,10 +1177,10 @@ function App() {
   const statsModalBodyMetricsHint = useMemo(() => {
     if (clientRoleForStatsModal) return null;
     if (coachOnlyView && !selectedCoachClientId) {
-      return "Выберите клиента в списке — загрузятся его замеры и динамика.";
+      return "Выберите клиента, чтобы посмотреть его замеры.";
     }
     if (currentUser?.roles?.includes("ADMIN") && !adminClientEmail.trim()) {
-      return "Укажите email клиента в панели администратора и загрузите данные.";
+      return "Выберите клиента в разделе «Управление».";
     }
     return null;
   }, [
@@ -1438,8 +1438,8 @@ function App() {
     try {
       setError("");
       const isConfirmed = await confirmAction({
-        title: "Удалить упражнение из программы?",
-        text: "Упражнение пропадёт из плана клиента на выбранный день. Это действие нельзя отменить.",
+        title: "Удалить упражнение из плана?",
+        text: "Клиент больше не увидит его в этот день. Отменить удаление нельзя.",
         confirmLabel: "Удалить упражнение",
         danger: true,
       });
@@ -1521,8 +1521,8 @@ function App() {
       if (currentUser.roles.includes("CLIENT") && !clientCanCompleteTodoOnDate(todo, selectedCalendarDate)) {
         setError(
           isLocalCalendarDateAfterToday(selectedCalendarDate)
-            ? "Нельзя отметить выполнение за будущую дату. В календаре выберите сегодня или прошедший день."
-            : "Упражнение нельзя отметить на выбранную дату. Выберите день, на который оно назначено."
+            ? "Тренировку нельзя отметить заранее. Выберите сегодня или прошедший день."
+            : "Упражнение назначено на другой день."
         );
         return;
       }
@@ -1697,7 +1697,7 @@ function App() {
         settingsDraft.newPassword.trim() &&
         settingsDraft.newPassword !== settingsDraft.confirmPassword
       ) {
-        setError("Новый пароль и подтверждение не совпадают");
+        setError("Пароли не совпадают");
         setSettingsSaving(false);
         return;
       }
@@ -1879,15 +1879,13 @@ function App() {
       loadCurrentUser();
       setError("");
     } else if (oauth === "error") {
-      const message = params.get("message") || "Ошибка входа через Google";
-      setError(decodeURIComponent(message));
+      setError(oauthErrorText(params.get("message"), "Не удалось войти через Google. Попробуйте ещё раз"));
     }
     if (oauthCalendar === "success") {
       setError("");
       setCoachMobileTab("notes");
     } else if (oauthCalendar === "error") {
-      const message = params.get("message") || "Ошибка подключения Google Календаря";
-      setError(decodeURIComponent(message));
+      setError(oauthErrorText(params.get("message"), "Не удалось подключить Google Календарь. Попробуйте ещё раз"));
       setCoachMobileTab("notes");
     }
     params.delete("oauth");
@@ -2122,7 +2120,7 @@ function App() {
           <div className="settings-modal-body">
             {!loggedIn ? (
               <p className="muted">
-                Чтобы изменить личные данные, войдите в аккаунт или зарегистрируйтесь.
+                Войдите, чтобы изменить личные данные.
               </p>
             ) : (
               <form className="form settings-profile-form" onSubmit={handleSaveProfile}>
@@ -2185,7 +2183,7 @@ function App() {
                   </div>
                 </label>
                 <label className="form-field">
-                  <span>Подтверждение нового пароля</span>
+                  <span>Повторите новый пароль</span>
                   <div className="password-field">
                     <input
                       type={showSettingsPassword ? "text" : "password"}
@@ -2225,7 +2223,7 @@ function App() {
                   </label>
                 ) : null}
                 <button type="submit" disabled={settingsSaving}>
-                  {settingsSaving ? "Сохранение..." : "Сохранить"}
+                  {settingsSaving ? "Сохранение…" : "Сохранить"}
                 </button>
               </form>
             )}
@@ -2266,7 +2264,7 @@ function App() {
           <div className="settings-modal-body notifications-modal-body">
             <PushToggle />
             {items.length === 0 ? (
-              <p className="muted">Пока нет уведомлений.</p>
+              <p className="muted">Уведомлений пока нет.</p>
             ) : (
               <ul className="notifications-modal-list">
                 {items.map((n) => (
@@ -2304,7 +2302,7 @@ function App() {
           <div className="auth-shell" role="status" aria-live="polite">
             <p className="auth-loading">
               <span className="auth-loading__spinner" aria-hidden="true" />
-              Проверяем сохранённую сессию…
+              Загрузка…
             </p>
           </div>
         </main>
@@ -2583,9 +2581,8 @@ function App() {
   const dashboardSummaryCards = currentUser.roles.includes("ADMIN")
     ? [
         {
-          title: "Статус backend",
-          value: health ? "Подключен" : "Проверка...",
-          subtitle: health?.dbTime ? `Время БД: ${health.dbTime}` : "",
+          title: "Сервер",
+          value: health ? "Работает" : "Проверяем…",
           progressPercent: health ? 100 : 30,
         },
         {
@@ -2612,7 +2609,7 @@ function App() {
             progressPercent: selectedCoachClient ? 100 : 0,
           },
           {
-            title: "Задач в выбранный день",
+            title: "Упражнений в выбранный день",
             value: selectedDateTodos.length,
             progressPercent: Math.min(100, Math.round((selectedDateTodos.length / 12) * 100)),
           },
@@ -2633,10 +2630,9 @@ function App() {
             progressPercent: Math.min(100, Math.round((trainingDays.length / 7) * 100)),
           },
           {
-            title: "Записей замеров",
+            title: "Замеры",
             value: metrics.length,
             progressPercent: Math.min(100, Math.round((metrics.length / 10) * 100)),
-            subtitle: "детали по весу и замерам — в окне статистики",
           },
         ];
 
@@ -2663,7 +2659,7 @@ function App() {
         ]
       : isAdminConsoleView
         ? [
-            { id: "users", label: "Люди", icon: "home" },
+            { id: "users", label: "Пользователи", icon: "home" },
             { id: "moderation", label: "Модерация", icon: "notes" },
             { id: "ops", label: "Управление", icon: "manage" },
             { id: "profile", label: "Профиль", icon: "profile" },
@@ -2858,7 +2854,7 @@ function App() {
         ? "Модерация"
         : adminMobileTab === "profile"
           ? "Профиль"
-          : "Люди"
+          : "Пользователи"
       : dashboardName;
   const mobileTopTitle = useClientMobileChrome
     ? clientWorkspaceTitle
@@ -2930,9 +2926,9 @@ function App() {
       : isAdminConsoleView
         ? [
             {
-              heading: "Консоль",
+              heading: "Администрирование",
               items: [
-                navItem("users", "Люди", IconHome, adminMobileTab === "users", () => handleBottomNavChange("users")),
+                navItem("users", "Пользователи", IconHome, adminMobileTab === "users", () => handleBottomNavChange("users")),
                 navItem("moderation", "Модерация", IconNotes, adminMobileTab === "moderation", () => handleBottomNavChange("moderation")),
                 navItem("ops", "Управление", IconManage, adminMobileTab === "ops", () => handleBottomNavChange("ops")),
               ],
@@ -3184,7 +3180,7 @@ function App() {
                   icon={<IconHome size={20} active={adminMobileTab === "users"} />}
                   onClick={() => handleBottomNavChange("users")}
                 >
-                  Люди
+                  Пользователи
                 </DrawerNavButton>
                 <DrawerNavButton
                   active={adminMobileTab === "moderation"}
@@ -3438,13 +3434,13 @@ function App() {
               <div className="stats-modal-section-divider" />
               <section className="stats-modal-body-metrics" aria-labelledby="stats-modal-body-heading">
                 <h3 id="stats-modal-body-heading" className="stats-modal-section-title">
-                  Замеры тела и динамика
+                  Замеры
                 </h3>
                 {statsModalBodyMetricsHint ? (
                   <p className="stats-modal-metrics-placeholder muted">{statsModalBodyMetricsHint}</p>
                 ) : bodyMetricInsights.every((row) => row.empty) ? (
                   <p className="stats-modal-metrics-placeholder muted">
-                    Пока нет замеров. Добавьте их во вкладке «Прогресс».
+                    Замеров пока нет. Добавьте первый в разделе «Прогресс».
                   </p>
                 ) : (
                   <ul className="stats-modal-body-metric-list">
@@ -3468,19 +3464,19 @@ function App() {
                             />
                             {row.recordCount >= 2 && row.deltaFirstDisplay ? (
                               <p className="stats-metric-delta muted">
-                                От первого к последнему замеру: {row.deltaFirstDisplay}
+                                За всё время: {row.deltaFirstDisplay}
                               </p>
                             ) : !row.empty && row.recordCount === 1 ? (
                               <p className="stats-metric-delta muted">Пока один замер</p>
                             ) : null}
                             {row.recordCount >= 2 && row.deltaPrevDisplay ? (
                               <p className="stats-metric-delta muted">
-                                К предыдущему замеру: {row.deltaPrevDisplay}
+                                С прошлого раза: {row.deltaPrevDisplay}
                               </p>
                             ) : null}
                           </>
                         ) : (
-                          <p className="stats-metric-delta muted">Нет значений этого поля в журнале.</p>
+                          <p className="stats-metric-delta muted">Замеров пока нет.</p>
                         )}
                       </li>
                     ))}
@@ -3563,7 +3559,7 @@ function App() {
                       value={
                         adminOnOps ? adminOpsUserQuery : adminUserQuery
                       }
-                      placeholder=""
+                      placeholder="Имя или почта"
                       onChange={(e) =>
                         adminOnOps
                           ? setAdminOpsUserQuery(e.target.value)
@@ -3637,7 +3633,7 @@ function App() {
                   <div className="admin-console__section-head">
                     <div>
                       <h3 id="admin-section-users" className="admin-panel-section-title">
-                        Каталог пользователей
+                        Все пользователи
                       </h3>
                     </div>
                   </div>
@@ -3728,7 +3724,7 @@ function App() {
                               currentUser?.id != null &&
                               String(user.id) === String(currentUser.id);
                             const selfRowHint =
-                              "Нельзя изменить или удалить свою учётную запись через эту таблицу";
+                              "Свой аккаунт здесь изменить нельзя";
                             const fullName = formatCoachClientFullName(user);
                             const openUserCard = () => {
                               setAdminUserDetailId(String(user.id));
@@ -3853,7 +3849,7 @@ function App() {
                         Карточки тренеров
                       </h3>
                       {publicCoaches.length === 0 ? (
-                        <p className="muted">Пока нет пользователей с ролью тренера.</p>
+                        <p className="muted">Тренеров пока нет.</p>
                       ) : (
                         <div className="coach-admin-grid">
                           {publicCoaches.map((coach) => (
@@ -3911,7 +3907,7 @@ function App() {
                         aria-labelledby="admin-section-coach"
                       >
                         <h3 id="admin-section-coach" className="admin-panel-section-title">
-                          Управление тренером
+                          Назначить тренера клиенту
                         </h3>
                         <form
                           className="form admin-assign-coach-form"
@@ -3964,8 +3960,8 @@ function App() {
                                       {formatUserListLabel(coach)}
                                       {capacity
                                         ? capacity.isBusy
-                                          ? ` — занят (${capacity.activeClients}/${capacity.limit})`
-                                          : ` — свободно ${capacity.slotsLeft}`
+                                          ? `, мест нет (${capacity.activeClients}/${capacity.limit})`
+                                          : `, свободно мест: ${capacity.slotsLeft}`
                                         : ""}
                                     </option>
                                   );
@@ -3984,7 +3980,7 @@ function App() {
                           Карточки тренеров
                         </h3>
                         {publicCoaches.length === 0 ? (
-                          <p className="muted">Пока нет пользователей с ролью тренера.</p>
+                          <p className="muted">Тренеров пока нет.</p>
                         ) : (
                           <div className="coach-admin-grid">
                             {publicCoaches.map((coach) => (
@@ -4235,7 +4231,7 @@ function App() {
               <div className="coach-left-pane">
                 <div className="list-wrap coach-clients-panel">
                   {coachClients.length === 0 ? (
-                    <p className="muted">Пока нет назначенных клиентов.</p>
+                    <p className="muted">Клиентов пока нет.</p>
                   ) : (
                     <ul className="coach-clients-grid">
                       {coachClients.map((client) => {
@@ -4322,7 +4318,7 @@ function App() {
                         { id: "assign", label: "Назначить" },
                         { id: "schedule", label: "Расписание" },
                         { id: "nutrition", label: "Питание" },
-                        { id: "metrics", label: "Метрики" },
+                        { id: "metrics", label: "Замеры" },
                       ].map((tab) => (
                         <button
                           key={tab.id}
@@ -4364,7 +4360,7 @@ function App() {
                             className="link-btn"
                             onClick={() => setCoachWorkspaceTab("schedule")}
                           >
-                            Открыть расписание и тренировки
+                            Открыть тренировки
                           </button>
                         </div>
                       </>
@@ -4385,7 +4381,7 @@ function App() {
                           onAssign={handleCoachAssignExercise}
                         />
                       ) : (
-                        <p className="muted">Тренировки не входят в тариф клиента: план он составляет сам.</p>
+                        <p className="muted">В тариф клиента не входят тренировки, план он составляет сам.</p>
                       )}
                     </div>
 
@@ -4396,8 +4392,8 @@ function App() {
                 ) : (
                   <p className="muted">
                     {coachOnlyView && coachMobileTab === "workspace"
-                      ? "Выберите клиента во вкладке «Клиенты», чтобы назначать упражнения и смотреть метрики."
-                      : "Выберите клиента слева, чтобы открыть его данные."}
+                      ? "Выберите клиента в разделе «Клиенты»."
+                      : "Выберите клиента из списка."}
                   </p>
                 )}
               </div>
@@ -4622,7 +4618,7 @@ function App() {
                       </div>
                     </label>
                     <label className="form-field">
-                      <span>Подтверждение нового пароля</span>
+                      <span>Повторите новый пароль</span>
                       <div className="password-field">
                         <input
                           type={showSettingsPassword ? "text" : "password"}
@@ -4715,36 +4711,30 @@ function App() {
           <div id="app-section-metrics" className="list-wrap dashboard-section dashboard-section--metrics">
             <>
                 {!currentUser.roles.includes("COACH") ? (
-                  <p className="label">Метрики</p>
+                  <p className="label">Замеры</p>
                 ) : null}
                 {metrics.length === 0 ? <p className="muted">Замеров пока нет.</p> : null}
                 <ul className="list">
                   {metrics.map((metric) => (
                     <li key={metric.id} className="metric-item">
                       <div className="metric-head">
-                        <strong>
-                          Возраст на дату замера: {metric.age_years ?? "-"}{" "}
-                          {metric.age_years ? "лет" : ""}
-                        </strong>
+                        <strong>{formatShortDateRu(metric.metric_date)}</strong>
                       </div>
                       <div className="metric-grid">
-                        <span>
-                          Дата замера:{" "}
-                          {metric.metric_date
-                            ? String(metric.metric_date).slice(0, 10)
-                            : "-"}
-                        </span>
-                        <span>Рост: {metric.height_cm ?? "-"} см</span>
-                        <span>Вес: {metric.weight_kg ?? "-"} кг</span>
-                        <span>
-                          ИМТ:{" "}
-                          {metric.bmi != null && metric.bmi !== ""
-                            ? fmtRuFixed(Number(metric.bmi), 2)
-                            : "-"}
-                        </span>
-                        <span>Грудь: {metric.chest_cm ?? "-"} см</span>
-                        <span>Талия: {metric.waist_cm ?? "-"} см</span>
-                        <span>Бедра: {metric.hips_cm ?? "-"} см</span>
+                        {[
+                          ["Вес", metric.weight_kg, "кг"],
+                          ["Рост", metric.height_cm, "см"],
+                          ["ИМТ", metric.bmi, ""],
+                          ["Грудь", metric.chest_cm, "см"],
+                          ["Талия", metric.waist_cm, "см"],
+                          ["Бёдра", metric.hips_cm, "см"],
+                        ]
+                          .filter(([, value]) => value != null && value !== "")
+                          .map(([label, value, unit]) => (
+                            <span key={label}>
+                              {label}: {formatMetricNum(value, unit)}
+                            </span>
+                          ))}
                       </div>
                       {metric.note ? <p className="muted">Комментарий: {metric.note}</p> : null}
                     </li>
@@ -4752,7 +4742,7 @@ function App() {
                 </ul>
                 {!currentUser.roles.includes("COACH") ? (
                   <div className="list-wrap">
-                    <p className="label">История метрик по неделям</p>
+                    <p className="label">Замеры по неделям</p>
                     {weeklyMetricsHistoryRows.length > 0 ? (
                       <div className="history-table-wrap">
                         <table className="history-table">
@@ -4764,7 +4754,7 @@ function App() {
                               <th>ИМТ</th>
                               <th>Грудь</th>
                               <th>Талия</th>
-                              <th>Бедра</th>
+                              <th>Бёдра</th>
                               <th>Записей</th>
                             </tr>
                           </thead>
@@ -4785,7 +4775,7 @@ function App() {
                         </table>
                       </div>
                     ) : (
-                      <p className="muted">Недостаточно данных по метрикам.</p>
+                      <p className="muted">Замеров пока нет.</p>
                     )}
                   </div>
                 ) : null}
@@ -4880,7 +4870,7 @@ function App() {
                   ) : null}
                 </div>
                 {selectedDateTodos.length === 0 ? (
-                  <p className="muted fx-empty">Нет упражнений.</p>
+                  <p className="muted fx-empty">На этот день упражнений нет.</p>
                 ) : (
                   <ul className="fx-agenda-list">
                     {selectedDateTodos.map((todo) => {
@@ -4895,7 +4885,7 @@ function App() {
                             {todo.exercise_name || todo.title}
                             <small className="muted">
                               {" "}
-                              {todo.planned_sets ?? "—"}×{todo.planned_reps ?? "—"}
+                              {todo.planned_sets ?? "—"} × {todo.planned_reps ?? "—"}
                             </small>
                           </span>
                         </li>
@@ -4924,8 +4914,8 @@ function App() {
                 onSelectDate={selectCalendarDate}
                 title="Эта неделя"
               />
-              <section className="week-strip-card" aria-label="Нагрузка">
-                <h3 className="week-strip-card__title">Нагрузка</h3>
+              <section className="week-strip-card" aria-label="Упражнений по дням">
+                <h3 className="week-strip-card__title">Упражнений по дням</h3>
                 <div className="hours-bars">
                   {hoursBarsData.map((bar) => {
                     const heightPct = Math.max(8, Math.round((bar.count / hoursBarsPeak) * 100));
@@ -4935,7 +4925,7 @@ function App() {
                         <div
                           className={`hours-bars__bar${isPeak ? " is-peak" : ""}`}
                           style={{ height: `${heightPct}%` }}
-                          title={`${bar.count} задач`}
+                          title={`Упражнений: ${bar.count}`}
                         />
                         <span className="hours-bars__label">{bar.label}</span>
                       </div>
@@ -4953,7 +4943,7 @@ function App() {
           >
             {!coachOnlyView ? (
               <>
-                <p className="label">Календарь дней тренировок</p>
+                <p className="label">Дни тренировок</p>
                 {currentUser.roles.includes("CLIENT") ? (
                   <form className="form weekday-multi-form" onSubmit={handleAddTrainingDay}>
                     <div className="weekday-multi-pick" role="group" aria-label="Дни недели">
@@ -5044,9 +5034,11 @@ function App() {
                       onClick={() => selectCalendarDate(cell.date)}
                     >
                       <span className="day-number">{cell.day}</span>
-                      <span className="day-stats">
-                        {cell.completedCount}/{cell.todosCount}
-                      </span>
+                      {cell.todosCount > 0 ? (
+                        <span className="day-stats">
+                          {cell.completedCount}/{cell.todosCount}
+                        </span>
+                      ) : null}
                     </button>
                   )
                 )}
@@ -5054,13 +5046,13 @@ function App() {
             </div>
               </section>
 
-              <section className="workout-board__tasks" aria-label="Задачи на выбранный день">
+              <section className="workout-board__tasks" aria-label="Упражнения на выбранный день">
             <div className="list-wrap">
               <p className="label">Тренировки на {selectedDateLabel}</p>
               {currentUser.roles.includes("CLIENT") &&
               isLocalCalendarDateAfterToday(selectedCalendarDate) ? (
                 <p className="muted">
-                  Выполнение отмечается за сегодня или прошедшие дни.
+                  Тренировку нельзя отметить заранее.
                 </p>
               ) : null}
               <div className="row filters-row">
@@ -5068,7 +5060,7 @@ function App() {
                   value={todoStatusFilter}
                   onChange={(e) => setTodoStatusFilter(e.target.value)}
                 >
-                  <option value="all">Все статусы</option>
+                  <option value="all">Все упражнения</option>
                   <option value="completed">Только выполненные</option>
                   <option value="pending">Только невыполненные</option>
                 </select>
@@ -5095,7 +5087,7 @@ function App() {
                     muscle_group: todo.exercise_muscle_group,
                   });
                   const m = (v, unit = "") =>
-                    v != null && v !== "" ? `${v}${unit ? ` ${unit}` : ""}` : "—";
+                    v != null && v !== "" ? `${formatNumber(v)}${unit ? ` ${unit}` : ""}` : "—";
                   const showLoggedFact = doneOnSelected;
                   return (
                   <li
@@ -5114,7 +5106,7 @@ function App() {
                       </strong>
                       <div className="workout-task-head-badges">
                         {coachUnderplannedAlert ? (
-                          <span className="coach-underplanned-badge" title="Фактические показатели ниже запланированных">
+                          <span className="coach-underplanned-badge" title="Результат ниже плана">
                             Ниже плана
                           </span>
                         ) : null}
@@ -5131,7 +5123,7 @@ function App() {
                             className="danger-btn workout-task-delete-btn"
                             onClick={() => handleDeleteWorkoutTodo(todo.id)}
                           >
-                            Удалить из программы
+                            Удалить из плана
                           </button>
                         ) : null}
                       </div>
@@ -5176,7 +5168,7 @@ function App() {
                         </div>
                       </div>
                       <div className="workout-metrics-col workout-metrics-col--actual">
-                        <p className="workout-metrics-col-label">Факт</p>
+                        <p className="workout-metrics-col-label">Результат</p>
                         <div className="workout-metric-chips">
                           {canCompleteOnSelected && !doneOnSelected ? (
                             <>
@@ -5184,19 +5176,18 @@ function App() {
                                 <div className="workout-metric-chip">
                                   <span className="workout-metric-chip-k">Вес</span>
                                   <input
-                                    {...INT_INPUT_PROPS}
-                                    min="0"
+                                    {...DECIMAL_INPUT_PROPS}
                                     className="workout-metric-value-input"
                                     placeholder="кг"
                                     aria-label="Фактический вес, кг"
                                     disabled={!canCompleteOnSelected}
-                                    value={todoDrafts[todo.id]?.actualWeightKg || ""}
+                                    value={String(todoDrafts[todo.id]?.actualWeightKg || "").replace(".", ",")}
                                     onChange={(e) =>
                                       setTodoDrafts({
                                         ...todoDrafts,
                                         [todo.id]: {
                                           ...todoDrafts[todo.id],
-                                          actualWeightKg: digitsOnly(e.target.value),
+                                          actualWeightKg: decimalOnly(e.target.value),
                                         },
                                       })
                                     }
@@ -5316,7 +5307,7 @@ function App() {
                     </div>
                     {(todo.comments || []).length > 0 ? (
                       <div className="comments-history">
-                        <p className="label">История комментариев тренера</p>
+                        <p className="label">Комментарии тренера</p>
                         <ul className="list">
                           {todo.comments.map((commentItem) => (
                             <li key={commentItem.id} className="metric-item">
@@ -5360,13 +5351,13 @@ function App() {
                               disabled={!canCompleteOnSelected}
                               onClick={() => handleCompleteTodo(todo.id)}
                             >
-                              Сохранить и отметить выполнение
+                              Отметить выполненным
                             </button>
                             {!canCompleteOnSelected ? (
                               <p className="muted client-workout-complete-hint">
                                 {isLocalCalendarDateAfterToday(selectedCalendarDate)
-                                  ? "Отметить можно только за сегодня или прошедший день — выберите нужную дату в календаре."
-                                  : "Это упражнение ещё не началось по графику программы. Отметьте выполнение в день, на который оно назначено."}
+                                  ? "Тренировку нельзя отметить заранее. Выберите сегодня или прошедший день."
+                                  : "Упражнение назначено на другой день."}
                               </p>
                             ) : null}
                           </>
@@ -5382,7 +5373,7 @@ function App() {
                 })}
               </ul>
               {filteredSelectedDateTodos.length === 0 ? (
-                <p className="muted">На этот день упражнения пока не назначены.</p>
+                <p className="muted">На этот день упражнений нет.</p>
               ) : null}
             </div>
               </section>

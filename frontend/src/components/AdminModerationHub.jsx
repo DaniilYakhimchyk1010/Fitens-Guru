@@ -71,7 +71,7 @@ function CoachDetail({ coachId, onBack, onChanged }) {
 
   async function decide(action) {
     if (action.needsComment && comment.trim().length < 5) {
-      setError("Напишите причину (от 5 символов) — её увидит тренер");
+      setError("Напишите причину для тренера, хотя бы 5 символов");
       return;
     }
     const verb = action.label.toLowerCase();

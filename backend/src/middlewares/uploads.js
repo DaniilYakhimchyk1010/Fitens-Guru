@@ -116,12 +116,12 @@ const parseChatFile = createUpload({
 /** Кладёт в req.chatMedia { kind, file }. Файлы чата закрытые: отдаются через GET /api/coach-chat/media/:id. */
 function uploadChatMedia(req, res, next) {
   parseChatFile(req, res, async (err) => {
-    if (err) return next(err.code === "LIMIT_FILE_SIZE" ? httpError(400, "Видео — до 75 МБ") : err);
+    if (err) return next(err.code === "LIMIT_FILE_SIZE" ? httpError(400, "Видео слишком большое. Можно загрузить файл до 75 МБ") : err);
     if (!req.file) return next(httpError(400, "Выберите фото или видео"));
     const { kind } = typeOf(req.file);
     if (kind === "photo" && req.file.size > CHAT_PHOTO_MAX) {
       await storage.removeFile("chat", req.file.filename);
-      return next(httpError(400, "Фото — до 15 МБ"));
+      return next(httpError(400, "Фото слишком большое. Можно загрузить файл до 15 МБ"));
     }
     req.chatMedia = { kind, file: req.file.filename };
     return next();

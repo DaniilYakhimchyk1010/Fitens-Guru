@@ -32,7 +32,7 @@ function mapOffer(o) {
 /** Цена приходит в рублях строкой («45», «45.50», «45,5») → копейки. */
 function parsePrice(value) {
   const raw = String(value ?? "").trim().replace(",", ".");
-  if (!/^\d{1,6}(\.\d{1,2})?$/.test(raw)) throw httpError(400, "Укажите цену числом, например 45 или 45.50", { field: "price" });
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(raw)) throw httpError(400, "Укажите цену числом, например 45 или 45,50", { field: "price" });
   const cents = Math.round(Number(raw) * 100);
   if (cents <= 0) throw httpError(400, "Цена должна быть больше нуля", { field: "price" });
   if (cents > 10000000) throw httpError(400, "Цена не больше 100 000 BYN", { field: "price" });
@@ -50,11 +50,11 @@ function optionalInt(value, field, min, max, label) {
 
 function parseOffer(body = {}) {
   const title = String(body.title ?? "").trim();
-  if (title.length < 3) throw httpError(400, "Название тарифа — от 3 символов", { field: "title" });
-  if (title.length > LIMITS.title) throw httpError(400, `Название тарифа — до ${LIMITS.title} символов`, { field: "title" });
+  if (title.length < 3) throw httpError(400, "Название тарифа должно быть не короче 3 символов", { field: "title" });
+  if (title.length > LIMITS.title) throw httpError(400, `Название тарифа должно быть не длиннее ${LIMITS.title} символов`, { field: "title" });
   const description = String(body.description ?? "").trim();
   if (description.length > LIMITS.description) {
-    throw httpError(400, `Описание — до ${LIMITS.description} символов`, { field: "description" });
+    throw httpError(400, `Описание должно быть не длиннее ${LIMITS.description} символов`, { field: "description" });
   }
   const billingPeriod = BILLING_PERIODS.includes(body.billingPeriod) ? body.billingPeriod : "month";
   const includesTraining = body.includesTraining !== false;
@@ -100,7 +100,7 @@ async function createOffer(actor, body) {
   await assertOfferText(data);
   const activeCount = await prisma.coach_offers.count({ where: { coach_id: toId(actor.id), is_active: true } });
   if (activeCount >= LIMITS.maxActive) {
-    throw httpError(409, `Активных тарифов — не больше ${LIMITS.maxActive}. Скройте ненужный тариф`);
+    throw httpError(409, `Можно держать не больше ${LIMITS.maxActive} активных тарифов. Скройте ненужный тариф`);
   }
   const row = await prisma.coach_offers.create({ data: { ...data, coach_id: toId(actor.id), sort_order: activeCount } });
   return mapOffer(row);
@@ -129,7 +129,7 @@ async function setOfferActive(actor, offerId, isActive) {
   if (isActive && !offer.is_active) {
     const activeCount = await prisma.coach_offers.count({ where: { coach_id: toId(actor.id), is_active: true } });
     if (activeCount >= LIMITS.maxActive) {
-      throw httpError(409, `Активных тарифов — не больше ${LIMITS.maxActive}`);
+      throw httpError(409, `Можно держать не больше ${LIMITS.maxActive} активных тарифов`);
     }
   }
   const row = await prisma.coach_offers.update({

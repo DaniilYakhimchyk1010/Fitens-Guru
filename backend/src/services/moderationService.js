@@ -13,7 +13,7 @@ const ACTIONS = ["block", "review"];
 const MAX_IMPORT = 200;
 
 function parseId(value) {
-  if (!/^\d{1,18}$/.test(String(value))) throw httpError(400, "Некорректный идентификатор");
+  if (!/^\d{1,18}$/.test(String(value))) throw httpError(400, "Запись не найдена");
   return String(value);
 }
 
@@ -53,10 +53,10 @@ async function addStopWords(body = {}) {
   const action = parseAction(body.action ?? "block");
   const phrases = [...new Set(String(body.phrases ?? "").split(/[\n,;]+/).map(normalizePhrase).filter(Boolean))];
   if (!phrases.length) throw httpError(400, "Введите слово или фразу");
-  if (phrases.length > MAX_IMPORT) throw httpError(400, `За один раз — не больше ${MAX_IMPORT} слов`);
+  if (phrases.length > MAX_IMPORT) throw httpError(400, `За один раз можно добавить не больше ${MAX_IMPORT} слов`);
   for (const p of phrases) {
     if (p.length > 100) throw httpError(400, `Слишком длинная фраза: «${p.slice(0, 40)}…»`);
-    if (p.length < 2) throw httpError(400, "Слово — от 2 букв");
+    if (p.length < 2) throw httpError(400, "Слово должно быть не короче 2 букв");
     const short = p.split(" ").find((w) => w.endsWith("*") && w.length < 4);
     if (short) throw httpError(400, `«${short}» заденет обычные слова: перед * нужно от 3 букв`);
   }

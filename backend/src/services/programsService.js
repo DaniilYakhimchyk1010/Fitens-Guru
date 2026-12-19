@@ -12,7 +12,7 @@ async function listClientPrograms(params) {
 
 async function assertManagesProgram(programId, actor) {
   const clientId = await programsRepository.getClientIdByProgramId(programId);
-  if (clientId == null) throw httpError(404, "Program not found");
+  if (clientId == null) throw httpError(404, "Программа не найдена");
   await assertManagesClient(actor, clientId);
 }
 
@@ -20,11 +20,11 @@ async function createClientProgram(data, actor) {
   const isCoach = actor.roles.includes("COACH");
   const isAdmin = actor.roles.includes("ADMIN");
   if (!isCoach && !isAdmin) {
-    throw httpError(403, "Only coach can create training programs");
+    throw httpError(403, "Программы составляет тренер");
   }
 
   if (!data.clientId || !data.name) {
-    throw httpError(400, "clientId and name are required");
+    throw httpError(400, "Выберите клиента и введите название");
   }
   await assertManagesClient(actor, data.clientId);
   if (!isAdmin) await assertClientFeature(data.clientId, "training");
@@ -41,14 +41,14 @@ async function updateClientProgram(programId, data, actor) {
   const isCoach = actor.roles.includes("COACH");
   const isAdmin = actor.roles.includes("ADMIN");
   if (!isCoach && !isAdmin) {
-    throw httpError(403, "Only coach can update training programs");
+    throw httpError(403, "Изменять программы может только тренер");
   }
 
   await assertManagesProgram(programId, actor);
 
   const updated = await programsRepository.updateClientProgram(programId, data);
   if (!updated) {
-    throw httpError(404, "Program not found");
+    throw httpError(404, "Программа не найдена");
   }
   await notificationsService.notifyProgramUpdated(Number(updated.client_id), updated.name);
   await workoutTodosRepository.closeOpenTasksForProgram(Number(updated.id));
@@ -59,14 +59,14 @@ async function deleteClientProgram(programId, actor) {
   const isCoach = actor.roles.includes("COACH");
   const isAdmin = actor.roles.includes("ADMIN");
   if (!isCoach && !isAdmin) {
-    throw httpError(403, "Only coach can delete training programs");
+    throw httpError(403, "Удалять программы может только тренер");
   }
 
   await assertManagesProgram(programId, actor);
 
   const deleted = await programsRepository.deleteClientProgram(programId);
   if (!deleted) {
-    throw httpError(404, "Program not found");
+    throw httpError(404, "Программа не найдена");
   }
   await notificationsService.notifyProgramRemoved(Number(deleted.client_id), deleted.name);
   return deleted;

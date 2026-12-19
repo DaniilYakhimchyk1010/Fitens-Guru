@@ -102,9 +102,9 @@ function ItemCard({ item, index, total, onChange, onMove, onRemove, drag }) {
         </Button>
       </div>
       <div className="uw-item__load">
-        <Stepper label={cardio ? "Раундов" : "Подходы"} value={item.sets} min={1} max={20} onChange={(sets) => onChange(index, { sets })} />
+        <Stepper label={cardio ? "Раунды" : "Подходы"} value={item.sets} min={1} max={20} onChange={(sets) => onChange(index, { sets })} />
         <Stepper
-          label={cardio ? "Минут" : "Повторы"}
+          label={cardio ? "Минуты" : "Повторы"}
           value={item.reps}
           min={1}
           max={cardio ? 119 : 1000}
@@ -218,7 +218,7 @@ export default function WorkoutBuilder({ open, workout, exercises = [], onClose,
   async function save(e) {
     e.preventDefault();
     const next = {};
-    if (draft.title.trim().length < 3) next.title = "Название — от 3 символов";
+    if (draft.title.trim().length < 3) next.title = "Название должно быть не короче 3 символов";
     if (!draft.items.length) next.items = "Добавьте хотя бы одно упражнение";
     setErrors(next);
     if (Object.keys(next).length) {

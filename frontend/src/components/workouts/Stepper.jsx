@@ -1,10 +1,4 @@
-import { INT_INPUT_PROPS, digitsOnly } from "../../utils/intInput";
-
-/** «72,5» → «72.5»: одна точка, не больше двух знаков после неё. */
-function decimalOnly(value) {
-  const match = /^(\d{0,4})(\.\d{0,2})?/.exec(String(value ?? "").replace(/,/g, ".").replace(/[^\d.]/g, ""));
-  return match ? match[0] : "";
-}
+import { DECIMAL_INPUT_PROPS, INT_INPUT_PROPS, decimalOnly, digitsOnly } from "../../utils/intInput";
 
 /** Число с кнопками «−» и «+». decimal — разрешить дробные значения (вес в килограммах). */
 export default function Stepper({ label, value, step = 1, min, max, decimal = false, onChange }) {
@@ -18,10 +12,9 @@ export default function Stepper({ label, value, step = 1, min, max, decimal = fa
           −
         </button>
         <input
-          {...INT_INPUT_PROPS}
-          {...(decimal ? { inputMode: "decimal", pattern: undefined } : null)}
+          {...(decimal ? DECIMAL_INPUT_PROPS : INT_INPUT_PROPS)}
           aria-label={label}
-          value={value}
+          value={decimal ? String(value ?? "").replace(".", ",") : value}
           placeholder={min === 0 ? "0" : undefined}
           onFocus={(e) => e.target.select()}
           onChange={(e) => {

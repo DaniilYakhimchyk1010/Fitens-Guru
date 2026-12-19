@@ -20,7 +20,7 @@ function calendarRedirectUri() {
 
 function buildConnectUrl(state) {
   if (!isConfigured()) {
-    throw httpError(503, "Google OAuth не настроен (GOOGLE_OAUTH_CLIENT_ID / SECRET)");
+    throw httpError(503, "Вход через Google сейчас недоступен");
   }
   const params = new URLSearchParams({
     client_id: env.googleOAuth.clientId,
@@ -244,7 +244,7 @@ async function calendarFetch(userId, path, options = {}) {
 
 function assertCoach(actor) {
   if (!actor?.roles?.includes("COACH")) {
-    throw httpError(403, "Forbidden");
+    throw httpError(403, "Нет доступа");
   }
 }
 

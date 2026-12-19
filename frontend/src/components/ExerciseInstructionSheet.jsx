@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import ExerciseInstructionRichText from "./ExerciseInstructionRichText";
 import { normalizeMediaUrl } from "../utils/mediaUrl";
 import { youtubeEmbedUrl } from "../utils/videoEmbed";
+import { formatNumber } from "../utils/intInput";
 
 function isEmbeddedVideoUrl(url) {
   if (!url || typeof url !== "string") return false;
@@ -10,7 +11,7 @@ function isEmbeddedVideoUrl(url) {
 }
 
 function fmt(v, unit = "") {
-  return v != null && v !== "" ? `${v}${unit ? ` ${unit}` : ""}` : "—";
+  return v != null && v !== "" ? `${formatNumber(v)}${unit ? ` ${unit}` : ""}` : "—";
 }
 
 export default function ExerciseInstructionSheet({
@@ -50,7 +51,7 @@ export default function ExerciseInstructionSheet({
   const hasImage = Boolean(todo.exercise_media_image_url);
   const hasVideo = Boolean(todo.exercise_media_video_url);
   const tabs = [
-    { id: "about", label: "О упражнении" },
+    { id: "about", label: "Об упражнении" },
     { id: "history", label: "История" },
     { id: "progress", label: "Прогресс" },
   ];
@@ -149,7 +150,7 @@ export default function ExerciseInstructionSheet({
                     <li key={row.id}>
                       <strong>{row.dateLabel}</strong>
                       <span>
-                        {fmt(row.weightKg, "кг")}, {fmt(row.sets)}×{fmt(row.reps)}
+                        {fmt(row.sets)} × {fmt(row.reps)}, {fmt(row.weightKg, "кг")}
                       </span>
                     </li>
                   ))}
@@ -180,10 +181,10 @@ export default function ExerciseInstructionSheet({
 
         <footer className="instruction-sheet__foot">
           <div className="instruction-sheet__plan">
-            <span>Цель на сегодня</span>
+            <span>План</span>
             <strong>
-              {fmt(todo.planned_weight_kg, "кг")}, {fmt(todo.planned_sets)}×
-              {fmt(todo.planned_reps)}
+              {fmt(todo.planned_sets)} × {fmt(todo.planned_reps)}
+              {todo.planned_weight_kg != null ? `, ${fmt(todo.planned_weight_kg, "кг")}` : ""}
             </strong>
           </div>
           <button type="button" className="client-workout-submit-btn" onClick={onClose}>

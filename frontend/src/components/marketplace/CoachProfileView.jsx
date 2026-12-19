@@ -69,7 +69,7 @@ function ReviewItem({ review }) {
         <span className="mk-muted">{formatDateShort(review.createdAt)}</span>
       </div>
       <p className="mk-review__meta mk-muted">
-        {review.engagementFinished ? "Занимался(ась)" : "Занимается"} {formatDuration(review.engagementDays)}
+        {review.engagementFinished ? "Срок занятий:" : "Занимается"} {formatDuration(review.engagementDays)}
         {review.offerTitle ? `, ${review.offerTitle}` : ""}
       </p>
       {review.text ? <p className="mk-review__text">{review.text}</p> : null}
@@ -200,7 +200,7 @@ export default function CoachProfileView({ coachId, onBack, onRequested, onPay, 
       );
     }
     if (open?.status === "requested") {
-      return <p className="mk-cta-note">Заявка отправлена — ждём ответа тренера</p>;
+      return <p className="mk-cta-note">Заявка отправлена. Ждём ответа тренера</p>;
     }
     if (open && ["active", "paused"].includes(open.status)) {
       return <p className="mk-cta-note">Вы занимаетесь с этим тренером</p>;
@@ -214,7 +214,7 @@ export default function CoachProfileView({ coachId, onBack, onRequested, onPay, 
     }
     return v.requestBlockedReason ? <p className="mk-cta-note">{v.requestBlockedReason}</p> : null;
   })();
-  const ctaHint = v.canRequest && v.hasOtherCoach ? "После оплаты текущее сотрудничество завершится" : null;
+  const ctaHint = v.canRequest && v.hasOtherCoach ? "После оплаты работа с нынешним тренером завершится" : null;
 
   return (
     <div className="mk-profile">
@@ -286,7 +286,7 @@ export default function CoachProfileView({ coachId, onBack, onRequested, onPay, 
               Отзывы
             </h3>
             <p className="mk-muted mk-section__lead">
-              Отзыв может оставить только клиент, который занимался с тренером через Fitnes Guru не меньше недели.
+              Отзывы пишут только клиенты, которые занимались с тренером не меньше недели.
             </p>
             {coach.rating.count > 0 && reviews ? (
               <>
@@ -398,7 +398,7 @@ export default function CoachProfileView({ coachId, onBack, onRequested, onPay, 
             <textarea rows={4} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Например: хочу сбросить 5 кг, занимаюсь дома 3 раза в неделю" />
           </Field>
           <p className="mk-muted">
-            Оплата — после того как тренер примет заявку. Деньги уходят тренеру через Fitnes Guru.
+            Платить нужно, только когда тренер примет заявку.
           </p>
           {formError ? (
             <p className="form-field__error" role="alert">

@@ -17,7 +17,7 @@ async function listClientMetrics(params) {
 async function createClientMetric(data, actor) {
   const isClient = actor.roles.includes("CLIENT");
   if (!isClient) {
-    throw httpError(403, "Only client can add own metrics");
+    throw httpError(403, "Замеры добавляет сам клиент");
   }
 
   const user = await authRepository.getUserById(actor.id);

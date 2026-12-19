@@ -39,21 +39,21 @@ async function register(data) {
   }
 
   if (!validateEmail(data.email)) {
-    throw httpError(400, "Valid email is required");
+    throw httpError(400, "Проверьте адрес электронной почты");
   }
 
   if (!data.password || data.password.length < 6) {
-    throw httpError(400, "Password must be at least 6 characters");
+    throw httpError(400, "Пароль должен быть не короче 6 символов");
   }
 
   if (!data.firstName || !data.lastName) {
-    throw httpError(400, "firstName and lastName are required");
+    throw httpError(400, "Укажите имя и фамилию");
   }
 
   const normalizedEmail = data.email.trim().toLowerCase();
   const existingUser = await authRepository.getUserByEmail(normalizedEmail);
   if (existingUser) {
-    throw httpError(409, "User with this email already exists");
+    throw httpError(409, "Эта почта уже зарегистрирована. Войдите в аккаунт");
   }
 
   if (accountType === "coach") {
@@ -94,18 +94,18 @@ async function registerCoach(data, normalizedEmail) {
 
 async function login(data) {
   if (!validateEmail(data.email) || !data.password || typeof data.password !== "string") {
-    throw httpError(400, "email and password are required");
+    throw httpError(400, "Введите почту и пароль");
   }
 
   const normalizedEmail = data.email.trim().toLowerCase();
   const user = await authRepository.getUserByEmail(normalizedEmail);
   if (!user) {
-    throw httpError(401, "Invalid email or password");
+    throw httpError(401, "Неверная почта или пароль");
   }
 
   const passwordMatches = await bcrypt.compare(data.password, user.password_hash);
   if (!passwordMatches) {
-    throw httpError(401, "Invalid email or password");
+    throw httpError(401, "Неверная почта или пароль");
   }
   if (!user.is_active) {
     throw httpError(403, "Учётная запись отключена");
@@ -118,7 +118,7 @@ async function login(data) {
 async function getMeByUserId(userId) {
   const user = await authRepository.getUserById(userId);
   if (!user) {
-    throw httpError(404, "User not found");
+    throw httpError(404, "Пользователь не найден");
   }
 
   const roles = await authRepository.getUserRoles(user.id);
@@ -149,7 +149,7 @@ async function confirmIdentity(user, currentPassword, googleLoginAt) {
 async function patchMeProfile(userId, roles, body, { sid, googleLoginAt } = {}) {
   const user = await authRepository.getUserById(userId);
   if (!user) {
-    throw httpError(404, "User not found");
+    throw httpError(404, "Пользователь не найден");
   }
 
   const updates = {};
@@ -173,7 +173,7 @@ async function patchMeProfile(userId, roles, body, { sid, googleLoginAt } = {}) 
   if (body.email !== undefined) {
     const email = String(body.email || "").trim().toLowerCase();
     if (!validateEmail(email)) {
-      throw httpError(400, "Некорректный email");
+      throw httpError(400, "Проверьте адрес электронной почты");
     }
     if (email !== user.email) {
       const existing = await authRepository.getUserByEmail(email);
@@ -252,7 +252,7 @@ function isGoogleOAuthConfigured() {
 
 function buildGoogleAuthUrl(state) {
   if (!isGoogleOAuthConfigured()) {
-    throw httpError(503, "Google OAuth не настроен (GOOGLE_OAUTH_CLIENT_ID / SECRET)");
+    throw httpError(503, "Вход через Google сейчас недоступен");
   }
   const params = new URLSearchParams({
     client_id: env.googleOAuth.clientId,
