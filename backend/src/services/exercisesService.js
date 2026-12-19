@@ -1,4 +1,5 @@
 const exercisesRepository = require("../repositories/exercisesRepository");
+const httpError = require("../utils/httpError");
 
 const ALLOWED_MUSCLE_GROUPS = new Set([
   "chest",
@@ -23,9 +24,7 @@ function normalizeMuscleGroup(value) {
 function assertMuscleGroup(value, label = "muscleGroup") {
   const normalized = normalizeMuscleGroup(value);
   if (!normalized || !ALLOWED_MUSCLE_GROUPS.has(normalized)) {
-    const error = new Error(`${label} is invalid`);
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, `${label} is invalid`);
   }
   return normalized;
 }
@@ -33,9 +32,7 @@ function assertMuscleGroup(value, label = "muscleGroup") {
 function assertLoadType(value, label = "loadType") {
   const normalized = value == null ? "" : String(value).trim().toLowerCase();
   if (!normalized || !ALLOWED_LOAD_TYPES.has(normalized)) {
-    const error = new Error(`${label} is invalid`);
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, `${label} is invalid`);
   }
   return normalized;
 }
@@ -63,25 +60,19 @@ async function listExercises() {
 
 async function createExercise(data, actor) {
   if (!actor.roles.includes("ADMIN")) {
-    const error = new Error("Only admin can create exercises");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Only admin can create exercises");
   }
 
   const name = data.name ? String(data.name).trim() : "";
   if (!name) {
-    const error = new Error("name is required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "name is required");
   }
 
   const muscleGroup = assertMuscleGroup(data.muscleGroup);
   const loadType = resolveLoadType(data.loadType, muscleGroup);
 
   if (!instructionHasVisibleContent(data.instructionText)) {
-    const error = new Error("instructionText is required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "instructionText is required");
   }
 
   return exercisesRepository.createExercise({
@@ -97,9 +88,7 @@ async function createExercise(data, actor) {
 
 async function updateExercise(id, data, actor) {
   if (!actor.roles.includes("ADMIN")) {
-    const error = new Error("Only admin can update exercises");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Only admin can update exercises");
   }
 
   const patch = {};
@@ -107,9 +96,7 @@ async function updateExercise(id, data, actor) {
   if (data.name !== undefined) {
     const name = String(data.name).trim();
     if (!name) {
-      const error = new Error("name cannot be empty");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "name cannot be empty");
     }
     patch.name = name;
   }
@@ -133,9 +120,7 @@ async function updateExercise(id, data, actor) {
 
   if (data.instructionText !== undefined) {
     if (!instructionHasVisibleContent(data.instructionText)) {
-      const error = new Error("instructionText cannot be empty");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "instructionText cannot be empty");
     }
     patch.instructionText = data.instructionText;
   }
@@ -150,32 +135,24 @@ async function updateExercise(id, data, actor) {
 
   const updated = await exercisesRepository.updateExercise(id, patch);
   if (!updated) {
-    const error = new Error("Exercise not found");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Exercise not found");
   }
   return updated;
 }
 
 async function deleteExercise(id, actor) {
   if (!actor.roles.includes("ADMIN")) {
-    const error = new Error("Only admin can delete exercises");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Only admin can delete exercises");
   }
 
   const numericId = Number(id);
   if (!Number.isFinite(numericId) || numericId <= 0) {
-    const error = new Error("Invalid exercise id");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid exercise id");
   }
 
   const deleted = await exercisesRepository.deleteExerciseById(numericId);
   if (!deleted) {
-    const error = new Error("Exercise not found");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Exercise not found");
   }
 }
 

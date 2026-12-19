@@ -3,31 +3,36 @@ const env = require("./config/env");
 const authService = require("./services/authService");
 const { runMigrations } = require("./db/migrate");
 const coachListingService = require("./services/coachListingService");
+const engagementsService = require("./services/engagementsService");
 
-const DEFAULT_LISTING_JOB_INTERVAL_MS = 60 * 60 * 1000; // раз в час
+const DEFAULT_JOB_INTERVAL_MS = 60 * 60 * 1000; // раз в час
+
+const JOBS = [
+  ["listing-job", () => coachListingService.runListingMaintenance()],
+  ["engagement-job", () => engagementsService.runEngagementMaintenance()],
+];
 
 /**
- * Обслуживание размещений тренеров: закрыть истёкшие подписки, напомнить о скором окончании,
- * погасить брошенные счета учебной кассы. Обычный setInterval — без внешних планировщиков.
+ * Обслуживание сроков: закрыть истёкшие размещения тренеров и сотрудничества, напомнить о скором
+ * окончании, погасить брошенные счета учебной кассы. Обычный setInterval — без внешних планировщиков.
  */
-function startListingJob() {
+function startJobs() {
   if (process.env.NODE_ENV === "test") return;
   const parsed = Number(process.env.LISTING_JOB_INTERVAL_MS);
-  const intervalMs = Number.isFinite(parsed) && parsed >= 10_000 ? parsed : DEFAULT_LISTING_JOB_INTERVAL_MS;
+  const intervalMs = Number.isFinite(parsed) && parsed >= 10_000 ? parsed : DEFAULT_JOB_INTERVAL_MS;
   let running = false;
   const tick = async () => {
     if (running) return; // предыдущий прогон ещё идёт
     running = true;
-    try {
-      const result = await coachListingService.runListingMaintenance();
-      if (result.expired || result.reminded || result.stalePayments) {
-        console.log("[listing-job]", result);
+    for (const [name, run] of JOBS) {
+      try {
+        const result = await run();
+        if (Object.values(result).some(Boolean)) console.log(`[${name}]`, result);
+      } catch (error) {
+        console.error(`[${name}] failed`, error);
       }
-    } catch (error) {
-      console.error("[listing-job] failed", error);
-    } finally {
-      running = false;
     }
+    running = false;
   };
   tick();
   setInterval(tick, intervalMs).unref();
@@ -48,7 +53,7 @@ async function start() {
   const host = process.env.BIND_HOST || "0.0.0.0";
   app.listen(env.port, host, () => {
     console.log(`Server listening on http://${host}:${env.port}`);
-    startListingJob();
+    startJobs();
   });
 }
 

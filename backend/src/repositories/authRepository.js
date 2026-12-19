@@ -1,4 +1,5 @@
 const { prisma, toId, toDbDate, toPgRow } = require("../db/prisma");
+const httpError = require("../utils/httpError");
 
 /** Поля пользователя, которые нужны слою авторизации (включая хеш пароля). */
 const AUTH_USER_SELECT = {
@@ -90,9 +91,7 @@ async function listActiveUserIdsByRole(roleCode) {
 async function requireRole(tx, roleCode) {
   const role = await tx.roles.findUnique({ where: { code: roleCode }, select: { id: true } });
   if (!role) {
-    const error = new Error(`${roleCode} role not found`);
-    error.statusCode = 500;
-    throw error;
+    throw httpError(500, `${roleCode} role not found`);
   }
   return role;
 }

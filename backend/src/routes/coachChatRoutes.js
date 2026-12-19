@@ -1,7 +1,7 @@
 const express = require("express");
 const coachChatController = require("../controllers/coachChatController");
 const { requireRole } = require("../middlewares/authMiddleware");
-const { uploadChatMedia } = require("../middlewares/uploadChatMedia");
+const { uploadChatMedia } = require("../middlewares/uploads");
 const { persistUploads } = require("../utils/fileStorage");
 
 const router = express.Router();

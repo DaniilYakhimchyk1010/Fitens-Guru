@@ -1,6 +1,6 @@
 const express = require("express");
 const exercisesController = require("../controllers/exercisesController");
-const { uploadExerciseMedia } = require("../middlewares/uploadExerciseMedia");
+const { uploadExerciseMedia } = require("../middlewares/uploads");
 const { persistUploads } = require("../utils/fileStorage");
 
 const router = express.Router();

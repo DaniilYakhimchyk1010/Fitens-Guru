@@ -1,5 +1,6 @@
 const { prisma, toId } = require("../db/prisma");
 const moderationService = require("./moderationService");
+const httpError = require("../utils/httpError");
 
 /**
  * Тарифная сетка тренера (coach_offers). Каждый тренер сам ведёт свои тарифы:
@@ -9,10 +10,6 @@ const moderationService = require("./moderationService");
  */
 const LIMITS = { title: 150, description: 1000, maxActive: 6 };
 const BILLING_PERIODS = ["month", "one_time"];
-
-function httpError(statusCode, message, extra = {}) {
-  return Object.assign(new Error(message), { statusCode }, extra);
-}
 
 function mapOffer(o) {
   return {

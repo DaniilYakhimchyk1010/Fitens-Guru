@@ -1,4 +1,5 @@
 const coachNotesRepository = require("../repositories/coachNotesRepository");
+const httpError = require("../utils/httpError");
 
 function mapNote(row) {
   if (!row) return null;
@@ -14,9 +15,7 @@ function mapNote(row) {
 
 async function listNotes(actor) {
   if (!actor.roles.includes("COACH")) {
-    const error = new Error("Forbidden");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Forbidden");
   }
   const rows = await coachNotesRepository.listByCoachId(Number(actor.id));
   return { items: rows.map(mapNote) };
@@ -24,16 +23,12 @@ async function listNotes(actor) {
 
 async function createNote(actor, body) {
   if (!actor.roles.includes("COACH")) {
-    const error = new Error("Forbidden");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Forbidden");
   }
   const title = String(body?.title || "").trim().slice(0, 200);
   const text = String(body?.body || "").trim();
   if (!text && !title) {
-    const error = new Error("Введите текст заметки");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Введите текст заметки");
   }
   const row = await coachNotesRepository.createNote({
     coachId: Number(actor.id),
@@ -45,9 +40,7 @@ async function createNote(actor, body) {
 
 async function updateNote(actor, noteId, body) {
   if (!actor.roles.includes("COACH")) {
-    const error = new Error("Forbidden");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Forbidden");
   }
   const title =
     body?.title !== undefined ? String(body.title || "").trim().slice(0, 200) : undefined;
@@ -57,24 +50,18 @@ async function updateNote(actor, noteId, body) {
     body: text === undefined ? null : text,
   });
   if (!row) {
-    const error = new Error("Заметка не найдена");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Заметка не найдена");
   }
   return mapNote(row);
 }
 
 async function removeNote(actor, noteId) {
   if (!actor.roles.includes("COACH")) {
-    const error = new Error("Forbidden");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Forbidden");
   }
   const ok = await coachNotesRepository.deleteNote(Number(noteId), Number(actor.id));
   if (!ok) {
-    const error = new Error("Заметка не найдена");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Заметка не найдена");
   }
   return { success: true };
 }

@@ -229,7 +229,7 @@
 | Метод | Путь | Роль | Тело | Описание |
 |-------|------|------|------|----------|
 | GET | `/` | CLIENT | — | Мои заявки и сотрудничества |
-| GET | `/access` | CLIENT | — | Что открыто клиенту: `{ hasCoach, coachId, features: { selfPlan, coach, chat, nutrition } }`. Свой план (`selfPlan`) — только без тренера; чат и питание — только из тарифа текущего тренера |
+| GET | `/access` | CLIENT | — | Что открыто клиенту: `{ hasCoach, coachId, features: { selfPlan, coach, training, chat, nutrition } }`. Свой план (`selfPlan`) — пока тренировки не входят в тариф тренера; тренировки, чат и питание — только из тарифа текущего тренера |
 | POST | `/` | CLIENT | `{ coachId, offerId, message? }` | Отправить заявку (сообщение до 1000 символов) |
 | POST | `/:id/cancel` | CLIENT | — | Отменить заявку, которая ещё не началась |
 | POST | `/:id/pay` | CLIENT | — | Создать счёт после согласия тренера; ответ содержит `checkoutToken` для `/api/checkout/mock` |

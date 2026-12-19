@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const env = require("../config/env");
+const httpError = require("../utils/httpError");
 
 /**
  * Провайдеры оплаты агрегатора.
@@ -32,9 +33,7 @@ const MOCK_CHECKOUT_TTL_MINUTES = 30;
 
 function getActiveProvider() {
   if (isMockEnabled()) return mockProvider;
-  const error = new Error("Оплата временно недоступна: платёжный провайдер не подключён");
-  error.statusCode = 503;
-  throw error;
+  throw httpError(503, "Оплата временно недоступна: платёжный провайдер не подключён");
 }
 
 module.exports = { isMockEnabled, getActiveProvider, MOCK_CHECKOUT_TTL_MINUTES };

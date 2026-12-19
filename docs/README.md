@@ -17,7 +17,7 @@
 ## Стек (факт)
 
 - **Frontend:** React 19, Vite 5
-- **Backend:** Node.js, Express 5, `pg`, express-session, multer, Stripe
+- **Backend:** Node.js, Express 5, `pg`, express-session, multer
 - **БД:** PostgreSQL 16
 - **Инфра:** Docker Compose (nginx, frontend, backend, postgres)
 

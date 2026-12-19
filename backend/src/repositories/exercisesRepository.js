@@ -1,4 +1,5 @@
 const pool = require("../db/pool");
+const httpError = require("../utils/httpError");
 
 const exerciseRowShape = `
         id,
@@ -119,11 +120,10 @@ async function deleteExerciseById(id) {
     return rowCount > 0;
   } catch (e) {
     if (e.code === "23503") {
-      const err = new Error(
+      throw httpError(
+        409,
         "Упражнение нельзя удалить: оно используется в шаблоне программы или в других связанных данных."
       );
-      err.statusCode = 409;
-      throw err;
     }
     throw e;
   }

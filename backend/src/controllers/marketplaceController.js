@@ -2,16 +2,7 @@ const catalogService = require("../services/catalogService");
 const coachOffersService = require("../services/coachOffersService");
 const engagementsService = require("../services/engagementsService");
 const reviewsService = require("../services/reviewsService");
-
-function handle(fn) {
-  return async (req, res, next) => {
-    try {
-      res.json(await fn(req));
-    } catch (error) {
-      next(error);
-    }
-  };
-}
+const handle = require("../utils/handle");
 
 /** Каталог открыт и без входа; если сессия есть — знаем, кто смотрит (для кнопок на странице тренера). */
 function viewer(req) {

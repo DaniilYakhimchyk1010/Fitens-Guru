@@ -8,6 +8,7 @@ const {
   firstWeekdayOnOrAfterYmd,
   normalizeYmdFromDb,
 } = require("../utils/todoSessionDate");
+const httpError = require("../utils/httpError");
 
 /**
  * Тренировки, которые клиент собирает сам.
@@ -18,10 +19,6 @@ const {
  */
 const LIMITS = { title: 100, description: 500, items: 30, workouts: 50, sets: 20, reps: 1000, weight: 500 };
 const PAGE = 20;
-
-function httpError(statusCode, message, extra = {}) {
-  return Object.assign(new Error(message), { statusCode }, extra);
-}
 
 function parseId(value) {
   if (!/^\d{1,18}$/.test(String(value))) throw httpError(404, "Тренировка не найдена");

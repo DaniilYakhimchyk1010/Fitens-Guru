@@ -1,19 +1,11 @@
 const express = require("express");
 const nutrition = require("../services/nutritionService");
 const { requireRole } = require("../middlewares/authMiddleware");
+const handle = require("../utils/handle");
 
 const router = express.Router();
 
 /** fn(req) → тело ответа; undefined → 204. */
-const handle = (fn, status = 200) => async (req, res, next) => {
-  try {
-    const data = await fn(req);
-    if (data === undefined) res.status(204).end();
-    else res.status(status).json(data);
-  } catch (error) {
-    next(error);
-  }
-};
 const client = requireRole(["CLIENT"]);
 const coach = requireRole(["COACH"]);
 const both = requireRole(["CLIENT", "COACH"]);

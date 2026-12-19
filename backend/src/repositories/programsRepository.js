@@ -1,4 +1,5 @@
 const pool = require("../db/pool");
+const { prisma, toId } = require("../db/prisma");
 
 async function getClientPrograms(clientId) {
   const query = `
@@ -9,6 +10,11 @@ async function getClientPrograms(clientId) {
   `;
   const { rows } = await pool.query(query, [clientId]);
   return rows;
+}
+
+async function getClientIdByProgramId(programId) {
+  const row = await prisma.client_programs.findUnique({ where: { id: toId(programId) }, select: { client_id: true } });
+  return row?.client_id ?? null;
 }
 
 async function createClientProgram(payload) {
@@ -68,6 +74,7 @@ async function deleteClientProgram(programId) {
 
 module.exports = {
   getClientPrograms,
+  getClientIdByProgramId,
   createClientProgram,
   updateClientProgram,
   deleteClientProgram,

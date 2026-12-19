@@ -1,5 +1,6 @@
 const coachCapacityRepository = require("../repositories/coachCapacityRepository");
 const notificationsService = require("./notificationsService");
+const httpError = require("../utils/httpError");
 
 /**
  * Набор клиентов тренера.
@@ -11,10 +12,6 @@ const notificationsService = require("./notificationsService");
  */
 const LIMIT_MIN = 1;
 const LIMIT_MAX = 200;
-
-function httpError(statusCode, message, extra = {}) {
-  return Object.assign(new Error(message), { statusCode }, extra);
-}
 
 function mapCapacity({ limit, activeClients }) {
   const slotsLeft = Math.max(0, limit - activeClients);

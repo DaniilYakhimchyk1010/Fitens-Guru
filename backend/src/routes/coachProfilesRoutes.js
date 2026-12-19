@@ -1,7 +1,7 @@
 const express = require("express");
 const coachProfilesController = require("../controllers/coachProfilesController");
 const { authenticate, requireRole } = require("../middlewares/authMiddleware");
-const { uploadCoachPhoto } = require("../middlewares/uploadCoachPhoto");
+const { uploadCoachPhoto } = require("../middlewares/uploads");
 const { persistUploads } = require("../utils/fileStorage");
 
 const router = express.Router();

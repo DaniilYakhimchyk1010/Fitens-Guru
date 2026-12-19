@@ -2,6 +2,7 @@ const coachProfilesRepository = require("../repositories/coachProfilesRepository
 const moderationService = require("./moderationService");
 const { normalizeMediaUrl } = require("../utils/mediaUrl");
 const { mapCapacity } = require("./coachCapacityService");
+const httpError = require("../utils/httpError");
 
 function mapCoachProfile(row) {
   if (!row) return null;
@@ -38,9 +39,7 @@ async function listPublicCoachProfiles(viewer = {}) {
 async function getCoachProfile(userId) {
   const row = await coachProfilesRepository.getCoachProfile(userId);
   if (!row) {
-    const error = new Error("Тренер не найден");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Тренер не найден");
   }
   return mapCoachProfile(row);
 }
@@ -48,25 +47,19 @@ async function getCoachProfile(userId) {
 async function updateCoachProfile(actor, coachUserId, data) {
   const targetId = Number(coachUserId);
   if (!Number.isFinite(targetId) || targetId <= 0) {
-    const error = new Error("Некорректный id тренера");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Некорректный id тренера");
   }
 
   const isAdmin = (actor.roles || []).includes("ADMIN");
   const isSelfCoach =
     (actor.roles || []).includes("COACH") && Number(actor.id) === targetId;
   if (!isAdmin && !isSelfCoach) {
-    const error = new Error("Forbidden");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Forbidden");
   }
 
   const isCoach = await coachProfilesRepository.userHasRole(targetId, "COACH");
   if (!isCoach) {
-    const error = new Error("Пользователь не является тренером");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Пользователь не является тренером");
   }
 
   // Пока карточка на проверке или заблокирована, тренер не может менять её содержимое
@@ -74,32 +67,24 @@ async function updateCoachProfile(actor, coachUserId, data) {
   if (!isAdmin) {
     const current = await coachProfilesRepository.getCoachProfile(targetId);
     if (current?.moderation_status === "pending") {
-      const error = new Error("Карточка на проверке у модератора — изменения станут доступны после решения");
-      error.statusCode = 409;
-      throw error;
+      throw httpError(409, "Карточка на проверке у модератора — изменения станут доступны после решения");
     }
     if (current?.moderation_status === "blocked") {
-      const error = new Error("Карточка заблокирована администратором");
-      error.statusCode = 403;
-      throw error;
+      throw httpError(403, "Карточка заблокирована администратором");
     }
   }
 
   const firstName = String(data.firstName || "").trim();
   const lastName = String(data.lastName || "").trim();
   if (!firstName || !lastName) {
-    const error = new Error("Укажите имя и фамилию");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Укажите имя и фамилию");
   }
 
   let ageYears = null;
   if (data.ageYears !== undefined && data.ageYears !== null && String(data.ageYears).trim() !== "") {
     ageYears = Number(data.ageYears);
     if (!Number.isFinite(ageYears) || ageYears < 16 || ageYears > 100) {
-      const error = new Error("Возраст: от 16 до 100");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "Возраст: от 16 до 100");
     }
     ageYears = Math.round(ageYears);
   }

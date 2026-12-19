@@ -3,6 +3,11 @@ const { prisma, toId, toPgRow } = require("../db/prisma");
 // Назначение клиента — coachCapacityRepository.assignWithinLimit (учитывает лимит тренера).
 
 async function getCoachClients(coachId) {
+  const withTraining = await prisma.coach_engagements.findMany({
+    where: { coach_id: toId(coachId), status: { in: ["active", "paused"] }, includes_training_snapshot: true },
+    select: { client_id: true },
+  });
+  const trainingIds = new Set(withTraining.map((e) => e.client_id));
   const links = await prisma.coach_clients.findMany({
     where: { coach_id: toId(coachId) },
     orderBy: { assigned_at: "desc" },
@@ -41,6 +46,8 @@ async function getCoachClients(coachId) {
         ...user,
         registered_at: created_at,
         assigned_at,
+        // Входят ли тренировки в тариф: без них план составляет сам клиент.
+        includes_training: trainingIds.has(client.id),
         height_cm: profile?.height_cm ?? null,
         weight_kg: profile?.weight_kg ?? null,
         body_fat_pct: profile?.body_fat_pct ?? null,

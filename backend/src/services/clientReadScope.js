@@ -1,9 +1,18 @@
 const usersRepository = require("../repositories/usersRepository");
+const coachClientsRepository = require("../repositories/coachClientsRepository");
+const httpError = require("../utils/httpError");
+
+/** Администратор работает с любым клиентом, тренер — только со своими. */
+async function assertManagesClient(actor, clientId) {
+  if (actor.roles.includes("ADMIN")) return;
+  const isOwn = actor.roles.includes("COACH") && (await coachClientsRepository.coachHasClient(actor.id, clientId));
+  if (!isOwn) throw httpError(403, "Это не ваш клиент");
+}
 
 /**
  * Определяет numeric client_id для чтения программ/метрик/тренировок.
  * Клиент всегда видит только себя. Админ может передать clientEmail или clientId.
- * Тренер и др. — по clientId в запросе.
+ * Тренер — по clientId в запросе и только для своих клиентов.
  */
 async function resolveClientIdForRead(params) {
   const { requestedClientId, requestedClientEmail, actorUserId, actorRoles } = params;
@@ -20,15 +29,11 @@ async function resolveClientIdForRead(params) {
   if (actorRoles.includes("ADMIN") && emailRaw) {
     const user = await usersRepository.findUserByEmailWithRoles(emailRaw);
     if (!user) {
-      const error = new Error("Пользователь с такой почтой не найден");
-      error.statusCode = 404;
-      throw error;
+      throw httpError(404, "Пользователь с такой почтой не найден");
     }
     const roles = user.roles || [];
     if (!roles.includes("CLIENT")) {
-      const error = new Error("У этого пользователя нет роли клиента");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "У этого пользователя нет роли клиента");
     }
     return Number(user.id);
   }
@@ -39,14 +44,14 @@ async function resolveClientIdForRead(params) {
       : NaN;
 
   if (!Number.isFinite(idCandidate)) {
-    const error = new Error("Укажите почту клиента или clientId");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Укажите почту клиента или clientId");
   }
 
+  await assertManagesClient({ id: actorUserId, roles: actorRoles }, idCandidate);
   return idCandidate;
 }
 
 module.exports = {
+  assertManagesClient,
   resolveClientIdForRead,
 };

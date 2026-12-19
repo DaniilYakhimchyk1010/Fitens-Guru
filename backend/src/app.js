@@ -33,11 +33,7 @@ const coachModerationRoutes = require("./routes/coachModerationRoutes");
 const coachDictionariesRoutes = require("./routes/coachDictionariesRoutes");
 const moderationRoutes = require("./routes/moderationRoutes");
 const userWorkoutsRoutes = require("./routes/userWorkoutsRoutes");
-const { uploadsDir } = require("./middlewares/uploadExerciseMedia");
-const { uploadsDir: coachUploadsDir } = require("./middlewares/uploadCoachPhoto");
-const { uploadsDir: clientUploadsDir } = require("./middlewares/uploadClientPhoto");
-const { uploadsDir: certificateUploadsDir } = require("./middlewares/uploadCoachCertificate");
-const { restoreUpload } = require("./utils/fileStorage");
+const { UPLOADS_ROOT, restoreUpload } = require("./utils/fileStorage");
 const { authenticate } = require("./middlewares/authMiddleware");
 const errorHandler = require("./middlewares/errorHandler");
 
@@ -110,39 +106,18 @@ app.get("/", (req, res) => {
   res.json({ message: "Fitness API is running" });
 });
 
-app.use(
-  "/api/uploads/exercises",
-  restoreUpload("exercises"),
-  express.static(uploadsDir, {
-    maxAge: env.nodeEnv === "production" ? "7d" : 0,
-    fallthrough: false,
-  })
-);
-app.use(
-  "/api/uploads/coaches",
-  restoreUpload("coaches"),
-  express.static(coachUploadsDir, {
-    maxAge: env.nodeEnv === "production" ? "7d" : 0,
-    fallthrough: false,
-  })
-);
-app.use(
-  "/api/uploads/clients",
-  restoreUpload("clients"),
-  express.static(clientUploadsDir, {
-    maxAge: env.nodeEnv === "production" ? "7d" : 0,
-    fallthrough: false,
-  })
-);
-
-app.use(
-  "/api/uploads/certificates",
-  restoreUpload("certificates"),
-  express.static(certificateUploadsDir, {
-    maxAge: env.nodeEnv === "production" ? "7d" : 0,
-    fallthrough: false,
-  })
-);
+// Открытые файлы. Папки chat здесь нет: её файлы доступны только участникам переписки.
+for (const folder of ["exercises", "coaches", "clients", "certificates"]) {
+  app.use(
+    `/api/uploads/${folder}`,
+    restoreUpload(folder),
+    express.static(path.join(UPLOADS_ROOT, folder), {
+      maxAge: env.nodeEnv === "production" ? "7d" : 0,
+      fallthrough: false,
+      setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff"),
+    })
+  );
+}
 
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
@@ -181,12 +156,6 @@ app.use((err, req, res, next) => {
     if (err.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({ message: "Файл слишком большой" });
     }
-    return res.status(400).json({ message: err.message });
-  }
-  if (
-    typeof err.message === "string" &&
-    err.message.includes("Допустимые форматы")
-  ) {
     return res.status(400).json({ message: err.message });
   }
   if (err.statusCode) {

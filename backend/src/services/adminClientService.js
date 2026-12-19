@@ -4,6 +4,7 @@ const adminCoachRepository = require("../repositories/adminCoachRepository");
 const coachClientsRepository = require("../repositories/coachClientsRepository");
 const paymentsRepository = require("../repositories/paymentsRepository");
 const { getClientAccess } = require("./clientAccess");
+const httpError = require("../utils/httpError");
 
 function displayName(first, last, email) {
   const name = `${first || ""} ${last || ""}`.trim();
@@ -43,9 +44,7 @@ function mapMessage(row) {
 
 async function assertAdmin(actor) {
   if (!(actor?.roles || []).includes("ADMIN")) {
-    const error = new Error("Forbidden");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Forbidden");
   }
 }
 
@@ -53,23 +52,17 @@ async function getClientOverview(actor, clientIdRaw) {
   await assertAdmin(actor);
   const clientId = Number(clientIdRaw);
   if (!Number.isFinite(clientId) || clientId <= 0) {
-    const error = new Error("Некорректный id клиента");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Некорректный id клиента");
   }
 
   const isClient = await coachClientsRepository.userHasRole(clientId, "CLIENT");
   if (!isClient) {
-    const error = new Error("Пользователь не является клиентом");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Пользователь не является клиентом");
   }
 
   const row = await adminClientRepository.getClientUserRow(clientId);
   if (!row) {
-    const error = new Error("Клиент не найден");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Клиент не найден");
   }
 
   const [access, paymentRows] = await Promise.all([
@@ -129,9 +122,7 @@ async function getClientChat(actor, clientIdRaw) {
   await assertAdmin(actor);
   const clientId = Number(clientIdRaw);
   if (!Number.isFinite(clientId) || clientId <= 0) {
-    const error = new Error("Некорректный id клиента");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Некорректный id клиента");
   }
 
   const coachIds = await coachClientsRepository.listCoachIdsForClient(clientId);

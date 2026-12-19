@@ -5,6 +5,7 @@ const engagementsService = require("./engagementsService");
 const { mapOffer } = require("./coachOffersService");
 const { mapCapacity } = require("./coachCapacityService");
 const { normalizeMediaUrl } = require("../utils/mediaUrl");
+const httpError = require("../utils/httpError");
 
 /**
  * Каталог тренеров для клиента: поиск, фильтры, сортировка, страница тренера
@@ -144,9 +145,7 @@ async function getCoach(coachIdRaw, viewer = {}) {
   const isSelf = String(viewer.id) === String(coachId);
   const isAdmin = (viewer.roles || []).includes("ADMIN");
   if (!row && !(viewerState?.wasClient || viewerState?.openEngagement || isSelf || isAdmin)) {
-    const error = new Error("Тренер не найден или сейчас не размещён в каталоге");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Тренер не найден или сейчас не размещён в каталоге");
   }
 
   const [profile, offers, certificates, reviews] = await Promise.all([
@@ -168,9 +167,7 @@ async function getCoach(coachIdRaw, viewer = {}) {
     reviewsService.listCoachReviews(coachId, { limit: 5 }),
   ]);
   if (!profile) {
-    const error = new Error("Тренер не найден");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Тренер не найден");
   }
 
   const base = row

@@ -1,4 +1,5 @@
 const { prisma, toId, toDbDate, toPgRow } = require("../db/prisma");
+const httpError = require("../utils/httpError");
 
 const ROLE_CODES_SELECT = { user_roles: { select: { role: { select: { code: true } } } } };
 
@@ -71,16 +72,12 @@ async function setRoleForUser(userId, roleCode) {
   return prisma.$transaction(async (tx) => {
     const user = await tx.users.findUnique({ where: { id }, select: { id: true } });
     if (!user) {
-      const error = new Error("User not found");
-      error.statusCode = 404;
-      throw error;
+      throw httpError(404, "User not found");
     }
 
     const role = await tx.roles.findUnique({ where: { code: roleCode }, select: { id: true } });
     if (!role) {
-      const error = new Error("Role not found");
-      error.statusCode = 404;
-      throw error;
+      throw httpError(404, "Role not found");
     }
 
     await tx.user_roles.deleteMany({ where: { user_id: id } });

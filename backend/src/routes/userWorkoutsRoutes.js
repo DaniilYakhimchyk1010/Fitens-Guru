@@ -1,20 +1,11 @@
 const express = require("express");
 const service = require("../services/userWorkoutsService");
 const { requireRole } = require("../middlewares/authMiddleware");
+const handle = require("../utils/handle");
 
 /** /api/user-workouts — тренировки, которые клиенты собирают сами, и обмен ими. */
 const router = express.Router();
 router.use(requireRole(["CLIENT"]));
-
-const handle = (fn, status = 200) => async (req, res, next) => {
-  try {
-    const result = await fn(req);
-    if (result === undefined) res.status(204).send();
-    else res.status(status).json(result);
-  } catch (error) {
-    next(error);
-  }
-};
 
 router.get("/", handle((req) => service.listMine(req.user)));
 router.get("/public", handle((req) => service.listPublic(req.user, req.query)));

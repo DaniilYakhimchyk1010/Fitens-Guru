@@ -6,17 +6,11 @@ const {
   isMockEnabled,
   MOCK_CHECKOUT_TTL_MINUTES,
 } = require("./paymentProviders");
+const { formatDateRu } = require("../utils/formatDateRu");
+const httpError = require("../utils/httpError");
 
 /** За сколько дней до конца периода напоминать тренеру о продлении. */
 const REMINDER_DAYS = 3;
-
-function httpError(statusCode, message) {
-  return Object.assign(new Error(message), { statusCode });
-}
-
-function formatDateRu(date) {
-  return new Date(date).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
-}
 
 function mapPlan(plan) {
   return {

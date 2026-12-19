@@ -2,6 +2,7 @@ import ChatMedia from "./chat/ChatMedia";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { ageFromBirthDate, ruFullYearsLabel } from "../utils/ageLabels";
+import { genderLabelRu } from "../utils/genderLabel";
 
 const WEEKDAY_LABELS = {
   1: "Понедельник",
@@ -34,14 +35,6 @@ function formatShortDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "—";
   const [y, mo, d] = s.split("-");
   return `${d}.${mo}.${y}`;
-}
-
-function genderLabelRu(gender) {
-  const g = String(gender || "").toLowerCase();
-  if (g === "male") return "Мужской";
-  if (g === "female") return "Женский";
-  if (g === "other") return "Другое";
-  return "—";
 }
 
 function formatMoney(cents, currency = "usd") {

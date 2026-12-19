@@ -2,20 +2,11 @@ const express = require("express");
 const moderation = require("../services/moderationService");
 const workouts = require("../services/userWorkoutsService");
 const { requireRole } = require("../middlewares/authMiddleware");
+const handle = require("../utils/handle");
 
 /** /api/admin/moderation — стоп-слова, настройки и журнал автоматической модерации, тренировки клиентов. */
 const router = express.Router();
 router.use(requireRole(["ADMIN"]));
-
-const handle = (fn) => async (req, res, next) => {
-  try {
-    const result = await fn(req);
-    if (result === undefined) res.status(204).send();
-    else res.json(result);
-  } catch (error) {
-    next(error);
-  }
-};
 
 router.get("/settings", handle(() => moderation.getSettings()));
 router.put("/settings", handle((req) => moderation.updateSettings(req.body)));

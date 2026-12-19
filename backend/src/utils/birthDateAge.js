@@ -1,4 +1,6 @@
 /** Утилиты для даты рождения и полных лет на заданную календарную дату (YYYY-MM-DD). */
+const httpError = require("./httpError");
+
 
 function isoDateParts(iso) {
   const s = String(iso || "").trim().slice(0, 10);
@@ -51,25 +53,17 @@ function assertReasonableBirthDateForRegistration(birthIso) {
   const b = isoDateParts(birthIso);
   const t = isoDateParts(todayIsoLocal());
   if (!b || !t) {
-    const err = new Error("Укажите дату рождения в формате ГГГГ-ММ-ДД");
-    err.statusCode = 400;
-    throw err;
+    throw httpError(400, "Укажите дату рождения в формате ГГГГ-ММ-ДД");
   }
   if (compareParts(b, t) > 0) {
-    const err = new Error("Дата рождения не может быть в будущем");
-    err.statusCode = 400;
-    throw err;
+    throw httpError(400, "Дата рождения не может быть в будущем");
   }
   const age = fullYearsBetween(birthIso, todayIsoLocal());
   if (age == null || age < 10) {
-    const err = new Error("Регистрация доступна с 10 лет");
-    err.statusCode = 400;
-    throw err;
+    throw httpError(400, "Регистрация доступна с 10 лет");
   }
   if (age > 120) {
-    const err = new Error("Укажите корректную дату рождения");
-    err.statusCode = 400;
-    throw err;
+    throw httpError(400, "Укажите корректную дату рождения");
   }
 }
 
@@ -77,20 +71,14 @@ function assertReasonableBirthDateForPatch(birthIso) {
   const b = isoDateParts(birthIso);
   const t = isoDateParts(todayIsoLocal());
   if (!b || !t) {
-    const err = new Error("Некорректная дата рождения");
-    err.statusCode = 400;
-    throw err;
+    throw httpError(400, "Некорректная дата рождения");
   }
   if (compareParts(b, t) > 0) {
-    const err = new Error("Дата рождения не может быть в будущем");
-    err.statusCode = 400;
-    throw err;
+    throw httpError(400, "Дата рождения не может быть в будущем");
   }
   const age = fullYearsBetween(birthIso, todayIsoLocal());
   if (age == null || age < 10 || age > 120) {
-    const err = new Error("Укажите корректную дату рождения");
-    err.statusCode = 400;
-    throw err;
+    throw httpError(400, "Укажите корректную дату рождения");
   }
 }
 

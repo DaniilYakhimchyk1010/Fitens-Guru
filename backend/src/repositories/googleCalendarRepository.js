@@ -55,24 +55,8 @@ async function clearTokens(userId) {
   return Boolean(result.rows[0]);
 }
 
-async function clearAllCalendarTokens() {
-  await pool.query(
-    `
-      UPDATE users
-      SET google_calendar_refresh_token = NULL,
-          google_calendar_access_token = NULL,
-          google_calendar_token_expiry = NULL,
-          google_calendar_id = NULL,
-          updated_at = NOW()
-      WHERE google_calendar_refresh_token IS NOT NULL
-         OR google_calendar_access_token IS NOT NULL
-    `
-  );
-}
-
 module.exports = {
   getTokensByUserId,
   saveTokens,
   clearTokens,
-  clearAllCalendarTokens,
 };

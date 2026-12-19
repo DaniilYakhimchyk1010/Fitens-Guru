@@ -1,14 +1,5 @@
 const coachListingService = require("../services/coachListingService");
-
-function handle(fn) {
-  return async (req, res, next) => {
-    try {
-      res.json(await fn(req));
-    } catch (error) {
-      next(error);
-    }
-  };
-}
+const handle = require("../utils/handle");
 
 module.exports = {
   // --- тренер: размещение в каталоге

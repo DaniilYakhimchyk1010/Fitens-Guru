@@ -3,6 +3,7 @@ const coachProfilesRepository = require("../repositories/coachProfilesRepository
 const bcrypt = require("bcryptjs");
 const { assertReasonableBirthDateForRegistration } = require("../utils/birthDateAge");
 const { normalizeMediaUrl } = require("../utils/mediaUrl");
+const httpError = require("../utils/httpError");
 
 async function listUsers() {
   const rows = await usersRepository.getAllUsers();
@@ -15,18 +16,14 @@ async function listUsers() {
 
 async function createUser(data) {
   if (!data.email || !data.password || !data.firstName || !data.lastName) {
-    const error = new Error("email, password, firstName, lastName are required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "email, password, firstName, lastName are required");
   }
 
   const passwordHash = await bcrypt.hash(data.password, 10);
 
   const birthRaw = String(data.birthDate || "").trim().slice(0, 10);
   if (!birthRaw) {
-    const error = new Error("Укажите дату рождения в формате ГГГГ-ММ-ДД");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Укажите дату рождения в формате ГГГГ-ММ-ДД");
   }
   assertReasonableBirthDateForRegistration(birthRaw);
 
@@ -41,22 +38,16 @@ async function createUser(data) {
 
 async function assignUserRole(data) {
   if (!data.userId || !data.roleCode) {
-    const error = new Error("userId and roleCode are required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "userId and roleCode are required");
   }
 
   const normalizedRole = String(data.roleCode).toUpperCase();
   if (!["CLIENT", "COACH", "ADMIN"].includes(normalizedRole)) {
-    const error = new Error("Only CLIENT, COACH or ADMIN roles can be assigned");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Only CLIENT, COACH or ADMIN roles can be assigned");
   }
 
   if (Number(data.userId) === Number(data.actorUserId)) {
-    const error = new Error("Нельзя изменить свою роль");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Нельзя изменить свою роль");
   }
 
   const result = await usersRepository.setRoleForUser(Number(data.userId), normalizedRole);
@@ -68,22 +59,16 @@ async function assignUserRole(data) {
 
 async function deleteUser(data) {
   if (!data.userId) {
-    const error = new Error("userId is required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "userId is required");
   }
 
   if (Number(data.userId) === Number(data.actorUserId)) {
-    const error = new Error("Нельзя удалить самого себя");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Нельзя удалить самого себя");
   }
 
   const deleted = await usersRepository.deleteUserById(Number(data.userId));
   if (!deleted) {
-    const error = new Error("User not found");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "User not found");
   }
 
   return { success: true };

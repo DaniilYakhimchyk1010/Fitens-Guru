@@ -1,6 +1,7 @@
 const { prisma, toId } = require("../db/prisma");
 const notificationsService = require("./notificationsService");
 const moderationService = require("./moderationService");
+const httpError = require("../utils/httpError");
 
 /**
  * Отзывы о тренере. Правило доверия: отзыв пишет только клиент, у которого с этим
@@ -22,10 +23,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const ON_REVIEW_REASON = "На проверке у модератора";
 
 const REVIEWABLE_STATUSES = ["active", "paused", "completed", "disputed"];
-
-function httpError(statusCode, message, extra = {}) {
-  return Object.assign(new Error(message), { statusCode }, extra);
-}
 
 /** Почему по этому сотрудничеству нельзя оставить отзыв (null — можно). */
 function reviewBlockReason(engagement, now = new Date()) {

@@ -1,41 +1,26 @@
 const coachChatService = require("../services/coachChatService");
-const { uploadsDir } = require("../middlewares/uploadChatMedia");
-const { ensureLocal } = require("../utils/fileStorage");
-
-const handle = (fn, status = 200) => async (req, res, next) => {
-  try {
-    res.status(status).json(await fn(req));
-  } catch (error) {
-    next(error);
-  }
-};
+const path = require("path");
+const { UPLOADS_ROOT, ensureLocal } = require("../utils/fileStorage");
+const handle = require("../utils/handle");
 
 async function checkCanWrite(req, _res, next) {
-  try {
-    await coachChatService.resolveWritablePair(req.user, req.query);
-    next();
-  } catch (error) {
-    next(error);
-  }
+  await coachChatService.resolveWritablePair(req.user, req.query);
+  next();
 }
 
 async function getMedia(req, res, next) {
-  try {
-    const file = await coachChatService.getMediaFile(req.user, req.params.id);
-    await ensureLocal("chat", file);
-    const headers = { "Cache-Control": "private, max-age=604800, immutable", "X-Content-Type-Options": "nosniff" };
-    // sendFile сам отвечает на Range: без этого видео нельзя перематывать.
-    res.sendFile(file, { root: uploadsDir, headers, cacheControl: false }, (error) => {
-      if (!error) return;
-      if (res.headersSent) res.destroy();
-      else {
-        res.removeHeader("Cache-Control");
-        next(Object.assign(new Error("Файл не найден"), { statusCode: 404 }));
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
+  const file = await coachChatService.getMediaFile(req.user, req.params.id);
+  await ensureLocal("chat", file);
+  const headers = { "Cache-Control": "private, max-age=604800, immutable", "X-Content-Type-Options": "nosniff" };
+  // sendFile сам отвечает на Range: без этого видео нельзя перематывать.
+  res.sendFile(file, { root: path.join(UPLOADS_ROOT, "chat"), headers, cacheControl: false }, (error) => {
+    if (!error) return;
+    if (res.headersSent) res.destroy();
+    else {
+      res.removeHeader("Cache-Control");
+      next(Object.assign(new Error("Файл не найден"), { statusCode: 404 }));
+    }
+  });
 }
 
 module.exports = {

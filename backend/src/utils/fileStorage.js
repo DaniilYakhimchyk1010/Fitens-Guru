@@ -113,4 +113,4 @@ function restoreUpload(folder) {
   };
 }
 
-module.exports = { isRemote, saveRemote, removeFile, ensureLocal, persistUploads, restoreUpload };
+module.exports = { UPLOADS_ROOT, uploadedFiles, isRemote, saveRemote, removeFile, ensureLocal, persistUploads, restoreUpload };

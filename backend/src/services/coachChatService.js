@@ -2,7 +2,8 @@ const coachChatRepository = require("../repositories/coachChatRepository");
 const authRepository = require("../repositories/authRepository");
 const notificationsService = require("./notificationsService");
 const { getClientAccess } = require("./clientAccess");
-const { removeFile } = require("../middlewares/uploadChatMedia");
+const { removeFile } = require("../utils/fileStorage");
+const httpError = require("../utils/httpError");
 
 /**
  * Чат тренера и клиента. Писать можно, пока идёт сотрудничество с чатом в тарифе;
@@ -14,12 +15,6 @@ const NEW_PAGE = 200;
 const BODY_MAX = 2000;
 const PREVIEW_MAX = 100;
 const MAX_SIDE = 20000;
-
-function httpError(statusCode, message) {
-  const error = new Error(message);
-  error.statusCode = statusCode;
-  return error;
-}
 
 function parseId(value, message = "Переписка не найдена") {
   if (!/^\d{1,18}$/.test(String(value ?? ""))) throw httpError(404, message);
@@ -151,7 +146,7 @@ async function sendMedia(actor, params, body = {}, media) {
       media: { ...media, width: parseSide(body.width), height: parseSide(body.height) },
     });
   } catch (error) {
-    await removeFile(media.file);
+    await removeFile("chat", media.file);
     throw error;
   }
 }

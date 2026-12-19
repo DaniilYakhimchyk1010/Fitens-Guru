@@ -1,33 +1,26 @@
 const coachClientsRepository = require("../repositories/coachClientsRepository");
 const coachCapacityService = require("./coachCapacityService");
+const httpError = require("../utils/httpError");
 
 async function assignClient(data) {
   if (!data.coachId || !data.clientId) {
-    const error = new Error("coachId and clientId are required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "coachId and clientId are required");
   }
 
   const coachId = Number(data.coachId);
   const clientId = Number(data.clientId);
   if (coachId === clientId) {
-    const error = new Error("coachId and clientId must be different");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "coachId and clientId must be different");
   }
 
   const coachIsCoach = await coachClientsRepository.userHasRole(coachId, "COACH");
   if (!coachIsCoach) {
-    const error = new Error("Selected coach user does not have COACH role");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Selected coach user does not have COACH role");
   }
 
   const clientIsClient = await coachClientsRepository.userHasRole(clientId, "CLIENT");
   if (!clientIsClient) {
-    const error = new Error("Selected client user does not have CLIENT role");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Selected client user does not have CLIENT role");
   }
 
   // Учитывает лимит тренера: набран — 409 «Тренер сейчас занят».

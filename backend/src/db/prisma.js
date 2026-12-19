@@ -1,5 +1,6 @@
 const { PrismaClient, Prisma } = require("@prisma/client");
 const env = require("../config/env");
+const httpError = require("../utils/httpError");
 
 /**
  * Единый экземпляр Prisma Client на процесс.
@@ -17,9 +18,7 @@ function toId(value) {
   if (typeof value === "bigint") return value;
   const raw = String(value ?? "").trim();
   if (!/^\d+$/.test(raw)) {
-    const error = new Error("Некорректный идентификатор");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Некорректный идентификатор");
   }
   return BigInt(raw);
 }
@@ -34,9 +33,7 @@ function toDbDate(value) {
   const iso = String(value).trim().slice(0, 10);
   const date = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) {
-    const error = new Error("Некорректная дата, ожидается ГГГГ-ММ-ДД");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Некорректная дата, ожидается ГГГГ-ММ-ДД");
   }
   return date;
 }

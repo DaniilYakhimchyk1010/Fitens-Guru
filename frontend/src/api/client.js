@@ -123,23 +123,8 @@ export const api = {
     request(`/users/${userId}`, {
       method: "DELETE",
     }),
-  createUser: (payload) =>
-    request("/users", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
   getPrograms: (clientScope) =>
     request(`/programs${clientReadQuery(clientScope)}`),
-  createProgram: (payload) =>
-    request("/programs", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updateProgram: (programId, payload) =>
-    request(`/programs/${programId}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }),
   deleteProgram: (programId) =>
     request(`/programs/${programId}`, {
       method: "DELETE",
@@ -233,36 +218,16 @@ export const api = {
   sendChatMedia: (peer, formData, options) => upload(`/coach-chat/media?${new URLSearchParams(peer)}`, formData, options),
   chatMediaUrl: (messageId) => `${API_BASE_URL}/coach-chat/media/${encodeURIComponent(messageId)}`,
   markChatRead: (payload) => request("/coach-chat/read", { method: "POST", body: JSON.stringify(payload) }),
-  getCoachNotes: () => request("/coach-notes"),
-  createCoachNote: (payload) =>
-    request("/coach-notes", {
-      method: "POST",
-      body: JSON.stringify(payload || {}),
-    }),
-  updateCoachNote: (id, payload) =>
-    request(`/coach-notes/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload || {}),
-    }),
-  deleteCoachNote: (id) =>
-    request(`/coach-notes/${id}`, {
-      method: "DELETE",
-    }),
   getGoogleCalendarStatus: () => request("/google-calendar/status"),
   googleCalendarConnectUrl: () => `${API_BASE_URL}/google-calendar/connect`,
   disconnectGoogleCalendar: () =>
     request("/google-calendar/disconnect", {
       method: "POST",
     }),
-  getGoogleCalendarEvents: () => request("/google-calendar/events"),
   createGoogleCalendarEvent: (payload) =>
     request("/google-calendar/events", {
       method: "POST",
       body: JSON.stringify(payload || {}),
-    }),
-  deleteGoogleCalendarEvent: (id) =>
-    request(`/google-calendar/events/${encodeURIComponent(id)}`, {
-      method: "DELETE",
     }),
   getGoogleOAuthStatus: () => request("/auth/oauth/google/status"),
   googleOAuthStartUrl: () => `${API_BASE_URL}/auth/oauth/google`,

@@ -2,6 +2,7 @@ const coachCardRepository = require("../repositories/coachCardRepository");
 const notificationsService = require("./notificationsService");
 const moderationService = require("./moderationService");
 const { normalizeMediaUrl } = require("../utils/mediaUrl");
+const httpError = require("../utils/httpError");
 
 /**
  * Жизненный цикл карточки тренера (moderation_status):
@@ -39,13 +40,6 @@ const SUBMIT_REQUIREMENTS = {
   headlineMin: 10,
   bioMin: 50,
 };
-
-function httpError(statusCode, message, extra = {}) {
-  const error = new Error(message);
-  error.statusCode = statusCode;
-  Object.assign(error, extra);
-  return error;
-}
 
 // ---------------------------------------------------------------------------
 // Валидация входных данных (всё, что пришло от клиента, — строки или undefined)

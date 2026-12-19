@@ -2,6 +2,7 @@ const adminCoachRepository = require("../repositories/adminCoachRepository");
 const { mapMedia } = require("./coachChatService");
 const coachClientsRepository = require("../repositories/coachClientsRepository");
 const coachProfilesService = require("./coachProfilesService");
+const httpError = require("../utils/httpError");
 
 const ACTIVITY_LABELS = {
   client_assigned: "Назначен клиент",
@@ -62,9 +63,7 @@ function mapMessage(row) {
 
 async function assertAdmin(actor) {
   if (!(actor?.roles || []).includes("ADMIN")) {
-    const error = new Error("Forbidden");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Forbidden");
   }
 }
 
@@ -72,16 +71,12 @@ async function getCoachOverview(actor, coachIdRaw) {
   await assertAdmin(actor);
   const coachId = Number(coachIdRaw);
   if (!Number.isFinite(coachId) || coachId <= 0) {
-    const error = new Error("Некорректный id тренера");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Некорректный id тренера");
   }
 
   const isCoach = await coachClientsRepository.userHasRole(coachId, "COACH");
   if (!isCoach) {
-    const error = new Error("Пользователь не является тренером");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Пользователь не является тренером");
   }
 
   const [coach, clients, activity] = await Promise.all([
@@ -102,16 +97,12 @@ async function getCoachChat(actor, coachIdRaw, clientIdRaw) {
   const coachId = Number(coachIdRaw);
   const clientId = Number(clientIdRaw);
   if (!Number.isFinite(coachId) || coachId <= 0 || !Number.isFinite(clientId) || clientId <= 0) {
-    const error = new Error("Некорректные идентификаторы");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Некорректные идентификаторы");
   }
 
   const isCoach = await coachClientsRepository.userHasRole(coachId, "COACH");
   if (!isCoach) {
-    const error = new Error("Пользователь не является тренером");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Пользователь не является тренером");
   }
 
   const rows = await adminCoachRepository.listMessagesForPair(coachId, clientId);

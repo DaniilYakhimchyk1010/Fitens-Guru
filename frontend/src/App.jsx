@@ -50,6 +50,7 @@ import AdminUserDetailModal, {
 } from "./components/AdminUserDetailModal";
 import AdminClientDetailModal from "./components/AdminClientDetailModal";
 import { ageFromBirthDate } from "./utils/ageLabels";
+import { genderLabelRu } from "./utils/genderLabel";
 import { exerciseAllowsExternalWeight } from "./constants/loadTypes";
 import { normalizeMediaUrl } from "./utils/mediaUrl";
 import { INT_INPUT_PROPS, digitsOnly } from "./utils/intInput";
@@ -315,14 +316,6 @@ function formatCoachClientFullName(client) {
     .map((x) => (x != null ? String(x).trim() : ""))
     .filter(Boolean);
   return parts.join(" ");
-}
-
-function genderLabelRu(gender) {
-  const g = String(gender || "").toLowerCase();
-  if (g === "male") return "Мужской";
-  if (g === "female") return "Женский";
-  if (g === "other") return "Другое";
-  return "—";
 }
 
 function formatShortDateRu(value) {
@@ -4337,17 +4330,21 @@ function App() {
 
                     {/* Скрыта, а не размонтирована: черновик не пропадает при переходе в «Расписание». */}
                     <div hidden={coachWorkspaceTab !== "assign"}>
-                      <AssignExerciseForm
-                        key={selectedCoachClientId}
-                        exercises={exercises}
-                        activeDays={activeTrainingWeekdaySet}
-                        defaultDay={
-                          activeTrainingWeekdaySet.has(selectedCalendarWeekday)
-                            ? selectedCalendarWeekday
-                            : null
-                        }
-                        onAssign={handleCoachAssignExercise}
-                      />
+                      {selectedCoachClient?.includes_training ? (
+                        <AssignExerciseForm
+                          key={selectedCoachClientId}
+                          exercises={exercises}
+                          activeDays={activeTrainingWeekdaySet}
+                          defaultDay={
+                            activeTrainingWeekdaySet.has(selectedCalendarWeekday)
+                              ? selectedCalendarWeekday
+                              : null
+                          }
+                          onAssign={handleCoachAssignExercise}
+                        />
+                      ) : (
+                        <p className="muted">Тренировки не входят в тариф клиента: план он составляет сам.</p>
+                      )}
                     </div>
 
                     {coachWorkspaceTab === "nutrition" ? (

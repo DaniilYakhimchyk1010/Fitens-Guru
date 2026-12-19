@@ -7,6 +7,7 @@ const {
   fullYearsBetween,
   todayIsoLocal,
 } = require("../utils/birthDateAge");
+const httpError = require("../utils/httpError");
 
 async function listClientMetrics(params) {
   const clientId = await resolveClientIdForRead(params);
@@ -16,9 +17,7 @@ async function listClientMetrics(params) {
 async function createClientMetric(data, actor) {
   const isClient = actor.roles.includes("CLIENT");
   if (!isClient) {
-    const error = new Error("Only client can add own metrics");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Only client can add own metrics");
   }
 
   const user = await authRepository.getUserById(actor.id);

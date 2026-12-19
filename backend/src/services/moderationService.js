@@ -1,5 +1,6 @@
 const pool = require("../db/pool");
 const { normalizePhrase, findStopWords, findContacts } = require("../utils/stopWords");
+const httpError = require("../utils/httpError");
 
 /**
  * Автоматическая модерация текстов: карточки тренеров, тарифы, отзывы, тренировки клиентов.
@@ -10,10 +11,6 @@ const { normalizePhrase, findStopWords, findContacts } = require("../utils/stopW
  */
 const ACTIONS = ["block", "review"];
 const MAX_IMPORT = 200;
-
-function httpError(statusCode, message, extra = {}) {
-  return Object.assign(new Error(message), { statusCode }, extra);
-}
 
 function parseId(value) {
   if (!/^\d{1,18}$/.test(String(value))) throw httpError(400, "Некорректный идентификатор");

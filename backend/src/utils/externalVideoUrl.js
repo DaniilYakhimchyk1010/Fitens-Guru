@@ -3,6 +3,8 @@
  * их плеер встраивается в инструкцию (YouTube) или открывается по ссылке.
  * Пустое значение — null (ссылку убрать), иначе ошибка 400 при неподходящем адресе.
  */
+const httpError = require("./httpError");
+
 const ALLOWED_HOSTS = [
   "youtube.com",
   "www.youtube.com",
@@ -26,9 +28,7 @@ function parseExternalVideoUrl(value) {
     url = null;
   }
   if (!url || !/^https?:$/.test(url.protocol) || !ALLOWED_HOSTS.includes(url.hostname.toLowerCase())) {
-    const error = new Error("Ссылка на видео: укажите адрес YouTube, Rutube или VK Видео");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Ссылка на видео: укажите адрес YouTube, Rutube или VK Видео");
   }
   url.protocol = "https:";
   return url.toString();

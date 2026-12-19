@@ -1,8 +1,7 @@
 const express = require("express");
 const controller = require("../controllers/coachCardController");
 const { requireRole } = require("../middlewares/authMiddleware");
-const { uploadCoachPhoto } = require("../middlewares/uploadCoachPhoto");
-const { uploadCoachCertificate } = require("../middlewares/uploadCoachCertificate");
+const { uploadCoachPhoto, uploadCoachCertificate } = require("../middlewares/uploads");
 const { persistUploads } = require("../utils/fileStorage");
 
 /** /api/coach/card — карточка тренера (только сам тренер). */

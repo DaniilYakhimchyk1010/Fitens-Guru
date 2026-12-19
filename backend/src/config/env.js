@@ -9,16 +9,11 @@ const env = {
   port: Number(process.env.PORT || 4000),
   /** Публичный базовый URL API (для ссылок на загруженные файлы). Например https://api.example.com */
   publicApiBaseUrl: (process.env.PUBLIC_API_BASE_URL || hostUrl).replace(/\/$/, ""),
-  /** Публичный URL SPA (success/cancel redirect Stripe Checkout). */
+  /** Публичный URL SPA. */
   publicAppUrl: (process.env.PUBLIC_APP_URL || hostUrl).replace(/\/$/, ""),
   frontendOrigin: process.env.FRONTEND_ORIGIN || hostUrl || "http://localhost:5173",
   sessionSecret: process.env.SESSION_SECRET || "dev_session_secret_change_me",
   nodeEnv: process.env.NODE_ENV || "development",
-  stripe: {
-    secretKey: process.env.STRIPE_SECRET_KEY || "",
-    publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || "",
-    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
-  },
   googleOAuth: {
     clientId: process.env.GOOGLE_OAUTH_CLIENT_ID || "",
     clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET || "",

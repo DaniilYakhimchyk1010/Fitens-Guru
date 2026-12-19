@@ -1,31 +1,23 @@
 const crypto = require("crypto");
 const googleCalendarService = require("../services/googleCalendarService");
 
-async function status(req, res, next) {
-  try {
-    const data = await googleCalendarService.getConnectionStatus(req.user.id);
-    res.json(data);
-  } catch (error) {
-    next(error);
-  }
+async function status(req, res) {
+  const data = await googleCalendarService.getConnectionStatus(req.user.id);
+  res.json(data);
 }
 
 async function connect(req, res, next) {
-  try {
-    const state = crypto.randomBytes(24).toString("hex");
-    req.session.googleCalendarOAuthState = state;
-    req.session.save((err) => {
-      if (err) return next(err);
-      try {
-        const url = googleCalendarService.buildConnectUrl(state);
-        return res.redirect(url);
-      } catch (error) {
-        return next(error);
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
+  const state = crypto.randomBytes(24).toString("hex");
+  req.session.googleCalendarOAuthState = state;
+  req.session.save((err) => {
+    if (err) return next(err);
+    try {
+      const url = googleCalendarService.buildConnectUrl(state);
+      return res.redirect(url);
+    } catch (error) {
+      return next(error);
+    }
+  });
 }
 
 async function callback(req, res, next) {
@@ -63,40 +55,24 @@ async function callback(req, res, next) {
   }
 }
 
-async function disconnect(req, res, next) {
-  try {
-    const data = await googleCalendarService.disconnect(req.user.id);
-    res.json(data);
-  } catch (error) {
-    next(error);
-  }
+async function disconnect(req, res) {
+  const data = await googleCalendarService.disconnect(req.user.id);
+  res.json(data);
 }
 
-async function listEvents(req, res, next) {
-  try {
-    const data = await googleCalendarService.listEvents(req.user);
-    res.json(data);
-  } catch (error) {
-    next(error);
-  }
+async function listEvents(req, res) {
+  const data = await googleCalendarService.listEvents(req.user);
+  res.json(data);
 }
 
-async function createEvent(req, res, next) {
-  try {
-    const data = await googleCalendarService.createEvent(req.user, req.body || {});
-    res.status(201).json(data);
-  } catch (error) {
-    next(error);
-  }
+async function createEvent(req, res) {
+  const data = await googleCalendarService.createEvent(req.user, req.body || {});
+  res.status(201).json(data);
 }
 
-async function removeEvent(req, res, next) {
-  try {
-    const data = await googleCalendarService.removeEvent(req.user, req.params.id);
-    res.json(data);
-  } catch (error) {
-    next(error);
-  }
+async function removeEvent(req, res) {
+  const data = await googleCalendarService.removeEvent(req.user, req.params.id);
+  res.json(data);
 }
 
 module.exports = {

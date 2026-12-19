@@ -3,6 +3,8 @@ const notificationsService = require("./notificationsService");
 const coachCapacityService = require("./coachCapacityService");
 const reviewsService = require("./reviewsService");
 const { getActiveProvider } = require("./paymentProviders");
+const { formatDateRu } = require("../utils/formatDateRu");
+const httpError = require("../utils/httpError");
 
 /**
  * Сотрудничество клиента и тренера (coach_engagements) — единственный путь, которым
@@ -19,12 +21,16 @@ const { getActiveProvider } = require("./paymentProviders");
  *  - заявок разным тренерам может быть несколько, текущий тренер — один: когда одно
  *    сотрудничество становится активным, остальные заявки клиента отменяются;
  *  - активное сотрудничество = строка coach_clients (тренер видит клиента и ведёт план);
+ *  - месячный тариф действует до current_period_end, затем runEngagementMaintenance завершает
+ *    сотрудничество; чтобы продолжить, клиент отправляет новую заявку;
  *  - завершение убирает строку coach_clients, история и отзыв остаются.
  */
 const OPEN_STATUSES = ["requested", "pending_payment", "active", "paused", "disputed"];
 const CURRENT_STATUSES = ["active", "paused", "disputed"];
 const MESSAGE_MAX = 1000;
 const MONTH_DAYS = 30;
+/** За сколько дней до конца оплаченного периода напоминать клиенту. */
+const REMINDER_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const STATUS_LABELS = {
@@ -37,10 +43,6 @@ const STATUS_LABELS = {
   rejected: "Отклонено",
   disputed: "Спор",
 };
-
-function httpError(statusCode, message, extra = {}) {
-  return Object.assign(new Error(message), { statusCode }, extra);
-}
 
 function fullName(user) {
   return [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || user?.email || "";
@@ -502,14 +504,67 @@ async function ensureActiveForAdminAssignment(coachId, clientId) {
   });
 }
 
+/** Фоновая задача: завершает сотрудничества с истёкшим периодом и напоминает о скором окончании. */
+async function runEngagementMaintenance(now = new Date()) {
+  const ACTIVE = { in: ["active", "paused"] };
+  const due = await prisma.coach_engagements.findMany({
+    where: { status: ACTIVE, current_period_end: { lte: now } },
+    include: ENGAGEMENT_INCLUDE,
+  });
+  let expired = 0;
+  for (const e of due) {
+    const closed = await prisma.$transaction(async (tx) => {
+      // Условие повторяется: клиент или тренер могли завершить сотрудничество после выборки.
+      const { count } = await tx.coach_engagements.updateMany({
+        where: { id: e.id, status: ACTIVE, current_period_end: { lte: now } },
+        data: { status: "completed", ended_at: now, end_reason: "Закончился оплаченный период", updated_at: now },
+      });
+      if (count) await tx.coach_clients.deleteMany({ where: { client_id: e.client_id, coach_id: e.coach_id } });
+      return count > 0;
+    });
+    if (!closed) continue;
+    expired += 1;
+    await notificationsService.notifyUserSafe(
+      e.client_id,
+      `Оплаченный период с тренером ${fullName(e.coach.user)} закончился. Чтобы продолжить, отправьте новую заявку в разделе «Тренеры».`
+    );
+    await notificationsService.notifyUserSafe(
+      e.coach_id,
+      `У клиента ${fullName(e.client)} закончился оплаченный период — сотрудничество завершено.`
+    );
+  }
+
+  const soon = await prisma.coach_engagements.findMany({
+    where: {
+      status: ACTIVE,
+      reminder_sent_at: null,
+      current_period_end: { gt: now, lte: new Date(now.getTime() + REMINDER_DAYS * DAY_MS) },
+    },
+    include: ENGAGEMENT_INCLUDE,
+  });
+  for (const e of soon) {
+    await prisma.coach_engagements.update({ where: { id: e.id }, data: { reminder_sent_at: now } });
+    await notificationsService.notifyUserSafe(
+      e.client_id,
+      `Оплаченный период с тренером ${fullName(e.coach.user)} закончится ${formatDateRu(e.current_period_end)}. После этого отправьте новую заявку, чтобы продолжить.`
+    );
+  }
+  return { expired, reminded: soon.length };
+}
+
 /** Что входит в текущее сотрудничество клиента (чат, питание) — для доступа к функциям. */
 async function getCurrentFeatures(clientId) {
   const e = await prisma.coach_engagements.findFirst({
     where: { client_id: toId(clientId), status: { in: ["active", "paused"] } },
-    select: { includes_chat_snapshot: true, includes_nutrition_snapshot: true, coach_id: true },
+    select: { includes_training_snapshot: true, includes_chat_snapshot: true, includes_nutrition_snapshot: true, coach_id: true },
   });
   if (!e) return null;
-  return { coach: true, chat: e.includes_chat_snapshot, nutrition: e.includes_nutrition_snapshot, coachId: Number(e.coach_id) };
+  return {
+    training: e.includes_training_snapshot,
+    chat: e.includes_chat_snapshot,
+    nutrition: e.includes_nutrition_snapshot,
+    coachId: Number(e.coach_id),
+  };
 }
 
 /** Состояние клиента относительно конкретного тренера — для страницы тренера в каталоге. */
@@ -544,6 +599,7 @@ module.exports = {
   rejectByCoach,
   endEngagement,
   ensureActiveForAdminAssignment,
+  runEngagementMaintenance,
   getCurrentFeatures,
   getViewerStateForCoach,
 };

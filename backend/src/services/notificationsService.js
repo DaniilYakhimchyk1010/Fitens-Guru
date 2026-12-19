@@ -42,11 +42,6 @@ async function notifyWorkoutTodoAdded(clientId, title) {
   );
 }
 
-async function notifyWorkoutTodoRemoved(clientId, title) {
-  const t = snippet(title, "упражнение");
-  await notifyClientSafe(clientId, `Тренер удалил упражнение «${t}» из плана тренировок.`);
-}
-
 async function notifyWorkoutTodoCoachComment(clientId, title) {
   const t = snippet(title, "упражнение");
   await notifyClientSafe(clientId, `Тренер оставил комментарий к упражнению «${t}».`);
@@ -207,7 +202,6 @@ module.exports = {
   notifyCoachModerationResult,
   notifyCoachLimitReached,
   notifyWorkoutTodoAdded,
-  notifyWorkoutTodoRemoved,
   notifyWorkoutTodoCoachComment,
   notifyProgramAdded,
   notifyProgramUpdated,

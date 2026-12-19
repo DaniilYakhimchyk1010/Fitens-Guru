@@ -1,6 +1,7 @@
 const env = require("../config/env");
 const authService = require("./authService");
 const googleCalendarRepository = require("../repositories/googleCalendarRepository");
+const httpError = require("../utils/httpError");
 
 /** Только события + email для embed — без calendar.readonly/calendars.get */
 const CALENDAR_SCOPE = [
@@ -19,9 +20,7 @@ function calendarRedirectUri() {
 
 function buildConnectUrl(state) {
   if (!isConfigured()) {
-    const error = new Error("Google OAuth не настроен (GOOGLE_OAUTH_CLIENT_ID / SECRET)");
-    error.statusCode = 503;
-    throw error;
+    throw httpError(503, "Google OAuth не настроен (GOOGLE_OAUTH_CLIENT_ID / SECRET)");
   }
   const params = new URLSearchParams({
     client_id: env.googleOAuth.clientId,
@@ -50,9 +49,7 @@ async function exchangeCodeForTokens(code) {
   });
   const data = await tokenRes.json().catch(() => ({}));
   if (!tokenRes.ok) {
-    const error = new Error(data.error_description || data.error || "Не удалось получить токен Google");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, data.error_description || data.error || "Не удалось получить токен Google");
   }
   return {
     accessToken: data.access_token,
@@ -81,11 +78,10 @@ async function saveOAuthTokens(userId, tokens) {
   if (!tokens.refreshToken) {
     const existing = await googleCalendarRepository.getTokensByUserId(userId);
     if (!existing?.refresh_token) {
-      const error = new Error(
+      throw httpError(
+        400,
         "Google не вернул refresh_token. Отключите доступ приложения в аккаунте Google и подключите снова."
       );
-      error.statusCode = 400;
-      throw error;
     }
   }
   const calendarId = tokens.accessToken ? await fetchGoogleEmail(tokens.accessToken) : null;
@@ -174,9 +170,7 @@ async function refreshAccessToken(refreshToken) {
   });
   const data = await tokenRes.json().catch(() => ({}));
   if (!tokenRes.ok) {
-    const error = new Error(data.error_description || data.error || "Сессия Google Calendar истекла");
-    error.statusCode = 401;
-    throw error;
+    throw httpError(401, data.error_description || data.error || "Сессия Google Calendar истекла");
   }
   return {
     accessToken: data.access_token,
@@ -187,9 +181,7 @@ async function refreshAccessToken(refreshToken) {
 async function getValidAccessToken(userId) {
   const row = await googleCalendarRepository.getTokensByUserId(userId);
   if (!row?.refresh_token) {
-    const error = new Error("Google Календарь не подключён");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Google Календарь не подключён");
   }
   const expiry = row.token_expiry ? new Date(row.token_expiry).getTime() : 0;
   if (row.access_token && expiry > Date.now()) {
@@ -252,9 +244,7 @@ async function calendarFetch(userId, path, options = {}) {
 
 function assertCoach(actor) {
   if (!actor?.roles?.includes("COACH")) {
-    const error = new Error("Forbidden");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Forbidden");
   }
 }
 
@@ -312,15 +302,11 @@ async function createEvent(actor, body) {
   const title = String(body?.title || "").trim().slice(0, 200);
   const text = String(body?.body || "").trim();
   if (!text && !title) {
-    const error = new Error("Введите текст заметки");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Введите текст заметки");
   }
   const date = String(body?.date || "").trim() || ymdToday();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    const error = new Error("Некорректная дата");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Некорректная дата");
   }
 
   const timeZone = "Europe/Moscow";
@@ -360,9 +346,7 @@ async function removeEvent(actor, eventId) {
   assertCoach(actor);
   const id = String(eventId || "").trim();
   if (!id) {
-    const error = new Error("Не указан id события");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Не указан id события");
   }
   await calendarFetch(actor.id, `/calendars/primary/events/${encodeURIComponent(id)}`, {
     method: "DELETE",

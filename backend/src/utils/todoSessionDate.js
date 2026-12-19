@@ -38,10 +38,6 @@ function calendarCapYmdToday() {
   return local > utc ? local : utc;
 }
 
-function isYmdNotAfterToday(ymd) {
-  return String(ymd).slice(0, 10) <= calendarCapYmdToday();
-}
-
 /** YYYY-MM-DD из ответа pg (Date, ISO-строка, «сырой» текст). */
 function normalizeYmdFromDb(value) {
   if (value == null || value === "") return null;
@@ -183,7 +179,6 @@ module.exports = {
   localIsoDateFromDate,
   utcYmdToday,
   calendarCapYmdToday,
-  isYmdNotAfterToday,
   normalizeYmdFromDb,
   addCalendarDaysToYmd,
   isYmdWithinClientCompletionCap,

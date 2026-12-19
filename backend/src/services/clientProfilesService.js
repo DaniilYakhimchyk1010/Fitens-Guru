@@ -2,6 +2,7 @@ const clientProfilesRepository = require("../repositories/clientProfilesReposito
 const authRepository = require("../repositories/authRepository");
 const { assertReasonableBirthDateForPatch, normalizeDbDate } = require("../utils/birthDateAge");
 const { normalizeMediaUrl } = require("../utils/mediaUrl");
+const httpError = require("../utils/httpError");
 
 function mapClientProfile(row) {
   if (!row) return null;
@@ -23,9 +24,7 @@ function mapClientProfile(row) {
 async function getMyClientProfile(userId) {
   const row = await clientProfilesRepository.getClientProfile(userId);
   if (!row) {
-    const error = new Error("Профиль не найден");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Профиль не найден");
   }
   return mapClientProfile(row);
 }
@@ -34,16 +33,12 @@ async function updateMyClientProfile(userId, data) {
   const firstName = String(data.firstName || "").trim();
   const lastName = String(data.lastName || "").trim();
   if (!firstName || !lastName) {
-    const error = new Error("Укажите имя и фамилию");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Укажите имя и фамилию");
   }
 
   const birthRaw = String(data.birthDate || "").trim().slice(0, 10);
   if (!birthRaw) {
-    const error = new Error("Укажите дату рождения");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Укажите дату рождения");
   }
   assertReasonableBirthDateForPatch(birthRaw);
 
@@ -51,9 +46,7 @@ async function updateMyClientProfile(userId, data) {
   if (data.heightCm !== undefined && data.heightCm !== null && String(data.heightCm).trim() !== "") {
     heightCm = Number(data.heightCm);
     if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) {
-      const error = new Error("Рост: от 100 до 250 см");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "Рост: от 100 до 250 см");
     }
   }
 
@@ -61,9 +54,7 @@ async function updateMyClientProfile(userId, data) {
   if (data.weightKg !== undefined && data.weightKg !== null && String(data.weightKg).trim() !== "") {
     weightKg = Number(data.weightKg);
     if (!Number.isFinite(weightKg) || weightKg < 30 || weightKg > 300) {
-      const error = new Error("Вес: от 30 до 300 кг");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "Вес: от 30 до 300 кг");
     }
   }
 

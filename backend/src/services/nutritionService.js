@@ -2,6 +2,7 @@ const pool = require("../db/pool");
 const { assertClientFeature } = require("./clientAccess");
 const notificationsService = require("./notificationsService");
 const { calendarCapYmdToday, addCalendarDaysToYmd, parseYmdToLocalDate } = require("../utils/todoSessionDate");
+const httpError = require("../utils/httpError");
 
 /**
  * Питание: справочник продуктов, план тренера (нормы и меню по дням недели) и дневник клиента.
@@ -12,12 +13,6 @@ const MEALS = ["breakfast", "lunch", "snack", "dinner"];
 const MAX_PLAN_ITEMS = 350;
 const DIARY_DAYS = 7;
 const NOTIFY_PAUSE_MIN = 10;
-
-function httpError(statusCode, message) {
-  const error = new Error(message);
-  error.statusCode = statusCode;
-  return error;
-}
 
 function parseId(value, message) {
   if (!/^\d{1,18}$/.test(String(value ?? ""))) throw httpError(404, message);

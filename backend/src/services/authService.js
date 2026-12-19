@@ -7,6 +7,7 @@ const {
   normalizeDbDate,
   assertReasonableBirthDateForPatch,
 } = require("../utils/birthDateAge");
+const httpError = require("../utils/httpError");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -33,35 +34,25 @@ const ACCOUNT_TYPES = ["client", "coach"];
 async function register(data) {
   const accountType = String(data.accountType || "client").trim().toLowerCase();
   if (!ACCOUNT_TYPES.includes(accountType)) {
-    const error = new Error("Тип аккаунта: client или coach");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Тип аккаунта: client или coach");
   }
 
   if (!validateEmail(data.email)) {
-    const error = new Error("Valid email is required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Valid email is required");
   }
 
   if (!data.password || data.password.length < 6) {
-    const error = new Error("Password must be at least 6 characters");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Password must be at least 6 characters");
   }
 
   if (!data.firstName || !data.lastName) {
-    const error = new Error("firstName and lastName are required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "firstName and lastName are required");
   }
 
   const normalizedEmail = data.email.trim().toLowerCase();
   const existingUser = await authRepository.getUserByEmail(normalizedEmail);
   if (existingUser) {
-    const error = new Error("User with this email already exists");
-    error.statusCode = 409;
-    throw error;
+    throw httpError(409, "User with this email already exists");
   }
 
   if (accountType === "coach") {
@@ -102,24 +93,18 @@ async function registerCoach(data, normalizedEmail) {
 
 async function login(data) {
   if (!validateEmail(data.email) || !data.password) {
-    const error = new Error("email and password are required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "email and password are required");
   }
 
   const normalizedEmail = data.email.trim().toLowerCase();
   const user = await authRepository.getUserByEmail(normalizedEmail);
   if (!user) {
-    const error = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
+    throw httpError(401, "Invalid email or password");
   }
 
   const passwordMatches = await bcrypt.compare(data.password, user.password_hash);
   if (!passwordMatches) {
-    const error = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
+    throw httpError(401, "Invalid email or password");
   }
 
   const roles = await authRepository.getUserRoles(user.id);
@@ -129,9 +114,7 @@ async function login(data) {
 async function getMeByUserId(userId) {
   const user = await authRepository.getUserById(userId);
   if (!user) {
-    const error = new Error("User not found");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "User not found");
   }
 
   const roles = await authRepository.getUserRoles(user.id);
@@ -141,9 +124,7 @@ async function getMeByUserId(userId) {
 async function patchMeProfile(userId, roles, body) {
   const user = await authRepository.getUserById(userId);
   if (!user) {
-    const error = new Error("User not found");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "User not found");
   }
 
   const updates = {};
@@ -151,9 +132,7 @@ async function patchMeProfile(userId, roles, body) {
   if (body.firstName !== undefined) {
     const firstName = String(body.firstName || "").trim();
     if (!firstName) {
-      const error = new Error("Имя не может быть пустым");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "Имя не может быть пустым");
     }
     updates.firstName = firstName;
   }
@@ -161,9 +140,7 @@ async function patchMeProfile(userId, roles, body) {
   if (body.lastName !== undefined) {
     const lastName = String(body.lastName || "").trim();
     if (!lastName) {
-      const error = new Error("Фамилия не может быть пустой");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "Фамилия не может быть пустой");
     }
     updates.lastName = lastName;
   }
@@ -171,16 +148,12 @@ async function patchMeProfile(userId, roles, body) {
   if (body.email !== undefined) {
     const email = String(body.email || "").trim().toLowerCase();
     if (!validateEmail(email)) {
-      const error = new Error("Некорректный email");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "Некорректный email");
     }
     if (email !== user.email) {
       const existing = await authRepository.getUserByEmail(email);
       if (existing && Number(existing.id) !== Number(userId)) {
-        const error = new Error("Пользователь с таким email уже есть");
-        error.statusCode = 409;
-        throw error;
+        throw httpError(409, "Пользователь с таким email уже есть");
       }
       updates.email = email;
     }
@@ -193,9 +166,7 @@ async function patchMeProfile(userId, roles, body) {
       : "";
   if (newPassword) {
     if (newPassword.length < 6) {
-      const error = new Error("Новый пароль должен быть не короче 6 символов");
-      error.statusCode = 400;
-      throw error;
+      throw httpError(400, "Новый пароль должен быть не короче 6 символов");
     }
     passwordHash = await bcrypt.hash(newPassword, 10);
   }
@@ -217,9 +188,7 @@ async function patchMeProfile(userId, roles, body) {
   if (body.birthDate !== undefined && !roles.includes("CLIENT")) {
     const raw = String(body.birthDate || "").trim().slice(0, 10);
     if (raw !== "") {
-      const error = new Error("Дату рождения может менять только клиент");
-      error.statusCode = 403;
-      throw error;
+      throw httpError(403, "Дату рождения может менять только клиент");
     }
   }
 
@@ -228,9 +197,7 @@ async function patchMeProfile(userId, roles, body) {
   }
 
   if (Object.keys(profileUpdates).length === 0) {
-    const error = new Error("Нет данных для сохранения");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Нет данных для сохранения");
   }
 
   return getMeByUserId(userId);
@@ -257,9 +224,7 @@ function isGoogleOAuthConfigured() {
 
 function buildGoogleAuthUrl(state) {
   if (!isGoogleOAuthConfigured()) {
-    const error = new Error("Google OAuth не настроен (GOOGLE_OAUTH_CLIENT_ID / SECRET)");
-    error.statusCode = 503;
-    throw error;
+    throw httpError(503, "Google OAuth не настроен (GOOGLE_OAUTH_CLIENT_ID / SECRET)");
   }
   const params = new URLSearchParams({
     client_id: env.googleOAuth.clientId,
@@ -288,11 +253,10 @@ async function exchangeGoogleCode(code) {
   });
   const tokenJson = await tokenRes.json().catch(() => ({}));
   if (!tokenRes.ok || !tokenJson.access_token) {
-    const error = new Error(
+    throw httpError(
+      400,
       tokenJson.error_description || tokenJson.error || "Не удалось обменять код Google OAuth"
     );
-    error.statusCode = 400;
-    throw error;
   }
 
   const profileRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
@@ -300,9 +264,7 @@ async function exchangeGoogleCode(code) {
   });
   const profile = await profileRes.json().catch(() => ({}));
   if (!profileRes.ok || !profile.sub) {
-    const error = new Error("Не удалось получить профиль Google");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Не удалось получить профиль Google");
   }
   return profile;
 }
@@ -313,9 +275,7 @@ async function loginOrRegisterWithGoogleProfile(profile) {
     .trim()
     .toLowerCase();
   if (!email || !validateEmail(email)) {
-    const error = new Error("У аккаунта Google нет подтверждённого email");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "У аккаунта Google нет подтверждённого email");
   }
 
   let user = await authRepository.getUserByGoogleSub(googleSub);
@@ -325,9 +285,7 @@ async function loginOrRegisterWithGoogleProfile(profile) {
     const byEmail = await authRepository.getUserByEmail(email);
     if (byEmail) {
       if (byEmail.google_sub && byEmail.google_sub !== googleSub) {
-        const error = new Error("Этот email уже связан с другим Google-аккаунтом");
-        error.statusCode = 409;
-        throw error;
+        throw httpError(409, "Этот email уже связан с другим Google-аккаунтом");
       }
       user = await authRepository.linkGoogleSub(byEmail.id, googleSub);
     } else {
@@ -355,9 +313,7 @@ async function loginOrRegisterWithGoogleProfile(profile) {
   }
 
   if (!user?.is_active) {
-    const error = new Error("Учётная запись отключена");
-    error.statusCode = 403;
-    throw error;
+    throw httpError(403, "Учётная запись отключена");
   }
 
   const roles = await authRepository.getUserRoles(user.id);
