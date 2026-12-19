@@ -9,6 +9,7 @@ import "./styles/shell.css";
 import "./styles/desktop.css";
 import "./styles/fields.css";
 import "./styles/progress.css";
+import "./styles/client-workout.css";
 import "./styles/exercise-library.css";
 import "./styles/user-workouts.css";
 import "./styles/assign-exercise.css";

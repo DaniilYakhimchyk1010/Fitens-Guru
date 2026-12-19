@@ -242,7 +242,7 @@ function EngagementsStrip({ engagements, onOpenCoach, onPay, onCancel, onReview,
   return (
     <section className="mk-section" aria-labelledby="mk-my-coach">
       <h2 className="mk-section__title" id="mk-my-coach">
-        Мой тренер и заявки
+        {visible.every((e) => ["active", "paused"].includes(e.status)) ? "Мой тренер" : "Мой тренер и заявки"}
       </h2>
       <ul className="mk-engagements">
         {visible.map((e) => (
@@ -289,7 +289,7 @@ function EngagementsStrip({ engagements, onOpenCoach, onPay, onCancel, onReview,
               ) : null}
               {["active", "paused"].includes(e.status) ? (
                 <Button variant="text" muted size="sm" onClick={() => onEnd(e)}>
-                  Завершить
+                  Завершить сотрудничество
                 </Button>
               ) : null}
             </div>

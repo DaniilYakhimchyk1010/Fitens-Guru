@@ -7,7 +7,7 @@ import WeekStrip, { getCurrentWeekDates } from "./components/WeekStrip";
 import BrandMark from "./components/BrandMark";
 import Landing from "./components/Landing";
 import { DataCard } from "./components/Cards";
-import ClientWorkoutHub from "./components/ClientWorkoutHub";
+import ClientWorkoutHub, { CheckIcon } from "./components/ClientWorkoutHub";
 import ClientMonthCalendar, { monthTitle } from "./components/ClientMonthCalendar";
 import MobileDrawer from "./components/MobileDrawer";
 import AppSidebar from "./components/AppSidebar";
@@ -54,6 +54,8 @@ import { genderLabelRu } from "./utils/genderLabel";
 import { exerciseAllowsExternalWeight } from "./constants/loadTypes";
 import { normalizeMediaUrl } from "./utils/mediaUrl";
 import { DECIMAL_INPUT_PROPS, INT_INPUT_PROPS, decimalOnly, digitsOnly, formatNumber } from "./utils/intInput";
+import { dayTitle } from "./utils/dateLabel";
+import { formatLog, logForDay } from "./utils/workoutLog";
 import { countLabel } from "./components/marketplace/format";
 import AssignExerciseForm from "./components/coach/AssignExerciseForm";
 import TrainingScheduleSection from "./components/TrainingScheduleSection";
@@ -173,6 +175,8 @@ function clientCanCompleteTodoOnDate(todo, calendarDate) {
  */
 function todoIsCompletedOnCalendarDate(todo, calendarDate) {
   if (!todo || !calendarDate || Number.isNaN(calendarDate.getTime())) return false;
+  // История хранит все прошлые недели, а completed_at — только последнее выполнение.
+  if ((todo.logs || []).some((l) => l.day === localIsoDate(calendarDate))) return true;
   if (!todo.is_completed) return false;
   if (todo.planned_day) {
     const pd = String(todo.planned_day).slice(0, 10);
@@ -242,6 +246,8 @@ function todoAppliesToClientCatchupCalendarDate(todo, date, allowedWeekdaySet) {
 
 function todoShowsOnWorkoutCalendar(todo, date, allowedWeekdaySet, catchup) {
   if (todoAppliesToCalendarDate(todo, date, allowedWeekdaySet)) return true;
+  // Выполненное в другой день остаётся видно в тот день, когда его сделали.
+  if (todoIsCompletedOnCalendarDate(todo, date)) return true;
   if (!catchup) return false;
   return todoAppliesToClientCatchupCalendarDate(todo, date, allowedWeekdaySet);
 }
@@ -258,6 +264,16 @@ function oauthErrorText(message, fallback) {
   return /[а-яё]/i.test(message || "") ? message : fallback;
 }
 
+/** Нагрузка в списке дня: для выполненного — результат, иначе план. */
+function agendaLoad(todo, date, done) {
+  const log = done ? logForDay(todo, localIsoDate(date)) : null;
+  const value = log || { weight: todo.planned_weight_kg, sets: todo.planned_sets, reps: todo.planned_reps };
+  if (String(todo.exercise_load_type || "").toLowerCase() === "cardio") {
+    return value.reps != null ? `${Number(value.sets) > 1 ? `${value.sets} × ` : ""}${value.reps} мин` : "";
+  }
+  return value.reps != null || value.sets != null ? formatLog(value) : "";
+}
+
 function metricActualBelowPlan(planned, actual) {
   const p = todoNumeric(planned);
   const a = todoNumeric(actual);
@@ -268,11 +284,24 @@ function metricActualBelowPlan(planned, actual) {
 /** Выполнено на выбранную дату, но хотя бы одна заполненная метрика «факт» строго ниже «плана» */
 function todoHasUnderplannedActuals(todo, calendarDate) {
   if (!todoIsCompletedOnCalendarDate(todo, calendarDate)) return false;
-  return (
-    metricActualBelowPlan(todo.planned_weight_kg, todo.actual_weight_kg) ||
-    metricActualBelowPlan(todo.planned_sets, todo.actual_sets) ||
-    metricActualBelowPlan(todo.planned_reps, todo.actual_reps)
+  if (metricActualBelowPlan(todo.planned_sets, todo.actual_sets)) return true;
+  const details = logForDay(todo, localIsoDate(calendarDate))?.details;
+  const sets = details?.length ? details : [{ weight: todo.actual_weight_kg, reps: todo.actual_reps }];
+  return sets.some(
+    (s) => metricActualBelowPlan(todo.planned_weight_kg, s.weight) || repsBelowPlan(todo, s.weight, s.reps)
   );
+}
+
+/** Меньше повторов с весом больше планового — не отставание от плана. */
+function repsBelowPlan(todo, weight, reps) {
+  const heavier = metricActualBelowPlan(weight, todo.planned_weight_kg);
+  return !heavier && metricActualBelowPlan(todo.planned_reps, reps);
+}
+
+/** Результат за выбранный день: в самом задании лежит только последний. */
+function withDayResult(todo, date) {
+  const log = logForDay(todo, localIsoDate(date));
+  return log ? { ...todo, actual_weight_kg: log.weight, actual_sets: log.sets, actual_reps: log.reps } : todo;
 }
 
 function todayIsoDateInputMax() {
@@ -931,9 +960,18 @@ function App() {
       todo,
       selectedCalendarDate,
       activeTrainingWeekdaySet,
-      useWorkoutCalendarCatchup
+      false
     )
   );
+  // Невыполненное в прошлые дни предлагаем только сегодня и отдельно от плана дня.
+  const missedTodos =
+    useWorkoutCalendarCatchup && localIsoDate(selectedCalendarDate) === localIsoDate(calendarToday)
+      ? workoutTodos.filter(
+          (todo) =>
+            !selectedDateTodos.includes(todo) &&
+            todoShowsOnWorkoutCalendar(todo, calendarToday, activeTrainingWeekdaySet, true)
+        )
+      : [];
   const filteredSelectedDateTodos = selectedDateTodos.filter((todo) => {
     const statusOk =
       todoStatusFilter === "all" ||
@@ -947,7 +985,7 @@ function App() {
         !todo.coach_comment &&
         (todo.comments || []).length === 0);
     return statusOk && commentOk;
-  });
+  }).map((todo) => withDayResult(todo, selectedCalendarDate));
   const monthCells = useMemo(() => {
     const firstDay = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth(), 1);
     const daysInMonth = new Date(
@@ -966,7 +1004,7 @@ function App() {
       const date = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth(), day);
       const weekday = ((date.getDay() + 6) % 7) + 1;
       const dayTodos = workoutTodos.filter((todo) =>
-        todoShowsOnWorkoutCalendar(todo, date, activeTrainingWeekdaySet, useWorkoutCalendarCatchup)
+        todoShowsOnWorkoutCalendar(todo, date, activeTrainingWeekdaySet, false)
       );
       const completedCount = dayTodos.filter((todo) =>
         todoIsCompletedOnCalendarDate(todo, date)
@@ -1514,7 +1552,8 @@ function App() {
     setSelectedTrainingWeekday(String(weekday));
   }
 
-  async function handleCompleteTodo(todoId) {
+  /** result — что записать (из экрана тренировки); без него берём поля карточки. Вернёт true, если сохранено. */
+  async function handleCompleteTodo(todoId, result) {
     try {
       setError("");
       const todo = workoutTodos.find((item) => String(item.id) === String(todoId));
@@ -1524,7 +1563,7 @@ function App() {
             ? "Тренировку нельзя отметить заранее. Выберите сегодня или прошедший день."
             : "Упражнение назначено на другой день."
         );
-        return;
+        return false;
       }
       const draft = todoDrafts[todoId] || {};
       const allowsWeight = exerciseAllowsExternalWeight({
@@ -1534,14 +1573,19 @@ function App() {
       await api.completeWorkoutTodo(todoId, {
         isCompleted: true,
         sessionDate: localIsoDate(selectedCalendarDate),
-        actualWeightKg:
-          allowsWeight && draft.actualWeightKg ? Number(draft.actualWeightKg) : null,
-        actualSets: draft.actualSets ? Number(draft.actualSets) : null,
-        actualReps: draft.actualReps ? Number(draft.actualReps) : null,
+        ...(result || {
+          actualWeightKg:
+            allowsWeight && draft.actualWeightKg ? Number(draft.actualWeightKg) : null,
+          actualSets: draft.actualSets ? Number(draft.actualSets) : null,
+          actualReps: draft.actualReps ? Number(draft.actualReps) : null,
+        }),
       });
+      setTodoDrafts((drafts) => ({ ...drafts, [todoId]: undefined }));
       await loadClientData();
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     }
   }
 
@@ -2107,7 +2151,7 @@ function App() {
           aria-labelledby="settings-modal-title"
         >
           <div className="settings-modal-head">
-            <h2 id="settings-modal-title">{clientRole ? "Аккаунт" : "Настройки"}</h2>
+            <h2 id="settings-modal-title">Настройки</h2>
             <button
               type="button"
               className="settings-modal-close"
@@ -2570,7 +2614,7 @@ function App() {
   }
 
   const todayTodos = workoutTodos.filter((todo) =>
-    todoShowsOnWorkoutCalendar(todo, calendarToday, activeTrainingWeekdaySet, useWorkoutCalendarCatchup)
+    todoShowsOnWorkoutCalendar(todo, calendarToday, activeTrainingWeekdaySet, false)
   );
   const todayCompletedCount = todayTodos.filter((todo) =>
     todoIsCompletedOnCalendarDate(todo, calendarToday)
@@ -2673,9 +2717,7 @@ function App() {
     ? ["workouts", "calendar", "progress", "chat", "coaches", "nutrition", "profile"].includes(
         clientMobileTab
       )
-      ? clientMobileTab === "nutrition" || clientMobileTab === "profile"
-        ? "workouts"
-        : clientMobileTab
+      ? clientMobileTab
       : "workouts"
     : coachOnlyView
       ? coachMobileTab === "workspace"
@@ -2735,15 +2777,29 @@ function App() {
 
   function weekDayIsDone(date) {
     const dayTodos = workoutTodos.filter((todo) =>
-      todoShowsOnWorkoutCalendar(todo, date, activeTrainingWeekdaySet, useWorkoutCalendarCatchup)
+      todoShowsOnWorkoutCalendar(todo, date, activeTrainingWeekdaySet, false)
     );
     if (dayTodos.length === 0) return false;
     return dayTodos.every((todo) => todoIsCompletedOnCalendarDate(todo, date));
   }
 
+  function dayHasWorkout(date) {
+    return workoutTodos.some((todo) =>
+      todoShowsOnWorkoutCalendar(todo, date, activeTrainingWeekdaySet, false)
+    );
+  }
+
+  // Ближайшая тренировка после выбранного дня (смотрим на две недели вперёд).
+  let nextWorkoutTitle = "";
+  for (let i = 1; i <= 14 && !nextWorkoutTitle; i += 1) {
+    const d = new Date(selectedCalendarDate);
+    d.setDate(d.getDate() + i);
+    if (dayHasWorkout(d)) nextWorkoutTitle = dayTitle(d).toLowerCase();
+  }
+
   const hoursBarsData = weekDates.map((date) => {
     const dayTodos = workoutTodos.filter((todo) =>
-      todoShowsOnWorkoutCalendar(todo, date, activeTrainingWeekdaySet, useWorkoutCalendarCatchup)
+      todoShowsOnWorkoutCalendar(todo, date, activeTrainingWeekdaySet, false)
     );
     return {
       date,
@@ -2805,15 +2861,6 @@ function App() {
    */
   const isDesktopShell = !isCompactLayout;
   const showBottomNav = useMobileChrome && !isDesktopShell && (staffCompactUi || useClientMobileChrome);
-  const clientGreetingHour = new Date().getHours();
-  const clientGreetingLine =
-    clientGreetingHour < 5
-      ? "Доброй ночи"
-      : clientGreetingHour < 12
-        ? "Доброе утро"
-        : clientGreetingHour < 18
-          ? "Добрый день"
-          : "Добрый вечер";
   const clientWorkspaceTitle =
     clientMobileTab === "calendar"
       ? "Активность"
@@ -2828,9 +2875,7 @@ function App() {
           : clientMobileTab === "profile"
             ? "Профиль"
             : clientMobileTab === "workouts"
-              ? isDesktopShell
-                ? "Главная"
-                : ""
+              ? "Главная"
               : "Главная";
   const selectedCoachClientName = selectedCoachClient
     ? formatCoachClientFullName(selectedCoachClient) || selectedCoachClient.email
@@ -3012,17 +3057,12 @@ function App() {
           title="Меню"
           footer={
             <div className="drawer-footer-user">
-              <p className="drawer-footer-email">{currentUser.email}</p>
-              <p className="muted drawer-footer-roles">
-                {profileFullName}
-                {currentUser.roles?.[0]
-                  ? `, ${roleLabelsRu[currentUser.roles[0]] || currentUser.roles[0]}`
-                  : ""}
-              </p>
+              <p className="drawer-footer-email">{profileFullName || currentUser.email}</p>
+              {profileFullName ? <p className="muted drawer-footer-roles">{currentUser.email}</p> : null}
               {isCompactLayout ? (
                 <button
                   type="button"
-                  className="drawer-footer-logout danger-btn"
+                  className="drawer-footer-logout btn btn--secondary"
                   onClick={() => {
                     setMobileNavOpen(false);
                     handleLogout();
@@ -4408,7 +4448,7 @@ function App() {
           {showProfileSection ? (
             <div id="app-section-profile" className="profile-section profile-section--stack">
               {isClientRole ? (
-                <div className="coach-profile-flat" id="app-section-client-profile">
+                <div className="coach-profile-flat client-profile" id="app-section-client-profile">
                   <aside className="coach-profile-flat__photo">
                     <label className="coach-profile-flat__photo-box">
                       {normalizeMediaUrl(clientProfile?.photoUrl) ? (
@@ -4430,6 +4470,9 @@ function App() {
                         }
                       />
                     </label>
+                    <p className="client-profile__photo-hint">
+                      {clientProfileDraft.photoFile ? "Фото выбрано. Сохраните изменения" : "Изменить фото"}
+                    </p>
                   </aside>
                   <div className="coach-profile-flat__main">
                     <form
@@ -4478,7 +4521,7 @@ function App() {
                         />
                       </label>
                       <label className="form-field">
-                        <span>Рост (см)</span>
+                        <span>Рост, см</span>
                         <input
                           type="number"
                           min={100}
@@ -4494,7 +4537,7 @@ function App() {
                         />
                       </label>
                       <label className="form-field">
-                        <span>Вес (кг)</span>
+                        <span>Вес, кг</span>
                         <input
                           type="number"
                           min={30}
@@ -4525,13 +4568,6 @@ function App() {
                       <div className="coach-profile-flat__actions">
                         <button type="submit" disabled={clientProfileSaving}>
                           {clientProfileSaving ? "Сохранение…" : "Сохранить"}
-                        </button>
-                        <button
-                          type="button"
-                          className="danger-btn profile-logout-btn"
-                          onClick={handleLogout}
-                        >
-                          Выйти из аккаунта
                         </button>
                       </div>
                     </form>
@@ -4690,6 +4726,11 @@ function App() {
                   }}
                 />
               ) : null}
+              {isClientRole ? (
+                <button type="button" className="btn btn--secondary client-profile__logout" onClick={handleLogout}>
+                  Выйти из аккаунта
+                </button>
+              ) : null}
             </div>
           ) : null}
 
@@ -4787,8 +4828,11 @@ function App() {
             <ClientWorkoutHub
               weekDates={weekDates}
               selectedCalendarDate={selectedCalendarDate}
-              selectedDateLabel={selectedDateLabel}
               isDayDone={weekDayIsDone}
+              selectedDay={localIsoDate(selectedCalendarDate)}
+              isDayPlanned={dayHasWorkout}
+              nextWorkoutTitle={nextWorkoutTitle}
+              hasCoach={clientAccess.coach}
               onSelectDate={selectCalendarDate}
               onGoToday={() => {
                 const now = new Date();
@@ -4796,9 +4840,8 @@ function App() {
                 setCalendarCursor(new Date(now.getFullYear(), now.getMonth(), 1));
               }}
               todos={selectedDateTodos}
+              missedTodos={missedTodos}
               allTodos={workoutTodos}
-              selectedTrainingWeekday={selectedTrainingWeekday}
-              onSelectTrainingWeekday={setSelectedTrainingWeekday}
               isFutureDate={isLocalCalendarDateAfterToday(selectedCalendarDate)}
               todoDrafts={todoDrafts}
               onTodoDraftChange={(todoId, patch) =>
@@ -4821,8 +4864,6 @@ function App() {
               exercises={exercises}
               canSelfPlan={clientAccess.selfPlan}
               onPlanChanged={loadClientData}
-              greetingName={dashboardName}
-              greetingLine={clientGreetingLine}
             />
           ) : null}
 
@@ -4858,19 +4899,21 @@ function App() {
               />
               <section className="client-calendar-agenda" aria-label="План на день">
                 <div className="client-calendar-agenda__head">
-                  <h3>{selectedDateLabel}</h3>
+                  <h3>{dayTitle(selectedCalendarDate)}</h3>
                   {selectedDateTodos.length > 0 ? (
                     <button
                       type="button"
-                      className="client-calendar-agenda__cta"
+                      className="link-btn client-calendar-agenda__cta"
                       onClick={() => setClientMobileTab("workouts")}
                     >
-                      Открыть
+                      К тренировке
                     </button>
                   ) : null}
                 </div>
                 {selectedDateTodos.length === 0 ? (
-                  <p className="muted fx-empty">На этот день упражнений нет.</p>
+                  <p className="muted fx-empty">
+                    Тренировки в этот день нет.{nextWorkoutTitle ? ` Следующая: ${nextWorkoutTitle}.` : ""}
+                  </p>
                 ) : (
                   <ul className="fx-agenda-list">
                     {selectedDateTodos.map((todo) => {
@@ -4880,14 +4923,9 @@ function App() {
                       );
                       return (
                         <li key={todo.id} className={done ? "is-done" : undefined}>
-                          <span aria-hidden="true">{done ? "✓" : "·"}</span>
-                          <span>
-                            {todo.exercise_name || todo.title}
-                            <small className="muted">
-                              {" "}
-                              {todo.planned_sets ?? "—"} × {todo.planned_reps ?? "—"}
-                            </small>
-                          </span>
+                          <span>{todo.exercise_name || todo.title}</span>
+                          <small className="muted">{agendaLoad(todo, selectedCalendarDate, done)}</small>
+                          {done ? <CheckIcon /> : null}
                         </li>
                       );
                     })}
@@ -5288,7 +5326,7 @@ function App() {
                                   "workout-metric-chip",
                                   currentUser.roles.includes("COACH") &&
                                   doneOnSelected &&
-                                  metricActualBelowPlan(todo.planned_reps, todo.actual_reps)
+                                  repsBelowPlan(todo, todo.actual_weight_kg, todo.actual_reps)
                                     ? "workout-metric-chip--below-plan"
                                     : "",
                                 ]
@@ -5305,6 +5343,11 @@ function App() {
                         </div>
                       </div>
                     </div>
+                    {logForDay(todo, localIsoDate(selectedCalendarDate))?.details?.length > 1 ? (
+                      <p className="muted workout-task-sets">
+                        Подходы: {formatLog(logForDay(todo, localIsoDate(selectedCalendarDate)))}
+                      </p>
+                    ) : null}
                     {(todo.comments || []).length > 0 ? (
                       <div className="comments-history">
                         <p className="label">Комментарии тренера</p>

@@ -172,6 +172,29 @@ async function deleteTrainingDay(trainingDayId, actor) {
   return deleted;
 }
 
+const MAX_SETS = 100;
+
+/** Подходы из формы тренировки: [{ weightKg, reps }]. Не переданы → null. */
+function parseSetDetails(raw) {
+  if (raw == null) return null;
+  if (!Array.isArray(raw) || raw.length > MAX_SETS || raw.some((s) => s === null || typeof s !== "object")) {
+    throw httpError(400, "Проверьте подходы");
+  }
+  const details = raw.map((s) => ({
+    weight: optionalNonNegativeDecimal(s.weightKg, "Вес"),
+    reps: optionalNonNegativeInt(s.reps, "Повторы", 1000),
+  }));
+  return details.length ? details : null;
+}
+
+/** Сводка по подходам: самый тяжёлый подход (при равном весе — где больше повторов) и их число. */
+function summarizeSets(details) {
+  const best = details.reduce((a, b) =>
+    (b.weight || 0) > (a.weight || 0) || ((b.weight || 0) === (a.weight || 0) && (b.reps || 0) > (a.reps || 0)) ? b : a
+  );
+  return { weight: best.weight, sets: details.length, reps: best.reps };
+}
+
 async function completeTodo(todoId, data, actor) {
   if (!actor.roles.includes("CLIENT")) {
     throw httpError(403, "Отмечать тренировку может только клиент");
@@ -207,8 +230,12 @@ async function completeTodo(todoId, data, actor) {
   }
 
   let actualWeightKg = optionalNonNegativeDecimal(data.actualWeightKg, "Вес");
-  const actualSets = optionalNonNegativeInt(data.actualSets, "Подходы", 100);
-  const actualReps = optionalNonNegativeInt(data.actualReps, "Повторы", 1000);
+  let actualSets = optionalNonNegativeInt(data.actualSets, "Подходы", MAX_SETS);
+  let actualReps = optionalNonNegativeInt(data.actualReps, "Повторы", 1000);
+  const setDetails = data.isCompleted === true ? parseSetDetails(data.sets) : null;
+  if (setDetails) {
+    ({ weight: actualWeightKg, sets: actualSets, reps: actualReps } = summarizeSets(setDetails));
+  }
   if (todo.exercise_id) {
     const linkedExercise = await exercisesRepository.getExerciseById(Number(todo.exercise_id));
     if (linkedExercise && !exerciseAllowsExternalWeight(linkedExercise)) {
@@ -221,6 +248,8 @@ async function completeTodo(todoId, data, actor) {
   ) {
     actualWeightKg = null;
   }
+
+  if (setDetails && actualWeightKg == null) for (const s of setDetails) s.weight = null;
 
   let linkedName = null;
   if (todo.exercise_id) {
@@ -248,6 +277,7 @@ async function completeTodo(todoId, data, actor) {
       weightKg: actualWeightKg,
       sets: actualSets,
       reps: actualReps,
+      setDetails,
     });
   } else if (data.isCompleted === false) {
     const raw = String(data.sessionDate || data.session_date || "").trim().slice(0, 10);

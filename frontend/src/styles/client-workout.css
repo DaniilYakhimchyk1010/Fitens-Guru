@@ -1,0 +1,149 @@
+/*
+ * Экраны клиента: план дня, тренировка, отдых, итог (DESIGN_RULES.md, раздел 9).
+ */
+
+/* ---------- План дня ---------- */
+.fx-day-head { margin: var(--space-4) 0 var(--space-3); }
+.fx-day-head__title { margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 28px; }
+.fx-day-head p { margin: 2px 0 0; font-size: var(--text-sm); line-height: 20px; }
+.fx-day-note { margin: var(--space-4) 0 0; font-size: var(--text-sm); }
+.fx-rest-day { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-4) 0; }
+.fx-rest-day p { margin: 0; }
+
+.fx-missed { margin-top: var(--space-5); }
+.fx-missed__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.fx-missed__head h3 { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+
+.fx-ex-cards { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+button.fx-ex-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 72px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  box-shadow: none;
+}
+button.fx-ex-card:hover:not(:disabled) { background: var(--surface-soft); }
+button.fx-ex-card:disabled { opacity: 1; cursor: default; }
+.fx-ex-card__thumb {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-weight: 700;
+}
+.fx-ex-card__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.fx-ex-card__body { display: grid; gap: 2px; min-width: 0; }
+.fx-ex-card__body strong { font-size: var(--text-md); font-weight: 700; line-height: 22px; }
+.fx-ex-card__body .muted { font-size: var(--text-sm); font-weight: 400; line-height: 20px; }
+.fx-ex-card.is-done .fx-ex-card__body strong { color: var(--muted); }
+.fx-ex-card__check { display: grid; color: var(--accent); }
+
+/* Полоса недели: точка — есть тренировка, галочка — выполнена. */
+.week-strip__dot { position: relative; }
+.week-strip__day.is-planned .week-strip__dot { color: var(--text); }
+.week-strip__day.is-planned .week-strip__dot::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.week-strip__day.is-selected .week-strip__dot { color: var(--on-accent); }
+
+/* ---------- Тренировка ---------- */
+.lyfta-session { display: grid; gap: var(--space-3); }
+.lyfta-session__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.lyfta-session__bar h3 { margin: 0; font-size: var(--text-xl); font-weight: 700; }
+.lyfta-session__bar p { margin: 2px 0 0; font-size: var(--text-sm); }
+
+.fx-rest {
+  display: grid;
+  gap: var(--space-3);
+  overflow: hidden;
+  padding: 0 var(--space-3) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.fx-rest__track { height: 3px; margin: 0 calc(-1 * var(--space-3)); background: var(--surface-soft); }
+.fx-rest__track i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
+.fx-rest__main { display: flex; align-items: center; gap: var(--space-3); }
+.fx-rest__clock { font-size: var(--text-2xl); font-weight: 900; line-height: 34px; font-variant-numeric: tabular-nums; }
+.fx-rest__copy { display: grid; font-size: var(--text-sm); line-height: 20px; }
+.fx-rest__actions { display: grid; grid-template-columns: auto auto 1fr; gap: var(--space-2); }
+
+.fx-between-rest { display: grid; gap: var(--space-2); padding-top: var(--space-5); }
+.fx-between-rest h2 { margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 28px; }
+.fx-between-rest > p { margin: 0; }
+.fx-between-rest .fx-rest { margin: var(--space-4) 0 var(--space-2); }
+
+.fx-summary { display: grid; gap: var(--space-5); max-width: 480px; padding-top: var(--space-5); }
+.fx-summary h2 { margin: 0; font-size: var(--text-2xl); font-weight: 700; line-height: 34px; }
+.fx-summary dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
+.fx-summary dl > div { display: flex; flex-direction: column-reverse; }
+.fx-summary dt { color: var(--muted); font-size: var(--text-sm); }
+.fx-summary dd { margin: 0; font-size: var(--text-3xl); font-weight: 900; line-height: 40px; font-variant-numeric: tabular-nums; }
+
+/* Экран «процесса»: на телефоне без шапки и нижнего меню. */
+@media (max-width: 1023px) {
+  body.workout-active .fg-nav,
+  body.workout-active .fg-header { display: none; }
+  body.workout-active .app.app--mx {
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+  }
+  body.workout-active .lyfta-exercise-screen {
+    min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--space-5));
+  }
+  body.workout-active .lyfta-exercise-screen__footer { margin-top: auto; }
+}
+
+/* ---------- Активность ---------- */
+.fx-agenda-list li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+.fx-agenda-list li:first-child { border-top: 0; }
+.fx-agenda-list small { font-size: var(--text-sm); font-weight: 400; }
+.fx-agenda-list li { position: relative; padding-right: 32px; }
+.fx-agenda-list li > span { font-weight: 700; }
+.fx-agenda-list li.is-done > svg { position: absolute; top: 50%; right: 4px; translate: 0 -50%; color: var(--accent); }
+
+/* ---------- Профиль клиента ---------- */
+.client-profile .coach-profile-flat__photo { width: 112px; }
+.client-profile .coach-profile-flat__photo-box { aspect-ratio: 1; border-radius: 50%; }
+.client-profile__photo-hint { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--text-sm); text-align: center; }
+.workout-task-sets { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
+.client-profile__logout { justify-self: start; align-self: flex-start; margin-top: var(--space-4); }
+
+/* Лайм на экране подходов — только у отметки и главной кнопки. */
+.lyfta-exercise-screen__counter,
+.lyfta-exercise-screen .lyfta-ex__prev { color: var(--muted); }
+.lyfta-sets__row.is-current { border-color: var(--border-strong); background: var(--surface-soft); }
+.lyfta-sets__row.is-current .lyfta-sets__num { background: var(--surface); color: var(--text); }
+
+/* Календарь и список дня */
+.mx-cal__nav { border: 1px solid var(--border); background: transparent; color: var(--text); }
+.client-calendar-agenda__head h3 { font-size: var(--text-lg); font-weight: 700; }
+button.client-calendar-agenda__cta { width: auto; flex-shrink: 0; padding: 0; color: var(--text); font-size: var(--text-sm); font-weight: 700; text-decoration: none; }
+
+/* На широком экране подходы не растягиваются на всю ширину. */
+.lyfta-exercise-screen, .lyfta-session, .fx-between-rest { max-width: 720px; }
+.lyfta-sets__row--head .lyfta-sets__prev { text-align: left; }

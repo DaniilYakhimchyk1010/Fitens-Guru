@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { Button, EmptyState, Field, Sheet, SkeletonList, useUi } from "./ui";
+import { formatLog } from "../utils/workoutLog";
 import ShareAchievements from "./ShareAchievements";
-import { INT_INPUT_PROPS, digitsOnly, formatNumber } from "../utils/intInput";
+import { DECIMAL_INPUT_PROPS, decimalOnly, formatNumber } from "../utils/intInput";
 
 /**
  * Экран «Прогресс» клиента.
@@ -181,6 +182,8 @@ function BodySection({ metrics, onMetricAdded }) {
     () => Object.fromEntries(BODY_METRICS.map((m) => [m.key, seriesOf(metrics, m.key)])),
     [metrics]
   );
+  const filled = BODY_METRICS.filter((m) => series[m.key].length > 0);
+  const empty = BODY_METRICS.filter((m) => series[m.key].length === 0);
   const opened = BODY_METRICS.find((m) => m.key === openKey);
   const adding = BODY_METRICS.find((m) => m.key === addKey);
 
@@ -200,7 +203,7 @@ function BodySection({ metrics, onMetricAdded }) {
     try {
       await api.createMetric({ [adding.field]: Number(draft.value), metricDate: draft.date || null });
       setAddKey(null);
-      toast(`${adding.label}: ${draft.value} ${adding.unit} сохранено`);
+      toast(`${adding.label}: ${formatNumber(draft.value)} ${adding.unit}`);
       await onMetricAdded?.();
     } catch (err) {
       setError(err.message);
@@ -215,7 +218,7 @@ function BodySection({ metrics, onMetricAdded }) {
         <h2 id="progress-body-title" className="progress-section__title">Тело</h2>
       </div>
       <div className="progress-tiles">
-        {BODY_METRICS.map((m) => {
+        {filled.map((m) => {
           const pts = series[m.key];
           const last = pts[pts.length - 1];
           const change = pts.length > 1 ? last.value - pts[0].value : null;
@@ -224,23 +227,17 @@ function BodySection({ metrics, onMetricAdded }) {
               <button
                 type="button"
                 className="ui-raw progress-tile__main"
-                onClick={() => (last ? setOpenKey(m.key) : startAdd(m.key))}
-                aria-label={last ? `${m.label}: ${fmtNum(last.value)} ${m.unit}, открыть график` : `${m.label}: добавить первый замер`}
+                onClick={() => setOpenKey(m.key)}
+                aria-label={`${m.label}: ${fmtNum(last.value)} ${m.unit}, открыть график`}
               >
                 <span className="progress-tile__label">{m.label}</span>
                 <span className="progress-tile__value">
-                  {last ? (
-                    <>
-                      {fmtNum(last.value)} <small>{m.unit}</small>
-                    </>
-                  ) : (
-                    <span className="muted">—</span>
-                  )}
+                  {fmtNum(last.value)} <small>{m.unit}</small>
                 </span>
                 <span className="progress-tile__change">
-                  {change != null ? `${signed(change, m.unit)} со старта` : last ? shortDate(last.date) : "Добавить"}
+                  {change ? `${signed(change, m.unit)} с ${shortDate(pts[0].date)}` : shortDate(last.date)}
                 </span>
-                <Sparkline values={pts.slice(-12).map((p) => p.value)} />
+                {change ? <Sparkline values={pts.slice(-12).map((p) => p.value)} /> : null}
               </button>
               <Button variant="icon" className="progress-tile__add" aria-label={`Добавить замер: ${m.label}`} onClick={() => startAdd(m.key)}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -251,6 +248,18 @@ function BodySection({ metrics, onMetricAdded }) {
           );
         })}
       </div>
+      {empty.length > 0 ? (
+        <div className="progress-empty">
+          <p className="muted">{filled.length ? "Ещё можно записывать" : "Запишите первый замер, чтобы видеть изменения"}</p>
+          <div className="progress-empty__list">
+            {empty.map((m) => (
+              <Button key={m.key} variant="secondary" size="sm" onClick={() => startAdd(m.key)}>
+                {m.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <Sheet open={Boolean(opened)} onClose={() => setOpenKey(null)} title={opened?.label || ""}>
         {opened ? (
@@ -286,14 +295,14 @@ function BodySection({ metrics, onMetricAdded }) {
       >
         {adding ? (
           <form className="progress-add" onSubmit={save}>
-            <Field label={`${adding.label}, ${adding.unit}`} hint="Целое число" error={error}>
+            <Field label={`${adding.label}, ${adding.unit}`} error={error}>
               <input
-                {...INT_INPUT_PROPS}
+                {...DECIMAL_INPUT_PROPS}
                 autoFocus
-                value={draft.value}
+                value={draft.value.replace(".", ",")}
                 onChange={(e) => {
                   setError("");
-                  setDraft({ ...draft, value: digitsOnly(e.target.value) });
+                  setDraft({ ...draft, value: decimalOnly(e.target.value) });
                 }}
               />
             </Field>
@@ -319,6 +328,7 @@ function exerciseScoreLabel(ex, s) {
 }
 
 function sessionLine(s) {
+  if (s.details) return formatLog(s);
   const work = s.reps ? `${s.sets} × ${s.reps}` : `${s.sets} подх.`;
   return s.weight ? `${work}, ${formatNumber(s.weight)} кг` : `${work}, вес тела`;
 }
@@ -380,7 +390,7 @@ function StrengthSection({ clientScope, shareName }) {
             <div className="progress-stat">
               <span className="progress-stat__label">Объём недели</span>
               <span className="progress-stat__value">
-                {fmtNum(data.summary.volumeThisWeek)} <small>кг</small>
+                {fmtNum(Math.round(data.summary.volumeThisWeek))} <small>кг</small>
               </span>
               {volumeDelta != null ? (
                 <span className={`progress-stat__hint${volumeDelta > 0 ? " is-up" : ""}`}>

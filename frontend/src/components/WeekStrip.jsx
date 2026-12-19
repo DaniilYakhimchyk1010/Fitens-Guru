@@ -21,6 +21,7 @@ export default function WeekStrip({
   weekDates,
   selectedDate,
   isDayDone,
+  isDayPlanned,
   onSelectDate,
   title = "Эта неделя",
   onGoToday,
@@ -29,7 +30,7 @@ export default function WeekStrip({
     <section className="week-strip-card" aria-label={title}>
       <div className="week-strip-card__head">
         <h3 className="week-strip-card__title">{title}</h3>
-        {onGoToday ? (
+        {onGoToday && selectedDate && startOfLocalDay(selectedDate).getTime() !== startOfLocalDay(new Date()).getTime() ? (
           <button type="button" className="week-strip-card__today" onClick={onGoToday}>
             Сегодня
           </button>
@@ -38,6 +39,7 @@ export default function WeekStrip({
       <div className="week-strip">
         {weekDates.map((date) => {
           const done = Boolean(isDayDone?.(date));
+          const planned = !done && Boolean(isDayPlanned?.(date));
           const selected =
             selectedDate &&
             date.getFullYear() === selectedDate.getFullYear() &&
@@ -55,6 +57,7 @@ export default function WeekStrip({
               className={[
                 "week-strip__day",
                 done ? "is-done" : "",
+                planned ? "is-planned" : "",
                 selected ? "is-selected" : "",
                 isToday ? "is-today" : "",
               ]
@@ -62,7 +65,7 @@ export default function WeekStrip({
                 .join(" ")}
               onClick={() => onSelectDate?.(date)}
               aria-pressed={selected}
-              aria-label={`${DAY_LABELS[date.getDay()]}, ${date.getDate()}`}
+              aria-label={`${DAY_LABELS[date.getDay()]}, ${date.getDate()}${done ? ", выполнено" : planned ? ", есть тренировка" : ""}`}
             >
               <span className="week-strip__label">{DAY_LABELS[date.getDay()]}</span>
               <span className="week-strip__dot" aria-hidden="true">

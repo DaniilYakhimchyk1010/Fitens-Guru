@@ -1,15 +1,16 @@
 const pool = require("../db/pool");
 
+// Даты (DATE) отдаём строкой: объект Date из pg при переводе в JSON сдвигается на день из-за часового пояса.
 async function getTodosByClientId(clientId) {
   const query = `
     SELECT
       t.id,
       t.client_id,
       t.program_id,
-      t.valid_from,
-      t.valid_until,
+      to_char(t.valid_from, 'YYYY-MM-DD') AS valid_from,
+      to_char(t.valid_until, 'YYYY-MM-DD') AS valid_until,
       t.exercise_id,
-      t.planned_day,
+      to_char(t.planned_day, 'YYYY-MM-DD') AS planned_day,
       t.planned_weekday,
       t.title,
       t.description,
@@ -46,7 +47,23 @@ async function getTodosByClientId(clientId) {
           WHERE c.task_id = t.id
         ),
         '[]'::json
-      ) AS comments
+      ) AS comments,
+      COALESCE(
+        (
+          SELECT JSON_AGG(
+            JSON_BUILD_OBJECT('day', l.day, 'weight', l.weight_kg, 'sets', l.sets, 'reps', l.reps, 'details', l.set_details)
+            ORDER BY l.day DESC
+          )
+          FROM (
+            SELECT to_char(performed_on, 'YYYY-MM-DD') AS day, weight_kg, sets, reps, set_details
+            FROM workout_logs
+            WHERE task_id = t.id
+            ORDER BY performed_on DESC
+            LIMIT 60
+          ) l
+        ),
+        '[]'::json
+      ) AS logs
     FROM client_tasks t
     LEFT JOIN exercises e ON e.id = t.exercise_id
     WHERE t.client_id = $1
@@ -129,9 +146,9 @@ async function getTodoById(todoId) {
       t.exercise_name,
       t.exercise_id,
       t.planned_weekday,
-      t.planned_day,
-      t.valid_from,
-      t.valid_until,
+      to_char(t.planned_day, 'YYYY-MM-DD') AS planned_day,
+      to_char(t.valid_from, 'YYYY-MM-DD') AS valid_from,
+      to_char(t.valid_until, 'YYYY-MM-DD') AS valid_until,
       e.load_type AS exercise_load_type,
       e.muscle_group AS exercise_muscle_group
     FROM client_tasks t

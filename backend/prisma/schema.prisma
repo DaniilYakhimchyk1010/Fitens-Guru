@@ -354,6 +354,8 @@ model workout_logs {
   weight_kg     Decimal? @db.Decimal(6, 2)
   sets          Int?     @db.SmallInt
   reps          Int?     @db.SmallInt
+  /// Подходы по отдельности: [{ weight, reps }]; у старых записей NULL.
+  set_details   Json?
   created_at    DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([task_id, performed_on], map: "workout_logs_task_day_key")

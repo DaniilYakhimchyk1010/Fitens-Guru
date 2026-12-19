@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import WeekStrip from "./WeekStrip";
 import { exerciseAllowsExternalWeight } from "../constants/loadTypes";
 import { normalizeMediaUrl } from "../utils/mediaUrl";
 import { DECIMAL_INPUT_PROPS, INT_INPUT_PROPS, decimalOnly, digitsOnly, formatNumber } from "../utils/intInput";
+import { logForDay, formatLog, logSets, logVolume, previousLog } from "../utils/workoutLog";
+import { dayTitle } from "../utils/dateLabel";
 import { Button } from "./ui";
 import UserWorkoutsHub from "./workouts/UserWorkoutsHub";
-import { peekPendingWorkout } from "./workouts/workoutFormat";
+import { estimateMinutes, peekPendingWorkout, plural } from "./workouts/workoutFormat";
 
 const SECTIONS = [
   { id: "plan", label: "План" },
@@ -13,7 +15,6 @@ const SECTIONS = [
   { id: "public", label: "Общие" },
 ];
 
-const REST_PRESETS = [45, 60, 90, 120, 180];
 const REST_BETWEEN_SETS_DEFAULT = 90;
 const REST_BETWEEN_EXERCISES_DEFAULT = 120;
 
@@ -127,100 +128,109 @@ function buildSetsDraft(todo, existing, allowsWeight = true) {
   };
 }
 
-function aggregateSets(sets) {
-  const completed = (sets || []).filter((s) => s.done);
-  if (completed.length === 0) {
-    return { actualWeightKg: "", actualSets: "", actualReps: "" };
-  }
-  const last = completed[completed.length - 1];
-  return {
-    actualWeightKg: last.weightKg || "",
-    actualSets: String(completed.length),
-    actualReps: last.reps || "",
-  };
-}
-
-function previousForExercise(todo, allTodos) {
-  if (!todo) return null;
-  const candidates = (allTodos || []).filter((t) => {
-    if (String(t.id) === String(todo.id)) return false;
-    if (!t.is_completed) return false;
-    if (todo.exercise_id && t.exercise_id) {
-      return String(t.exercise_id) === String(todo.exercise_id);
-    }
-    return Boolean(todo.exercise_name) && t.exercise_name === todo.exercise_name;
-  });
-  if (candidates.length === 0) return null;
-  candidates.sort((a, b) => {
-    const da = a.completed_at ? new Date(a.completed_at).getTime() : 0;
-    const db = b.completed_at ? new Date(b.completed_at).getTime() : 0;
-    return db - da;
-  });
-  const prev = candidates[0];
-  return {
-    weightKg: prev.actual_weight_kg,
-    sets: prev.actual_sets,
-    reps: prev.actual_reps,
-  };
-}
-
 function currentSetIndex(sets) {
   const idx = (sets || []).findIndex((s) => !s.done);
   return idx;
 }
 
-function RestTimer({
-  label = "Отдых",
-  subtitle = "",
-  secondsLeft,
-  totalSeconds,
-  onSkip,
-  onAdd15,
-  onSub15,
-  onPreset,
-  activePreset,
-}) {
+const exercisesLabel = (n) => `${n} ${plural(n, "упражнение", "упражнения", "упражнений")}`;
+
+/** Примерная длительность упражнений, мин. */
+function estimateTodosMinutes(todos, exercises) {
+  return estimateMinutes(
+    todos.map((t) =>
+      isCardioTodo(t, exercises)
+        ? { loadType: "cardio", sets: 1, reps: cardioTargetSeconds(t) / 60 }
+        : { sets: t.planned_sets, reps: t.planned_reps }
+    )
+  );
+}
+
+export function CheckIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7" />
+    </svg>
+  );
+}
+
+/** Строка упражнения: миниатюра или номер, название, нагрузка или результат. */
+function ExerciseRow({ todo, index, meta, done, onClick }) {
+  const thumb = normalizeMediaUrl(todo.exercise_media_image_url);
+  return (
+    <li>
+      <button type="button" className={`fx-ex-card${done ? " is-done" : ""}`} onClick={onClick} disabled={!onClick}>
+        <span className="fx-ex-card__thumb" aria-hidden="true">
+          {thumb ? <img src={thumb} alt="" /> : <span>{index + 1}</span>}
+        </span>
+        <span className="fx-ex-card__body">
+          <strong>{todo.exercise_name || todo.title}</strong>
+          <span className="muted">{meta}</span>
+        </span>
+        {done ? (
+          <span className="fx-ex-card__check">
+            <CheckIcon />
+            <span className="visually-hidden">Выполнено</span>
+          </span>
+        ) : null}
+      </button>
+    </li>
+  );
+}
+
+function RestTimer({ label, subtitle = "", secondsLeft, totalSeconds, onSkip, onAdd15, onSub15 }) {
   const total = Math.max(totalSeconds || secondsLeft || 1, 1);
   const pct = Math.max(0, Math.min(100, Math.round((secondsLeft / total) * 100)));
   return (
-    <div className="fx-timer fx-timer--rest" role="status" aria-live="polite">
-      <div className="fx-timer__main">
-        <div
-          className="fx-timer__ring"
-          style={{ "--progress": `${pct}%` }}
-          aria-hidden="true"
-        >
-          <span>{formatClock(secondsLeft)}</span>
-        </div>
-        <div className="fx-timer__copy">
-          <p className="fx-timer__label">{label}</p>
-          {subtitle ? <p className="muted fx-timer__sub">{subtitle}</p> : null}
-        </div>
+    <div className="fx-rest" role="group" aria-label={label}>
+      <div className="fx-rest__track" aria-hidden="true">
+        <i style={{ width: `${pct}%` }} />
       </div>
-      <div className="fx-timer__presets" role="group" aria-label="Длительность отдыха">
-        {REST_PRESETS.map((sec) => (
-          <button
-            key={sec}
-            type="button"
-            className={`fx-timer__chip${Number(activePreset) === sec ? " is-on" : ""}`}
-            onClick={() => onPreset?.(sec)}
-          >
-            {sec < 60 ? `${sec} с` : `${formatNumber(sec / 60)} мин`}
-          </button>
-        ))}
+      <div className="fx-rest__main">
+        <span className="fx-rest__clock" role="timer">{formatClock(secondsLeft)}</span>
+        <span className="fx-rest__copy">
+          <strong>{label}</strong>
+          {subtitle ? <span className="muted">{subtitle}</span> : null}
+        </span>
       </div>
-      <div className="fx-timer__actions">
-        <button type="button" className="fx-timer__ghost" onClick={onSub15}>
-          −15
+      <div className="fx-rest__actions">
+        <button type="button" className="fx-timer__ghost" onClick={onSub15} aria-label="Меньше на 15 секунд">
+          −15 с
         </button>
-        <button type="button" className="fx-timer__ghost" onClick={onAdd15}>
-          +15
+        <button type="button" className="fx-timer__ghost" onClick={onAdd15} aria-label="Больше на 15 секунд">
+          +15 с
         </button>
-        <button type="button" className="client-workout-submit-btn fx-timer__skip" onClick={onSkip}>
+        <button type="button" className="fx-timer__ghost fx-rest__skip" onClick={onSkip}>
           Пропустить
         </button>
       </div>
     </div>
+  );
+}
+
+/** Итог тренировки после последнего упражнения или кнопки «Завершить». */
+function WorkoutSummary({ summary, onClose }) {
+  const facts = [
+    { label: plural(summary.exercises, "Упражнение", "Упражнения", "Упражнений"), value: summary.exercises },
+    summary.sets ? { label: plural(summary.sets, "Подход", "Подхода", "Подходов"), value: summary.sets } : null,
+    summary.volume ? { label: "Поднято, кг", value: formatNumber(Math.round(summary.volume)) } : null,
+    { label: plural(summary.minutes, "Минута", "Минуты", "Минут"), value: summary.minutes },
+  ].filter(Boolean);
+  return (
+    <section className="fx-summary" aria-labelledby="fx-summary-title">
+      <h2 id="fx-summary-title">Тренировка завершена</h2>
+      <dl>
+        {facts.map((f) => (
+          <div key={f.label}>
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <Button variant="primary" block onClick={onClose}>
+        Готово
+      </Button>
+    </section>
   );
 }
 
@@ -267,7 +277,7 @@ function CardioTimer({
       </div>
       {!done && canFinish ? (
         <button type="button" className="link-btn" onClick={onFinish}>
-          Завершить досрочно
+          Закончить раньше
         </button>
       ) : null}
     </div>
@@ -277,14 +287,16 @@ function CardioTimer({
 export default function ClientWorkoutHub({
   weekDates,
   selectedCalendarDate,
-  selectedDateLabel,
+  selectedDay,
   isDayDone,
+  isDayPlanned,
+  nextWorkoutTitle = "",
+  hasCoach = false,
   onSelectDate,
   onGoToday,
-  todos,
+  todos: dayTodos,
+  missedTodos = [],
   allTodos = [],
-  selectedTrainingWeekday,
-  onSelectTrainingWeekday,
   isFutureDate,
   todoDrafts,
   onTodoDraftChange,
@@ -295,15 +307,16 @@ export default function ClientWorkoutHub({
   canSelfPlan = false,
   exercises = [],
   onPlanChanged,
-  greetingName = "",
-  greetingLine = "Здравствуйте",
 }) {
   const [sessionActive, setSessionActive] = useState(false);
   const [activeExerciseId, setActiveExerciseId] = useState("");
   const [restSeconds, setRestSeconds] = useState(0);
   const [restTotal, setRestTotal] = useState(REST_BETWEEN_SETS_DEFAULT);
   const [restPhase, setRestPhase] = useState(null); // set | exercise
-  const [restPreset, setRestPreset] = useState(REST_BETWEEN_SETS_DEFAULT);
+  // Отдых между подходами, который выбрал человек: −15 и +15 запоминаются до конца тренировки.
+  const [setRest, setSetRest] = useState(REST_BETWEEN_SETS_DEFAULT);
+  const [summary, setSummary] = useState(null);
+  const session = useRef({ startedAt: 0, exercises: 0, sets: 0, volume: 0 });
   const [queuedExerciseId, setQueuedExerciseId] = useState("");
   const [cardioLeft, setCardioLeft] = useState(0);
   const [cardioTotal, setCardioTotal] = useState(0);
@@ -313,6 +326,12 @@ export default function ClientWorkoutHub({
   const [creating, setCreating] = useState(false);
   const stopCreating = useCallback(() => setCreating(false), []);
 
+  // Пропущенные упражнения — отдельная тренировка: выполненные сразу уходят в план дня, поэтому держим их id.
+  const [missedIds, setMissedIds] = useState(null);
+  const todos = useMemo(
+    () => (missedIds ? allTodos.filter((t) => missedIds.includes(t.id)) : dayTodos),
+    [missedIds, allTodos, dayTodos]
+  );
   const pendingTodos = useMemo(
     () => todos.filter((t) => !isTodoDone(t)),
     [todos, isTodoDone]
@@ -320,6 +339,15 @@ export default function ClientWorkoutHub({
   const doneCount = todos.length - pendingTodos.length;
   const planPct =
     todos.length === 0 ? 0 : Math.round((doneCount / todos.length) * 100);
+  const doneMeta = (todo) => {
+    const log = logForDay(todo, selectedDay);
+    if (isCardioTodo(todo, exercises)) return `${fmt(log?.reps ?? todo.actual_reps)} мин`;
+    return formatLog(log || { weight: todo.actual_weight_kg, sets: todo.actual_sets, reps: todo.actual_reps });
+  };
+  const planMeta = (todo) =>
+    isCardioTodo(todo, exercises)
+      ? `${formatNumber(Math.round(cardioTargetSeconds(todo) / 60))} мин`
+      : planLine(todo, isBodyweightTodo(todo, exercises));
   const canStart =
     !isFutureDate && pendingTodos.some((t) => canCompleteTodo(t));
 
@@ -365,14 +393,16 @@ export default function ClientWorkoutHub({
   }, [cardioRunning, cardioLeft > 0]);
 
   useEffect(() => {
-    setSessionActive(false);
-    setActiveExerciseId("");
-    setRestSeconds(0);
-    setRestPhase(null);
-    setQueuedExerciseId("");
-    setCardioRunning(false);
-    setCardioLeft(0);
-  }, [selectedDateLabel]);
+    resetSession();
+    setSummary(null);
+  }, [selectedDay]);
+
+  // Во время тренировки меню и шапка не нужны: экран занимают подходы (DESIGN_RULES.md, 5.2).
+  useEffect(() => {
+    document.body.classList.toggle("workout-active", sessionActive);
+    window.scrollTo(0, 0);
+    return () => document.body.classList.remove("workout-active");
+  }, [sessionActive, activeExerciseId]);
 
   useEffect(() => {
     if (restSeconds > 0 || !queuedExerciseId || restPhase !== "exercise") return;
@@ -384,11 +414,10 @@ export default function ClientWorkoutHub({
   }, [restSeconds, queuedExerciseId, restPhase]);
 
   function startRest(phase, seconds, nextTodo = null) {
-    const sec = Math.max(15, Number(seconds) || restPreset);
+    const sec = Math.max(15, Number(seconds) || REST_BETWEEN_SETS_DEFAULT);
     setRestPhase(phase);
     setRestTotal(sec);
     setRestSeconds(sec);
-    setRestPreset(sec);
     setQueuedExerciseId(nextTodo ? String(nextTodo.id) : "");
   }
 
@@ -405,17 +434,10 @@ export default function ClientWorkoutHub({
   }
 
   function adjustRest(delta) {
-    setRestSeconds((s) => {
-      const next = Math.max(0, s + delta);
-      setRestTotal((t) => Math.max(next, t, 15));
-      return next;
-    });
-  }
-
-  function applyRestPreset(sec) {
-    setRestPreset(sec);
-    setRestTotal(sec);
-    setRestSeconds(sec);
+    const next = Math.max(0, restSeconds + delta);
+    setRestSeconds(next);
+    setRestTotal((t) => Math.max(next, t + delta, 15));
+    if (restPhase === "set") setSetRest((s) => Math.min(600, Math.max(15, s + delta)));
   }
 
   function ensureSets(todo) {
@@ -434,8 +456,7 @@ export default function ClientWorkoutHub({
     const sets = draft.sets.map((row, i) =>
       i === setIndex ? { ...row, ...patch } : row
     );
-    const agg = aggregateSets(sets);
-    onTodoDraftChange(todo.id, { ...draft, sets, ...agg });
+    onTodoDraftChange(todo.id, { ...draft, sets });
   }
 
   function toggleSetDone(todo, setIndex) {
@@ -445,8 +466,11 @@ export default function ClientWorkoutHub({
     updateSet(todo, setIndex, { done: nextDone });
     if (nextDone) {
       const remaining = draft.sets.filter((s, i) => i !== setIndex && !s.done).length;
-      if (remaining > 0) {
-        startRest("set", restPreset || REST_BETWEEN_SETS_DEFAULT);
+      if (remaining === 0) {
+        setRestSeconds(0);
+        setRestPhase(null);
+      } else {
+        startRest("set", setRest);
       }
     }
   }
@@ -478,16 +502,18 @@ export default function ClientWorkoutHub({
     setCardioRunning(false);
   }
 
-  function startSession() {
-    if (!canStart) return;
+  function startSession(list, ids = null) {
+    const first = list.find((t) => canCompleteTodo(t));
+    if (!first) return;
+    setMissedIds(ids);
+    session.current = { startedAt: Date.now(), exercises: 0, sets: 0, volume: 0 };
     setSessionActive(true);
-    const first = pendingTodos.find((t) => canCompleteTodo(t));
-    if (first) openExercise(first);
-    else setActiveExerciseId("");
+    openExercise(first);
   }
 
-  function endSession() {
+  function resetSession() {
     setSessionActive(false);
+    setMissedIds(null);
     setActiveExerciseId("");
     setRestSeconds(0);
     setRestPhase(null);
@@ -496,21 +522,32 @@ export default function ClientWorkoutHub({
     setCardioLeft(0);
   }
 
-  async function finishExercise(todo) {
-    if (isCardioTodo(todo, exercises)) {
-      const minutes = Math.max(1, Math.round((cardioTotal || cardioTargetSeconds(todo)) / 60));
-      onTodoDraftChange(todo.id, {
-        actualWeightKg: "",
-        actualSets: "1",
-        actualReps: String(minutes),
-        sets: [{ weightKg: "", reps: String(minutes), done: true }],
-      });
-    } else {
-      const draft = ensureSets(todo);
-      const agg = aggregateSets(draft.sets);
-      onTodoDraftChange(todo.id, { ...draft, ...agg });
+  /** Закончить тренировку: если что-то выполнено, показать итог. */
+  function endSession() {
+    const { startedAt, ...done } = session.current;
+    resetSession();
+    if (done.exercises > 0) {
+      setSummary({ ...done, minutes: Math.max(1, Math.round((Date.now() - startedAt) / 60000)) });
     }
-    await onCompleteTodo(todo.id);
+  }
+
+  async function finishExercise(todo) {
+    let result;
+    if (isCardioTodo(todo, exercises)) {
+      // Считаем время, которое человек действительно занимался, а не весь план.
+      const worked = (cardioTotal || cardioTargetSeconds(todo)) - cardioLeft;
+      result = { actualSets: 1, actualReps: Math.max(1, Math.round(worked / 60)) };
+    } else {
+      const done = ensureSets(todo).sets.filter((s) => s.done);
+      result = { sets: done.map((s) => ({ weightKg: s.weightKg || null, reps: s.reps || null })) };
+    }
+    if (!(await onCompleteTodo(todo.id, result))) return;
+    const s = session.current;
+    s.exercises += 1;
+    if (result.sets) {
+      s.sets += result.sets.length;
+      s.volume += logVolume({ details: result.sets.map((x) => ({ weight: x.weightKg, reps: x.reps })) });
+    }
     setCardioRunning(false);
     setCardioLeft(0);
     const next = pendingTodos.find(
@@ -524,9 +561,7 @@ export default function ClientWorkoutHub({
         next
       );
     } else {
-      setActiveExerciseId("");
-      setRestSeconds(0);
-      setRestPhase(null);
+      endSession();
     }
   }
 
@@ -539,12 +574,8 @@ export default function ClientWorkoutHub({
 
   return (
     <div id="app-section-workouts" className="client-hub lyfta-hub fx-home">
-      {!showExerciseScreen ? (
+      {!showExerciseScreen && !summary ? (
         <>
-          <header className="fx-home__hello">
-            <p className="fx-home__greet">{greetingLine}</p>
-            <h2 className="fx-home__name">{greetingName || "Атлет"}</h2>
-          </header>
           {!sessionActive ? (
             <div className="uw-tabs" role="tablist" aria-label="Тренировки">
               {SECTIONS.map((s) => (
@@ -561,11 +592,12 @@ export default function ClientWorkoutHub({
               ))}
             </div>
           ) : null}
-          {section === "plan" ? (
+          {section === "plan" && !sessionActive ? (
             <WeekStrip
               weekDates={weekDates}
               selectedDate={selectedCalendarDate}
               isDayDone={isDayDone}
+              isDayPlanned={isDayPlanned}
               onSelectDate={onSelectDate}
               onGoToday={onGoToday}
               title="Неделя"
@@ -574,7 +606,9 @@ export default function ClientWorkoutHub({
         </>
       ) : null}
 
-      {section !== "plan" ? (
+      {summary ? (
+        <WorkoutSummary summary={summary} onClose={() => setSummary(null)} />
+      ) : section !== "plan" ? (
         <UserWorkoutsHub
           section={section}
           onSectionChange={setSection}
@@ -586,30 +620,29 @@ export default function ClientWorkoutHub({
         />
       ) : !sessionActive ? (
         <section className="lyfta-home" aria-label="Старт тренировки">
-          <div className="fx-section-head">
-            <h3 className="fx-section-title">План</h3>
-            <span className="fx-section-meta">{selectedDateLabel}</span>
+          <div className="fx-day-head">
+            <h2 className="fx-day-head__title">{dayTitle(selectedCalendarDate)}</h2>
+            {todos.length > 0 ? (
+              <p className="muted">
+                {pendingTodos.length === 0
+                  ? `Тренировка выполнена: ${exercisesLabel(todos.length)}`
+                  : doneCount > 0
+                    ? `Осталось ${exercisesLabel(pendingTodos.length)}`
+                    : `${exercisesLabel(todos.length)}, около ${estimateTodosMinutes(todos, exercises)} мин`}
+              </p>
+            ) : null}
           </div>
 
-          {todos.length > 0 ? (
-            <div className="fx-progress-banner" aria-label="Выполнено за день">
-              <div className="fx-progress-banner__top">
-                <div>
-                  <p className="fx-progress-banner__label">Выполнено</p>
-                  <strong>
-                    {doneCount} из {todos.length}
-                  </strong>
-                </div>
-              </div>
-              <div className="fx-progress-banner__track" aria-hidden="true">
-                <i style={{ width: `${planPct}%` }} />
-              </div>
-            </div>
-          ) : null}
-
           {todos.length === 0 ? (
-            <div className="uw-hub">
-              <p className="muted fx-empty">На этот день упражнений нет.</p>
+            <div className="fx-rest-day">
+              <p>
+                {nextWorkoutTitle
+                  ? "Тренировки в этот день нет"
+                  : hasCoach && !canSelfPlan
+                    ? "Тренер ещё не составил план"
+                    : "Плана пока нет"}
+              </p>
+              {nextWorkoutTitle ? <p className="muted">Следующая: {nextWorkoutTitle}</p> : null}
               {canSelfPlan ? (
                 <div className="uw-toolbar">
                   <Button
@@ -628,89 +661,72 @@ export default function ClientWorkoutHub({
             <ul className="fx-ex-cards">
               {todos.map((todo, index) => {
                 const done = isTodoDone(todo);
-                const cardio = isCardioTodo(todo, exercises);
-                const bodyweight = isBodyweightTodo(todo, exercises);
-                const thumb = normalizeMediaUrl(todo.exercise_media_image_url);
-                const meta = cardio
-                  ? `Кардио, ${formatClock(cardioTargetSeconds(todo))}`
-                  : planLine(todo, bodyweight);
                 return (
-                  <li key={todo.id}>
-                    <button
-                      type="button"
-                      className={`fx-ex-card${done ? " is-done" : ""}${
-                        cardio ? " is-cardio" : ""
-                      }`}
-                      onClick={() =>
-                        todo.exercise_id ? onOpenInstruction(todo) : undefined
-                      }
-                    >
-                      <span className="fx-ex-card__thumb" aria-hidden="true">
-                        {thumb ? (
-                          <img src={thumb} alt="" />
-                        ) : (
-                          <span>{done ? "✓" : index + 1}</span>
-                        )}
-                      </span>
-                      <span className="fx-ex-card__body">
-                        <strong>{todo.exercise_name || todo.title}</strong>
-                        <span className="muted">{meta}</span>
-                        <span className="fx-ex-card__bar" aria-hidden="true">
-                          <i style={{ width: done ? "100%" : "0%" }} />
-                        </span>
-                      </span>
-                      <span className="fx-ex-card__tag">
-                        {done ? "Готово" : cardio ? "Кардио" : bodyweight ? "Вес тела" : "Сила"}
-                      </span>
-                    </button>
-                  </li>
+                  <ExerciseRow
+                    key={todo.id}
+                    todo={todo}
+                    index={index}
+                    done={done}
+                    meta={done ? doneMeta(todo) : planMeta(todo)}
+                    onClick={todo.exercise_id ? () => onOpenInstruction(todo) : undefined}
+                  />
                 );
               })}
             </ul>
           )}
 
-          {todos.length > 0 ? (
-            <div className="fx-home__cta">
-              <button
-                type="button"
-                className="client-workout-submit-btn lyfta-home__start"
-                disabled={!canStart}
-                onClick={startSession}
-              >
-                {canStart
-                  ? doneCount > 0
-                    ? "Продолжить"
-                    : "Начать тренировку"
-                  : isFutureDate
-                    ? "Начать можно в день тренировки"
-                    : pendingTodos.length === 0
-                      ? "Тренировка выполнена"
-                      : "Недоступно в этот день"}
-              </button>
-            </div>
+          {missedTodos.length > 0 ? (
+            <section className="fx-missed" aria-labelledby="fx-missed-title">
+              <div className="fx-missed__head">
+                <h3 id="fx-missed-title">Пропущено раньше</h3>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => startSession(missedTodos, missedTodos.map((t) => t.id))}
+                >
+                  Выполнить
+                </Button>
+              </div>
+              <ul className="fx-ex-cards">
+                {missedTodos.map((todo, index) => (
+                  <ExerciseRow
+                    key={todo.id}
+                    todo={todo}
+                    index={index}
+                    meta={planMeta(todo)}
+                    onClick={todo.exercise_id ? () => onOpenInstruction(todo) : undefined}
+                  />
+                ))}
+              </ul>
+            </section>
           ) : null}
 
+          {canStart ? (
+            <div className="fx-home__cta">
+              <button type="button" className="client-workout-submit-btn lyfta-home__start" onClick={() => startSession(pendingTodos)}>
+                {doneCount > 0 ? "Продолжить тренировку" : "Начать тренировку"}
+              </button>
+            </div>
+          ) : isFutureDate && todos.length > 0 ? (
+            <p className="muted fx-day-note">Отметить упражнения можно будет в день тренировки.</p>
+          ) : null}
         </section>
       ) : showBetweenExerciseRest ? (
         <section className="fx-between-rest" aria-label="Отдых между упражнениями">
+          <p className="muted">Дальше</p>
+          <h2>{queuedTodo ? queuedTodo.exercise_name || queuedTodo.title : "Следующее упражнение"}</h2>
+          {queuedTodo ? <p className="muted">{planMeta(queuedTodo)}</p> : null}
           <RestTimer
-            label="Отдых между упражнениями"
-            subtitle={
-              queuedTodo
-                ? `Далее: ${queuedTodo.exercise_name || queuedTodo.title}`
-                : "Следующее упражнение"
-            }
+            label="Отдых"
             secondsLeft={restSeconds}
             totalSeconds={restTotal}
-            activePreset={restPreset}
             onSkip={skipRest}
             onAdd15={() => adjustRest(15)}
             onSub15={() => adjustRest(-15)}
-            onPreset={applyRestPreset}
           />
-          <button type="button" className="link-btn" onClick={endSession}>
+          <Button variant="text" muted onClick={endSession}>
             Завершить тренировку
-          </button>
+          </Button>
         </section>
       ) : showExerciseScreen ? (
         <ExerciseScreen
@@ -727,15 +743,14 @@ export default function ClientWorkoutHub({
               todoAllowsExternalWeight(activeTodo, exercises)
             )
           }
-          prev={previousForExercise(activeTodo, allTodos)}
+          result={doneMeta(activeTodo)}
+          prev={previousLog(activeTodo, allTodos, selectedDay)}
           restSeconds={restSeconds}
           restTotal={restTotal}
-          restPreset={restPreset}
           restPhase={restPhase}
           onSkipRest={skipRest}
           onAddRest15={() => adjustRest(15)}
           onSubRest15={() => adjustRest(-15)}
-          onRestPreset={applyRestPreset}
           cardioLeft={cardioLeft}
           cardioTotal={cardioTotal}
           cardioRunning={cardioRunning}
@@ -767,56 +782,29 @@ export default function ClientWorkoutHub({
             </button>
           </header>
 
-          <div className="fx-progress-banner fx-progress-banner--compact">
-            <div className="fx-progress-banner__track" aria-hidden="true">
-              <i style={{ width: `${planPct}%` }} />
-            </div>
+          <div className="fx-progress-banner__track" aria-hidden="true">
+            <i style={{ width: `${planPct}%` }} />
           </div>
 
           <ul className="fx-ex-cards">
             {todos.map((todo, index) => {
               const done = isTodoDone(todo);
-              const cardio = isCardioTodo(todo, exercises);
-              const draft = todoDrafts[todo.id] || {};
-              const setsDone = Array.isArray(draft.sets)
-                ? draft.sets.filter((s) => s.done).length
-                : 0;
-              const setsTotal = setCountForTodo(todo);
-              const thumb = normalizeMediaUrl(todo.exercise_media_image_url);
-              const meta = cardio
-                ? `Кардио, ${formatClock(cardioTargetSeconds(todo))}`
-                : done
-                  ? setsByReps(todo.actual_sets, todo.actual_reps)
-                  : setsDone > 0
-                    ? `Подходы: ${setsDone} из ${setsTotal}`
-                    : planLine(todo, isBodyweightTodo(todo, exercises));
-              const barPct = done
-                ? 100
-                : cardio
-                  ? 0
-                  : Math.round((setsDone / Math.max(setsTotal, 1)) * 100);
+              const setsDone = (todoDrafts[todo.id]?.sets || []).filter((s) => s.done).length;
               return (
-                <li key={todo.id}>
-                  <button
-                    type="button"
-                    className={`fx-ex-card${done ? " is-done" : ""}${
-                      cardio ? " is-cardio" : ""
-                    }`}
-                    onClick={() => openExercise(todo)}
-                  >
-                    <span className="fx-ex-card__thumb" aria-hidden="true">
-                      {thumb ? <img src={thumb} alt="" /> : <span>{done ? "✓" : index + 1}</span>}
-                    </span>
-                    <span className="fx-ex-card__body">
-                      <strong>{todo.exercise_name || todo.title}</strong>
-                      <span className="muted">{meta}</span>
-                      <span className="fx-ex-card__bar" aria-hidden="true">
-                        <i style={{ width: `${barPct}%` }} />
-                      </span>
-                    </span>
-                    <span className="fx-ex-card__tag">{done ? "Готово" : "Открыть"}</span>
-                  </button>
-                </li>
+                <ExerciseRow
+                  key={todo.id}
+                  todo={todo}
+                  index={index}
+                  done={done}
+                  meta={
+                    done
+                      ? doneMeta(todo)
+                      : setsDone > 0
+                        ? `Выполнено подходов: ${setsDone} из ${setCountForTodo(todo)}`
+                        : planMeta(todo)
+                  }
+                  onClick={() => openExercise(todo)}
+                />
               );
             })}
           </ul>
@@ -834,15 +822,14 @@ function ExerciseScreen({
   isCardio = false,
   allowsWeight = true,
   draft,
+  result,
   prev,
   restSeconds,
   restTotal,
-  restPreset,
   restPhase,
   onSkipRest,
   onAddRest15,
   onSubRest15,
-  onRestPreset,
   cardioLeft,
   cardioTotal,
   cardioRunning,
@@ -865,13 +852,13 @@ function ExerciseScreen({
   const hasVideo = Boolean(todo.exercise_media_video_url);
   const hasMedia = hasImage || hasVideo;
   const showSetRest = restSeconds > 0 && restPhase === "set" && !done;
-  const cardioReady = isCardio && (cardioLeft <= 0 || done);
+  const prevSets = logSets(prev);
 
   return (
     <section className="lyfta-exercise-screen" aria-label={title}>
       <header className="lyfta-exercise-screen__head">
         <button type="button" className="lyfta-exercise-screen__back" onClick={onBack}>
-          ← К списку
+          ← Все упражнения
         </button>
         <div className="lyfta-exercise-screen__titles">
           <h3>{title}</h3>
@@ -879,7 +866,7 @@ function ExerciseScreen({
             {done
               ? "Выполнено"
               : isCardio
-                ? `Кардио, ${formatClock(cardioTotal)}`
+                ? "Кардио"
                 : allSetsDone
                   ? "Все подходы выполнены"
                   : `Подход ${doneSets + 1} из ${sets.length || setCountForTodo(todo)}`}
@@ -909,9 +896,7 @@ function ExerciseScreen({
         {prev ? (
           <span className="lyfta-ex__prev">
             Прошлый раз:{" "}
-            {allowsWeight
-              ? `${fmt(prev.weightKg, "кг")} × ${fmt(prev.reps)}`
-              : `${fmt(prev.reps)} повт.`}
+            {isCardio ? `${fmt(prev.reps)} мин` : formatLog(prev)}
           </span>
         ) : null}
       </div>
@@ -935,13 +920,7 @@ function ExerciseScreen({
         {done ? (
           <div className="lyfta-exercise-screen__done-card">
             <p className="label">Результат</p>
-            <p>
-              {isCardio
-                ? `${fmt(todo.actual_reps, "мин")}`
-                : allowsWeight
-                  ? `${setsByReps(todo.actual_sets, todo.actual_reps)}, ${fmt(todo.actual_weight_kg, "кг")}`
-                  : `${setsByReps(todo.actual_sets, todo.actual_reps)}, вес тела`}
-            </p>
+            <p>{result}</p>
           </div>
         ) : isCardio ? (
           <CardioTimer
@@ -981,10 +960,10 @@ function ExerciseScreen({
                 >
                   <span className="lyfta-sets__num">{idx + 1}</span>
                   <span className="muted lyfta-sets__prev">
-                    {prev
+                    {prevSets[idx]
                       ? allowsWeight
-                        ? `${fmt(prev.weightKg)} × ${fmt(prev.reps)}`
-                        : `${fmt(prev.reps)}`
+                        ? `${fmt(prevSets[idx].weight)} × ${fmt(prevSets[idx].reps)}`
+                        : fmt(prevSets[idx].reps)
                       : "—"}
                   </span>
                   {allowsWeight ? (
@@ -992,7 +971,7 @@ function ExerciseScreen({
                       {...DECIMAL_INPUT_PROPS}
                       aria-label={`Вес подхода ${idx + 1}, кг`}
                       value={String(row.weightKg ?? "").replace(".", ",")}
-                      disabled={!canComplete || showSetRest}
+                      disabled={!canComplete}
                       onChange={(e) => onUpdateSet(idx, { weightKg: decimalOnly(e.target.value) })}
                     />
                   ) : null}
@@ -1001,7 +980,7 @@ function ExerciseScreen({
                     min="0"
                     aria-label={`Повторы подхода ${idx + 1}`}
                     value={row.reps}
-                    disabled={!canComplete || showSetRest}
+                    disabled={!canComplete}
                     onChange={(e) => onUpdateSet(idx, { reps: digitsOnly(e.target.value) })}
                   />
                   <button
@@ -1009,12 +988,10 @@ function ExerciseScreen({
                     className={`lyfta-sets__check${row.done ? " is-on" : ""}`}
                     aria-pressed={row.done}
                     aria-label={`Подход ${idx + 1} выполнен`}
-                    disabled={!canComplete || showSetRest}
+                    disabled={!canComplete}
                     onClick={() => onToggleSet(idx)}
                   >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M5 12.5l4.5 4.5L19 7" />
-                    </svg>
+                    <CheckIcon />
                   </button>
                 </div>
               );
@@ -1037,20 +1014,18 @@ function ExerciseScreen({
       <footer className="lyfta-exercise-screen__footer">
         {showSetRest ? (
           <RestTimer
-            label="Отдых между подходами"
+            label="Отдых"
             subtitle={`Дальше подход ${doneSets + 1}`}
             secondsLeft={restSeconds}
             totalSeconds={restTotal}
-            activePreset={restPreset}
             onSkip={onSkipRest}
             onAdd15={onAddRest15}
             onSub15={onSubRest15}
-            onPreset={onRestPreset}
           />
         ) : null}
         {done ? (
           <button type="button" className="client-workout-submit-btn" onClick={onBack}>
-            К списку
+            Все упражнения
           </button>
         ) : isCardio ? (
           null
@@ -1060,7 +1035,7 @@ function ExerciseScreen({
             className={`client-workout-submit-btn${
               allSetsDone ? " lyfta-exercise-screen__finish--ready" : ""
             }`}
-            disabled={!canComplete || !hasAnyDone || showSetRest}
+            disabled={!canComplete || !hasAnyDone}
             onClick={onFinish}
           >
             Завершить упражнение

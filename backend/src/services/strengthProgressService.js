@@ -35,6 +35,10 @@ function buildStrengthProgress(rows, todayYmd) {
     const weight = num(r.weight_kg);
     const sets = num(r.sets) || 1;
     const reps = num(r.reps);
+    // У старых записей подходов по отдельности нет: считаем их одинаковыми.
+    const details = Array.isArray(r.set_details) && r.set_details.length ? r.set_details : null;
+    const each = details || Array.from({ length: sets }, () => ({ weight, reps }));
+    const sum = (f) => each.reduce((total, s) => total + f(s), 0);
     const date = r.performed_on;
     workoutDays.add(date);
     const key = r.exercise_id ? `id:${r.exercise_id}` : `name:${String(r.exercise_name).toLowerCase()}`;
@@ -52,9 +56,10 @@ function buildStrengthProgress(rows, todayYmd) {
       weight,
       sets,
       reps,
-      volume: weight && reps ? weight * sets * reps : 0,
-      totalReps: reps ? sets * reps : 0,
-      e1rm: estimate1rm(weight, reps),
+      details,
+      volume: Math.round(sum((s) => (s.weight || 0) * (s.reps || 0)) * 100) / 100,
+      totalReps: sum((s) => s.reps || 0),
+      e1rm: Math.max(0, ...each.map((s) => estimate1rm(s.weight, s.reps) || 0)) || null,
     });
   }
 

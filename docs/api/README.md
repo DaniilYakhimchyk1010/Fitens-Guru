@@ -104,7 +104,7 @@
 |-------|------|----------|
 | GET | `/` | Список задач (фильтры по клиенту/дню) |
 | POST | `/` | Создать задачу(и): только тренер и администратор. Клиент добавляет в план свои тренировки через `/api/user-workouts/:id/schedule` |
-| PATCH | `/:id/complete` | Отметить выполнение / факт |
+| PATCH | `/:id/complete` | Отметить выполнение. Тело: `isCompleted`, `sessionDate` (ГГГГ-ММ-ДД) и `sets: [{ weightKg, reps }]` — сводка считается по самому тяжёлому подходу. Без `sets` берутся `actualWeightKg`, `actualSets`, `actualReps` |
 | PATCH | `/:id/coach-comment` | Комментарий тренера |
 | DELETE | `/:id` | Удалить |
 | GET | `/training-days` | Дни тренировок |
