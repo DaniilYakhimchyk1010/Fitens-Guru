@@ -1,61 +1,51 @@
-const pool = require("../db/pool");
+const { prisma, toId, toPgRow } = require("../db/prisma");
+
+const PROFILE_SELECT = {
+  photo_url: true,
+  training_goal: true,
+  height_cm: true,
+  weight_kg: true,
+  notes: true,
+  updated_at: true,
+};
+const EMPTY_PROFILE = Object.fromEntries(Object.keys(PROFILE_SELECT).map((key) => [key, null]));
 
 async function getClientProfile(userId) {
-  const query = `
-    SELECT
-      u.id AS user_id,
-      u.email,
-      u.first_name,
-      u.last_name,
-      u.birth_date,
-      u.gender,
-      cp.photo_url,
-      cp.training_goal,
-      cp.height_cm,
-      cp.weight_kg,
-      cp.notes,
-      cp.updated_at
-    FROM users u
-    LEFT JOIN client_profiles cp ON cp.user_id = u.id
-    WHERE u.id = $1
-    LIMIT 1
-  `;
-  const { rows } = await pool.query(query, [userId]);
-  return rows[0] || null;
+  const user = await prisma.users.findUnique({
+    where: { id: toId(userId) },
+    select: {
+      id: true,
+      email: true,
+      first_name: true,
+      last_name: true,
+      birth_date: true,
+      gender: true,
+      client_profile: { select: PROFILE_SELECT },
+    },
+  });
+  if (!user) return null;
+  const { id, client_profile: profile, ...rest } = user;
+  return toPgRow({ user_id: id, ...rest, ...(profile || EMPTY_PROFILE) }, ["birth_date"]);
 }
 
-async function ensureClientProfileRow(userId) {
-  await pool.query(
-    `
-      INSERT INTO client_profiles (user_id)
-      VALUES ($1)
-      ON CONFLICT (user_id) DO NOTHING
-    `,
-    [userId]
-  );
-}
-
+/** Рост и вес профиля обновляет журнал замеров (metricsRepository.createClientMetric). */
 async function upsertClientProfile(userId, { photoUrl, trainingGoal }) {
-  await ensureClientProfileRow(userId);
-  const query = `
-    UPDATE client_profiles
-    SET
-      photo_url = COALESCE($2, photo_url),
-      training_goal = $3,
-      updated_at = NOW()
-    WHERE user_id = $1
-    RETURNING user_id, photo_url, training_goal, height_cm, weight_kg, notes, updated_at
-  `;
-  const { rows } = await pool.query(query, [
-    userId,
-    photoUrl !== undefined ? photoUrl : null,
-    trainingGoal != null ? String(trainingGoal) : "",
-  ]);
-  return rows[0] || null;
+  const id = toId(userId);
+  const data = {
+    photo_url: photoUrl ?? undefined,
+    training_goal: trainingGoal != null ? String(trainingGoal) : "",
+    updated_at: new Date(),
+  };
+  const row = await prisma.client_profiles.upsert({
+    where: { user_id: id },
+    create: { user_id: id, ...data },
+    update: data,
+    select: { user_id: true, ...PROFILE_SELECT },
+  });
+  return toPgRow(row);
 }
 
 module.exports = {
   getClientProfile,
-  ensureClientProfileRow,
   upsertClientProfile,
 };

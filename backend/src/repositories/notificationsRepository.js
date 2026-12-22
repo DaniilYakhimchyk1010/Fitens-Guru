@@ -1,52 +1,27 @@
-const pool = require("../db/pool");
+const { prisma, toId, toPgRow } = require("../db/prisma");
 
 async function insertNotification(userId, body) {
-  const { rows } = await pool.query(
-    `
-    INSERT INTO user_notifications (user_id, body)
-    VALUES ($1, $2)
-    RETURNING id, user_id, body, created_at, read_at
-    `,
-    [userId, body]
-  );
-  return rows[0];
+  return toPgRow(await prisma.user_notifications.create({ data: { user_id: toId(userId), body } }));
 }
 
 async function listRecentForUser(userId, limit = 50) {
-  const { rows } = await pool.query(
-    `
-    SELECT id, user_id, body, created_at, read_at
-    FROM user_notifications
-    WHERE user_id = $1
-    ORDER BY created_at DESC, id DESC
-    LIMIT $2
-    `,
-    [userId, limit]
-  );
-  return rows;
+  const rows = await prisma.user_notifications.findMany({
+    where: { user_id: toId(userId) },
+    orderBy: [{ created_at: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+  return rows.map((row) => toPgRow(row));
 }
 
 async function countUnreadForUser(userId) {
-  const { rows } = await pool.query(
-    `
-    SELECT COUNT(*)::bigint AS cnt
-    FROM user_notifications
-    WHERE user_id = $1 AND read_at IS NULL
-    `,
-    [userId]
-  );
-  return Number(rows[0]?.cnt || 0);
+  return prisma.user_notifications.count({ where: { user_id: toId(userId), read_at: null } });
 }
 
 async function markAllReadForUser(userId) {
-  await pool.query(
-    `
-    UPDATE user_notifications
-    SET read_at = NOW()
-    WHERE user_id = $1 AND read_at IS NULL
-    `,
-    [userId]
-  );
+  await prisma.user_notifications.updateMany({
+    where: { user_id: toId(userId), read_at: null },
+    data: { read_at: new Date() },
+  });
 }
 
 module.exports = {

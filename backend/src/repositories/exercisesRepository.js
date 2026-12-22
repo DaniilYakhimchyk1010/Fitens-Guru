@@ -1,125 +1,56 @@
-const pool = require("../db/pool");
+const { prisma, toId, toPgRow } = require("../db/prisma");
 const httpError = require("../utils/httpError");
 
-const exerciseRowShape = `
-        id,
-        muscle_group,
-        load_type,
-        name,
-        description,
-        instruction_text,
-        media_image_url,
-        media_video_url,
-        created_at`;
-
 async function getAllExercises() {
-  const { rows } = await pool.query(
-    `
-      SELECT ${exerciseRowShape.replace(/\s+/g, " ").trim()}
-      FROM exercises
-      ORDER BY muscle_group ASC, name ASC, id DESC
-    `
-  );
-  return rows;
+  const rows = await prisma.exercises.findMany({
+    orderBy: [{ muscle_group: "asc" }, { name: "asc" }, { id: "desc" }],
+  });
+  return rows.map((row) => toPgRow(row));
 }
 
 async function getExerciseById(id) {
-  const { rows } = await pool.query(
-    `
-      SELECT ${exerciseRowShape.replace(/\s+/g, " ").trim()}
-      FROM exercises
-      WHERE id = $1
-    `,
-    [id]
-  );
-  return rows[0] || null;
+  return toPgRow(await prisma.exercises.findUnique({ where: { id: toId(id) } }));
 }
 
 async function createExercise(payload) {
-  const { rows } = await pool.query(
-    `
-      INSERT INTO exercises (
-        muscle_group,
-        load_type,
-        name,
-        description,
-        instruction_text,
-        media_image_url,
-        media_video_url
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING ${exerciseRowShape.replace(/\s+/g, " ").trim()}
-    `,
-    [
-      payload.muscleGroup,
-      payload.loadType || "weighted",
-      payload.name,
-      payload.description || null,
-      payload.instructionText || null,
-      payload.mediaImageUrl || null,
-      payload.mediaVideoUrl || null,
-    ]
-  );
-  return rows[0] || null;
+  const row = await prisma.exercises.create({
+    data: {
+      muscle_group: payload.muscleGroup,
+      load_type: payload.loadType || "weighted",
+      name: payload.name,
+      description: payload.description || null,
+      instruction_text: payload.instructionText || null,
+      media_image_url: payload.mediaImageUrl || null,
+      media_video_url: payload.mediaVideoUrl || null,
+    },
+  });
+  return toPgRow(row);
 }
 
+/** Меняются только переданные поля: undefined Prisma пропускает. */
 async function updateExercise(id, patch) {
-  const columns = [];
-  const values = [];
-  let i = 1;
-
-  if (patch.name !== undefined) {
-    columns.push(`name = $${i++}`);
-    values.push(patch.name);
-  }
-  if (patch.muscleGroup !== undefined) {
-    columns.push(`muscle_group = $${i++}`);
-    values.push(patch.muscleGroup);
-  }
-  if (patch.loadType !== undefined) {
-    columns.push(`load_type = $${i++}`);
-    values.push(patch.loadType);
-  }
-  if (patch.description !== undefined) {
-    columns.push(`description = $${i++}`);
-    values.push(patch.description);
-  }
-  if (patch.instructionText !== undefined) {
-    columns.push(`instruction_text = $${i++}`);
-    values.push(patch.instructionText);
-  }
-  if (patch.mediaImageUrl !== undefined) {
-    columns.push(`media_image_url = $${i++}`);
-    values.push(patch.mediaImageUrl);
-  }
-  if (patch.mediaVideoUrl !== undefined) {
-    columns.push(`media_video_url = $${i++}`);
-    values.push(patch.mediaVideoUrl);
-  }
-
-  if (!columns.length) {
-    return getExerciseById(id);
-  }
-
-  values.push(id);
-  const { rows } = await pool.query(
-    `
-      UPDATE exercises
-      SET ${columns.join(", ")}
-      WHERE id = $${i}
-      RETURNING ${exerciseRowShape.replace(/\s+/g, " ").trim()}
-    `,
-    values
-  );
-  return rows[0] || null;
+  if (Object.values(patch).every((value) => value === undefined)) return getExerciseById(id);
+  const [row] = await prisma.exercises.updateManyAndReturn({
+    where: { id: toId(id) },
+    data: {
+      name: patch.name,
+      muscle_group: patch.muscleGroup,
+      load_type: patch.loadType,
+      description: patch.description,
+      instruction_text: patch.instructionText,
+      media_image_url: patch.mediaImageUrl,
+      media_video_url: patch.mediaVideoUrl,
+    },
+  });
+  return toPgRow(row);
 }
 
 async function deleteExerciseById(id) {
   try {
-    const { rowCount } = await pool.query(`DELETE FROM exercises WHERE id = $1`, [id]);
-    return rowCount > 0;
+    const { count } = await prisma.exercises.deleteMany({ where: { id: toId(id) } });
+    return count > 0;
   } catch (e) {
-    if (e.code === "23503") {
+    if (e.code === "P2003") {
       throw httpError(
         409,
         "Упражнение нельзя удалить: оно используется в шаблоне программы или в других связанных данных."

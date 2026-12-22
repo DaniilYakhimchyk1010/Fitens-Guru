@@ -1,53 +1,32 @@
-const pool = require("../db/pool");
+const { prisma, toId, toPgRow } = require("../db/prisma");
 
 async function listByCoachId(coachId) {
-  const { rows } = await pool.query(
-    `
-      SELECT id, coach_id, title, body, created_at, updated_at
-      FROM coach_notes
-      WHERE coach_id = $1
-      ORDER BY updated_at DESC, id DESC
-      LIMIT 100
-    `,
-    [coachId]
-  );
-  return rows;
+  const rows = await prisma.coach_notes.findMany({
+    where: { coach_id: toId(coachId) },
+    orderBy: [{ updated_at: "desc" }, { id: "desc" }],
+    take: 100,
+  });
+  return rows.map((row) => toPgRow(row));
 }
 
-async function createNote(payload) {
-  const { rows } = await pool.query(
-    `
-      INSERT INTO coach_notes (coach_id, title, body)
-      VALUES ($1, $2, $3)
-      RETURNING id, coach_id, title, body, created_at, updated_at
-    `,
-    [payload.coachId, payload.title, payload.body]
-  );
-  return rows[0];
+async function createNote({ coachId, title, body }) {
+  return toPgRow(await prisma.coach_notes.create({ data: { coach_id: toId(coachId), title, body } }));
 }
 
-async function updateNote(noteId, coachId, fields) {
-  const { rows } = await pool.query(
-    `
-      UPDATE coach_notes
-      SET
-        title = COALESCE($3, title),
-        body = COALESCE($4, body),
-        updated_at = NOW()
-      WHERE id = $1 AND coach_id = $2
-      RETURNING id, coach_id, title, body, created_at, updated_at
-    `,
-    [noteId, coachId, fields.title ?? null, fields.body ?? null]
-  );
-  return rows[0] || null;
+/** Поле null или undefined не меняется. Чужая или удалённая заметка → null. */
+async function updateNote(noteId, coachId, { title, body }) {
+  const [row] = await prisma.coach_notes.updateManyAndReturn({
+    where: { id: toId(noteId), coach_id: toId(coachId) },
+    data: { title: title ?? undefined, body: body ?? undefined, updated_at: new Date() },
+  });
+  return toPgRow(row);
 }
 
 async function deleteNote(noteId, coachId) {
-  const { rowCount } = await pool.query(
-    `DELETE FROM coach_notes WHERE id = $1 AND coach_id = $2`,
-    [noteId, coachId]
-  );
-  return rowCount > 0;
+  const { count } = await prisma.coach_notes.deleteMany({
+    where: { id: toId(noteId), coach_id: toId(coachId) },
+  });
+  return count > 0;
 }
 
 module.exports = {

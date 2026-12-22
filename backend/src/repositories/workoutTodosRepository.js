@@ -1,4 +1,9 @@
 const pool = require("../db/pool");
+const { prisma, toDbDate, toId, toPgRow } = require("../db/prisma");
+
+const mapTask = (row) => toPgRow(row, ["planned_day", "valid_from", "valid_until"]);
+const mapTrainingDay = (row) => toPgRow(row, ["training_day"]);
+const intOrNull = (value) => (value ? Number(value) : null);
 
 // Даты (DATE) отдаём строкой: объект Date из pg при переводе в JSON сдвигается на день из-за часового пояса.
 async function getTodosByClientId(clientId) {
@@ -74,233 +79,158 @@ async function getTodosByClientId(clientId) {
 }
 
 async function getDefaultProgramIdForClient(clientId) {
-  const { rows } = await pool.query(
-    `
-    SELECT id
-    FROM client_programs
-    WHERE client_id = $1
-    ORDER BY id DESC
-    LIMIT 1
-    `,
-    [clientId]
-  );
-  return rows[0]?.id != null ? Number(rows[0].id) : null;
+  const program = await prisma.client_programs.findFirst({
+    where: { client_id: toId(clientId) },
+    orderBy: { id: "desc" },
+    select: { id: true },
+  });
+  return program ? Number(program.id) : null;
 }
 
 /** Закрыть «текущую волну» задач программы: на календарных датах после valid_until старая сетка не показывается. */
 async function closeOpenTasksForProgram(programId) {
-  await pool.query(
-    `
-    UPDATE client_tasks
-    SET valid_until = (CURRENT_DATE - INTERVAL '1 day')::date
-    WHERE program_id = $1
-      AND valid_until IS NULL
-    `,
-    [programId]
-  );
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  await prisma.client_tasks.updateMany({
+    where: { program_id: toId(programId), valid_until: null },
+    data: { valid_until: toDbDate(yesterday) },
+  });
 }
 
 async function createTodo(payload) {
-  const query = `
-    INSERT INTO client_tasks (
-      client_id, program_id, valid_from, valid_until,
-      planned_day, planned_weekday, title, description, exercise_name, exercise_id,
-      planned_weight_kg, planned_sets, planned_reps
-    )
-    VALUES ($1, $2, COALESCE($3::date, CURRENT_DATE), $4::date, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-    RETURNING
-      id, client_id, program_id, valid_from, valid_until,
-      exercise_id, planned_day, planned_weekday, title, description, exercise_name,
-      planned_weight_kg, planned_sets, planned_reps,
-      actual_weight_kg, actual_sets, actual_reps,
-      coach_comment,
-      is_completed, completed_at, created_at
-  `;
-  const values = [
-    payload.clientId,
-    payload.programId != null && payload.programId !== "" ? Number(payload.programId) : null,
-    payload.validFrom || null,
-    payload.validUntil || null,
-    payload.plannedDay || null,
-    payload.plannedWeekday || null,
-    payload.title,
-    payload.description || null,
-    payload.exerciseName || null,
-    payload.exerciseId || null,
-    payload.plannedWeightKg || null,
-    payload.plannedSets || null,
-    payload.plannedReps || null,
-  ];
-  const { rows } = await pool.query(query, values);
-  return rows[0];
+  const row = await prisma.client_tasks.create({
+    data: {
+      client_id: toId(payload.clientId),
+      program_id: payload.programId ? toId(payload.programId) : null,
+      valid_from: toDbDate(payload.validFrom || new Date()),
+      valid_until: toDbDate(payload.validUntil || null),
+      planned_day: toDbDate(payload.plannedDay || null),
+      planned_weekday: intOrNull(payload.plannedWeekday),
+      title: payload.title,
+      description: payload.description || null,
+      exercise_name: payload.exerciseName || null,
+      exercise_id: payload.exerciseId ? toId(payload.exerciseId) : null,
+      planned_weight_kg: payload.plannedWeightKg || null,
+      planned_sets: intOrNull(payload.plannedSets),
+      planned_reps: intOrNull(payload.plannedReps),
+    },
+    omit: { user_workout_id: true },
+  });
+  return mapTask(row);
 }
 
 async function getTodoById(todoId) {
-  const { rows } = await pool.query(
-    `
-    SELECT
-      t.id,
-      t.client_id,
-      t.is_completed,
-      t.title,
-      t.exercise_name,
-      t.exercise_id,
-      t.planned_weekday,
-      to_char(t.planned_day, 'YYYY-MM-DD') AS planned_day,
-      to_char(t.valid_from, 'YYYY-MM-DD') AS valid_from,
-      to_char(t.valid_until, 'YYYY-MM-DD') AS valid_until,
-      e.load_type AS exercise_load_type,
-      e.muscle_group AS exercise_muscle_group
-    FROM client_tasks t
-    LEFT JOIN exercises e ON e.id = t.exercise_id
-    WHERE t.id = $1
-    `,
-    [todoId]
-  );
-  return rows[0] || null;
+  const row = await prisma.client_tasks.findUnique({
+    where: { id: toId(todoId) },
+    select: {
+      id: true,
+      client_id: true,
+      is_completed: true,
+      title: true,
+      exercise_name: true,
+      exercise_id: true,
+      planned_weekday: true,
+      planned_day: true,
+      valid_from: true,
+      valid_until: true,
+      exercise: { select: { load_type: true, muscle_group: true } },
+    },
+  });
+  if (!row) return null;
+  const { exercise, ...task } = row;
+  return mapTask({
+    ...task,
+    exercise_load_type: exercise?.load_type ?? null,
+    exercise_muscle_group: exercise?.muscle_group ?? null,
+  });
 }
 
 async function getTrainingDaysByClientId(clientId) {
-  const { rows } = await pool.query(
-    `
-      SELECT id, client_id, training_day, created_at
-      , weekday_code
-      FROM client_training_days
-      WHERE client_id = $1
-      ORDER BY weekday_code ASC, training_day ASC
-    `,
-    [clientId]
-  );
-  return rows;
+  const rows = await prisma.client_training_days.findMany({
+    where: { client_id: toId(clientId) },
+    orderBy: [{ weekday_code: "asc" }, { training_day: "asc" }],
+  });
+  return rows.map(mapTrainingDay);
 }
 
+/** День, который уже выбран, → null. */
 async function createTrainingDay(clientId, trainingDay, weekdayCode) {
   try {
-    const { rows } = await pool.query(
-      `
-        INSERT INTO client_training_days (client_id, training_day, weekday_code)
-        VALUES ($1, $2, $3)
-        RETURNING id, client_id, training_day, weekday_code, created_at
-      `,
-      [clientId, trainingDay, weekdayCode]
-    );
-    return rows[0] || null;
+    const row = await prisma.client_training_days.create({
+      data: { client_id: toId(clientId), training_day: toDbDate(trainingDay), weekday_code: weekdayCode },
+    });
+    return mapTrainingDay(row);
   } catch (error) {
-    // Duplicate weekday selection for the same client should be idempotent.
-    if (error.code === "23505") {
-      return null;
-    }
+    if (error.code === "P2002") return null;
     throw error;
   }
 }
 
 async function getTrainingDayById(trainingDayId) {
-  const { rows } = await pool.query(
-    "SELECT id, client_id, training_day, weekday_code FROM client_training_days WHERE id = $1",
-    [trainingDayId]
-  );
-  return rows[0] || null;
+  return mapTrainingDay(await prisma.client_training_days.findUnique({ where: { id: toId(trainingDayId) } }));
 }
 
 async function deleteTrainingDay(trainingDayId) {
-  const { rows } = await pool.query(
-    `
-      DELETE FROM client_training_days
-      WHERE id = $1
-      RETURNING id, client_id, training_day, weekday_code, created_at
-    `,
-    [trainingDayId]
-  );
-  return rows[0] || null;
+  const where = { id: toId(trainingDayId) };
+  const row = await prisma.client_training_days.findUnique({ where });
+  if (!row) return null;
+  const { count } = await prisma.client_training_days.deleteMany({ where });
+  return count > 0 ? mapTrainingDay(row) : null;
 }
 
 async function hasTrainingWeekday(clientId, weekdayCode) {
-  const { rowCount } = await pool.query(
-    `
-      SELECT 1
-      FROM client_training_days
-      WHERE client_id = $1 AND weekday_code = $2
-      LIMIT 1
-    `,
-    [clientId, weekdayCode]
-  );
-  return rowCount > 0;
+  const row = await prisma.client_training_days.findFirst({
+    where: { client_id: toId(clientId), weekday_code: weekdayCode },
+    select: { id: true },
+  });
+  return Boolean(row);
 }
 
-async function updateTodoCompletion(todoId, payload) {
-  const query = `
-    UPDATE client_tasks
-    SET
-      actual_weight_kg = COALESCE($2, actual_weight_kg),
-      actual_sets = COALESCE($3, actual_sets),
-      actual_reps = COALESCE($4, actual_reps),
-      is_completed = COALESCE($5, is_completed),
-      completed_at = CASE
-        WHEN COALESCE($5, is_completed) = TRUE THEN COALESCE($6::timestamptz, NOW())
-        WHEN COALESCE($5, is_completed) = FALSE THEN NULL
-        ELSE completed_at
-      END
-    WHERE id = $1
-    RETURNING
-      id, client_id, planned_day, planned_weekday, title, description, exercise_name,
-      exercise_id,
-      planned_weight_kg, planned_sets, planned_reps,
-      actual_weight_kg, actual_sets, actual_reps,
-      coach_comment,
-      is_completed, completed_at, created_at
-  `;
-  const values = [
-    todoId,
-    payload.actualWeightKg || null,
-    payload.actualSets || null,
-    payload.actualReps || null,
-    typeof payload.isCompleted === "boolean" ? payload.isCompleted : null,
-    payload.completedAtIso || null,
-  ];
-  const { rows } = await pool.query(query, values);
-  return rows[0] || null;
+async function updateAndReturn(todoId, data) {
+  const where = { id: toId(todoId) };
+  const omit = { user_workout_id: true, program_id: true, valid_from: true, valid_until: true };
+  // Пустой UPDATE Prisma не выполняет: менять нечего — возвращаем как есть.
+  const isEmpty = Object.values(data).every((value) => value === undefined);
+  const row = isEmpty
+    ? await prisma.client_tasks.findUnique({ where, omit })
+    : (await prisma.client_tasks.updateManyAndReturn({ where, data, omit }))[0];
+  return mapTask(row);
+}
+
+/** Пустые вес, подходы и повторы не затирают прежние. */
+async function updateTodoCompletion(todoId, { actualWeightKg, actualSets, actualReps, isCompleted, completedAtIso }) {
+  const data = {
+    actual_weight_kg: actualWeightKg || undefined,
+    actual_sets: actualSets || undefined,
+    actual_reps: actualReps || undefined,
+  };
+  if (typeof isCompleted === "boolean") {
+    data.is_completed = isCompleted;
+    data.completed_at = isCompleted ? new Date(completedAtIso || Date.now()) : null;
+  }
+  return updateAndReturn(todoId, data);
 }
 
 async function updateCoachComment(todoId, coachComment) {
-  const { rows } = await pool.query(
-    `
-      UPDATE client_tasks
-      SET coach_comment = $2
-      WHERE id = $1
-      RETURNING
-        id, client_id, planned_day, planned_weekday, title, description, exercise_name,
-        exercise_id,
-        planned_weight_kg, planned_sets, planned_reps,
-        actual_weight_kg, actual_sets, actual_reps,
-        coach_comment, is_completed, completed_at, created_at
-    `,
-    [todoId, coachComment]
-  );
-  return rows[0] || null;
+  return updateAndReturn(todoId, { coach_comment: coachComment });
 }
 
 async function deleteTodoById(todoId) {
-  const { rows } = await pool.query(
-    `
-      DELETE FROM client_tasks
-      WHERE id = $1
-      RETURNING id, client_id, title, exercise_name
-    `,
-    [todoId]
-  );
-  return rows[0] || null;
+  const where = { id: toId(todoId) };
+  const row = await prisma.client_tasks.findUnique({
+    where,
+    select: { id: true, client_id: true, title: true, exercise_name: true },
+  });
+  if (!row) return null;
+  const { count } = await prisma.client_tasks.deleteMany({ where });
+  return count > 0 ? toPgRow(row) : null;
 }
 
 async function addCoachComment(todoId, coachId, commentText) {
-  const { rows } = await pool.query(
-    `
-      INSERT INTO client_task_comments (task_id, coach_id, comment_text)
-      VALUES ($1, $2, $3)
-      RETURNING id, task_id, coach_id, comment_text, created_at
-    `,
-    [todoId, coachId, commentText]
-  );
-  return rows[0] || null;
+  const row = await prisma.client_task_comments.create({
+    data: { task_id: toId(todoId), coach_id: toId(coachId), comment_text: commentText },
+  });
+  return toPgRow(row);
 }
 
 module.exports = {

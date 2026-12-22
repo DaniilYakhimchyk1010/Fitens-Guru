@@ -1,4 +1,5 @@
 const pool = require("../db/pool");
+const { prisma, toDbDate, toId } = require("../db/prisma");
 const { bmiSqlExpression } = require("../utils/bmi");
 
 // Дата строкой: объект Date из pg при переводе в JSON сдвигался на день назад (часовой пояс сервера).
@@ -43,92 +44,68 @@ async function getClientMetrics(clientId) {
  * В профиль попадает последнее по дате значение: замер задним числом его не меняет.
  */
 async function createClientMetric(payload) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query(
-      `INSERT INTO client_profiles (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
-      [payload.clientId]
-    );
+  const clientId = toId(payload.clientId);
+  const measured = { height_cm: payload.heightCm || null, weight_kg: payload.weightKg || null };
+
+  const id = await prisma.$transaction(async (tx) => {
+    await tx.client_profiles.createMany({ data: [{ user_id: clientId }], skipDuplicates: true });
     // Блокировка строки профиля: одновременные замеры обновляют его по очереди.
-    await client.query(`SELECT 1 FROM client_profiles WHERE user_id = $1 FOR UPDATE`, [payload.clientId]);
+    await tx.$queryRaw`SELECT 1 FROM client_profiles WHERE user_id = ${clientId} FOR UPDATE`;
 
-    // Без даты замер считается самым свежим, даже если дата на устройстве клиента опережает серверную.
-    const { rows } = await client.query(
-      `
-        INSERT INTO progress_metrics (
-          client_id, metric_date, age_years, height_cm, weight_kg, chest_cm, waist_cm, hips_cm, note
-        )
-        VALUES (
-          $1,
-          COALESCE($2::date, GREATEST(CURRENT_DATE, (SELECT MAX(metric_date) FROM progress_metrics WHERE client_id = $1))),
-          $3, $4, $5, $6, $7, $8, $9
-        )
-        RETURNING id
-      `,
-      [
-        payload.clientId,
-        payload.metricDate || null,
-        payload.ageYears || null,
-        payload.heightCm || null,
-        payload.weightKg || null,
-        payload.chestCm || null,
-        payload.waistCm || null,
-        payload.hipsCm || null,
-        payload.note || null,
-      ]
-    );
+    const metric = await tx.progress_metrics.create({
+      data: {
+        client_id: clientId,
+        metric_date: payload.metricDate ? toDbDate(payload.metricDate) : await newestMetricDate(tx, clientId),
+        age_years: payload.ageYears || null,
+        ...measured,
+        chest_cm: payload.chestCm || null,
+        waist_cm: payload.waistCm || null,
+        hips_cm: payload.hipsCm || null,
+        note: payload.note || null,
+      },
+      select: { id: true },
+    });
 
-    for (const [column, value] of [["height_cm", payload.heightCm], ["weight_kg", payload.weightKg]]) {
-      if (!value) continue;
-      await client.query(
-        `
-          UPDATE client_profiles
-          SET updated_at = NOW(), ${column} = (
-            SELECT ${column} FROM progress_metrics
-            WHERE client_id = $1 AND ${column} IS NOT NULL
-            ORDER BY metric_date DESC, id DESC LIMIT 1
-          )
-          WHERE user_id = $1
-        `,
-        [payload.clientId]
-      );
+    for (const column of Object.keys(measured)) {
+      if (!measured[column]) continue;
+      const latest = await tx.progress_metrics.findFirst({
+        where: { client_id: clientId, [column]: { not: null } },
+        orderBy: [{ metric_date: "desc" }, { id: "desc" }],
+        select: { [column]: true },
+      });
+      await tx.client_profiles.update({
+        where: { user_id: clientId },
+        data: { [column]: latest[column], updated_at: new Date() },
+      });
     }
-    await client.query("COMMIT");
+    return String(metric.id);
+  });
 
-    const metrics = await getClientMetrics(payload.clientId);
-    return metrics.find((m) => m.id === rows[0].id);
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  const metrics = await getClientMetrics(payload.clientId);
+  return metrics.find((m) => m.id === id);
+}
+
+/** Без даты замер считается самым свежим, даже если дата на устройстве клиента опережает серверную. */
+async function newestMetricDate(tx, clientId) {
+  const today = toDbDate(new Date());
+  const { _max } = await tx.progress_metrics.aggregate({
+    where: { client_id: clientId },
+    _max: { metric_date: true },
+  });
+  return _max.metric_date > today ? _max.metric_date : today;
 }
 
 async function updateLatestAgeYearsForClient(clientId, ageYears) {
-  const latest = await pool.query(
-    `SELECT id FROM progress_metrics WHERE client_id = $1 ORDER BY metric_date DESC, id DESC LIMIT 1`,
-    [clientId]
-  );
-  if (latest.rows[0]) {
-    await pool.query(`UPDATE progress_metrics SET age_years = $1 WHERE id = $2`, [
-      ageYears,
-      latest.rows[0].id,
-    ]);
+  const latest = await prisma.progress_metrics.findFirst({
+    where: { client_id: toId(clientId) },
+    orderBy: [{ metric_date: "desc" }, { id: "desc" }],
+    select: { id: true },
+  });
+  if (latest) {
+    await prisma.progress_metrics.update({ where: { id: latest.id }, data: { age_years: ageYears } });
     return { updated: true };
   }
-  await createClientMetric({
-    clientId,
-    metricDate: null,
-    ageYears,
-    heightCm: null,
-    weightKg: null,
-    chestCm: null,
-    waistCm: null,
-    hipsCm: null,
-    note: null,
-  });
+  await createClientMetric({ clientId, ageYears });
   return { updated: false, created: true };
 }
 

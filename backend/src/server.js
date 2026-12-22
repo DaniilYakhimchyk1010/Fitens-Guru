@@ -39,7 +39,7 @@ function startJobs() {
 }
 
 async function start() {
-  // Схема БД: legacy-совместимость + Prisma Migrate (см. src/db/migrate.js).
+  // Схема БД: миграции Prisma (см. src/db/migrate.js).
   // DB_AUTO_MIGRATE=0 — пропустить (например, если миграции запускаются отдельным шагом).
   if (process.env.DB_AUTO_MIGRATE !== "0") {
     await runMigrations();

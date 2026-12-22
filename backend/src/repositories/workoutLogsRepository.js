@@ -1,48 +1,66 @@
-const pool = require("../db/pool");
+const { prisma, Prisma, toDbDate, toId, toPgRow } = require("../db/prisma");
 
 /** Записать (или исправить) выполнение задания за день. */
 async function upsertLog({ clientId, taskId, exerciseId, exerciseName, performedOn, weightKg, sets, reps, setDetails = null }) {
-  await pool.query(
-    `
-      INSERT INTO workout_logs (client_id, task_id, exercise_id, exercise_name, performed_on, weight_kg, sets, reps, set_details)
-      VALUES ($1, $2, $3, $4, $5::date, $6, $7, $8, $9::jsonb)
-      ON CONFLICT (task_id, performed_on) DO UPDATE
-      SET weight_kg = EXCLUDED.weight_kg, sets = EXCLUDED.sets, reps = EXCLUDED.reps,
-          set_details = EXCLUDED.set_details,
-          exercise_id = EXCLUDED.exercise_id, exercise_name = EXCLUDED.exercise_name
-    `,
-    [clientId, taskId, exerciseId, exerciseName, performedOn, weightKg, sets, reps, setDetails ? JSON.stringify(setDetails) : null]
-  );
+  const day = { task_id: toId(taskId), performed_on: toDbDate(performedOn) };
+  const data = {
+    exercise_id: exerciseId ? toId(exerciseId) : null,
+    exercise_name: exerciseName,
+    weight_kg: weightKg,
+    sets,
+    reps,
+    set_details: setDetails ?? Prisma.DbNull,
+  };
+  await prisma.workout_logs.upsert({
+    where: { task_id_performed_on: day },
+    create: { ...day, client_id: toId(clientId), ...data },
+    update: data,
+  });
 }
 
 /** Снять отметку: за конкретный день или, если день не передан, последнюю. */
 async function deleteLog(taskId, performedOn) {
+  const where = { task_id: toId(taskId) };
   if (performedOn) {
-    await pool.query(`DELETE FROM workout_logs WHERE task_id = $1 AND performed_on = $2::date`, [taskId, performedOn]);
+    await prisma.workout_logs.deleteMany({ where: { ...where, performed_on: toDbDate(performedOn) } });
     return;
   }
-  await pool.query(
-    `DELETE FROM workout_logs WHERE id = (
-       SELECT id FROM workout_logs WHERE task_id = $1 ORDER BY performed_on DESC, id DESC LIMIT 1
-     )`,
-    [taskId]
-  );
+  const last = await prisma.workout_logs.findFirst({
+    where,
+    orderBy: [{ performed_on: "desc" }, { id: "desc" }],
+    select: { id: true },
+  });
+  if (last) await prisma.workout_logs.deleteMany({ where: { id: last.id } });
 }
 
 async function listForClient(clientId) {
-  const { rows } = await pool.query(
-    `
-      SELECT l.exercise_id, l.exercise_name, to_char(l.performed_on, 'YYYY-MM-DD') AS performed_on,
-             l.weight_kg, l.sets, l.reps, l.set_details,
-             e.muscle_group, e.load_type
-      FROM workout_logs l
-      LEFT JOIN exercises e ON e.id = l.exercise_id
-      WHERE l.client_id = $1
-      ORDER BY l.performed_on ASC, l.id ASC
-    `,
-    [clientId]
-  );
-  return rows;
+  const logs = await prisma.workout_logs.findMany({
+    where: { client_id: toId(clientId) },
+    orderBy: [{ performed_on: "asc" }, { id: "asc" }],
+    select: {
+      exercise_id: true,
+      exercise_name: true,
+      performed_on: true,
+      weight_kg: true,
+      sets: true,
+      reps: true,
+      set_details: true,
+    },
+  });
+  // Связи с exercises в schema.prisma нет: группу мышц и тип нагрузки берём вторым запросом.
+  const ids = [...new Set(logs.map((l) => l.exercise_id).filter((id) => id != null))];
+  const exercises = await prisma.exercises.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, muscle_group: true, load_type: true },
+  });
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  return logs.map((log) => {
+    const exercise = byId.get(log.exercise_id);
+    return toPgRow(
+      { ...log, muscle_group: exercise?.muscle_group ?? null, load_type: exercise?.load_type ?? null },
+      ["performed_on"]
+    );
+  });
 }
 
 module.exports = { upsertLog, deleteLog, listForClient };

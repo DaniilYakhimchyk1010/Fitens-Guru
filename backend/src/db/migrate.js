@@ -2,9 +2,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const env = require("../config/env");
 const pool = require("./pool");
-const { ensureLegacySchema } = require("./legacySchema");
 
-const BASELINE_MIGRATION = "0_init";
 const BACKEND_DIR = path.resolve(__dirname, "..", "..");
 
 async function tableExists(tableName) {
@@ -28,22 +26,12 @@ function runPrismaCli(args) {
 }
 
 /**
- * Приводит БД к актуальной схеме:
- *  1) старая база (есть users, нет _prisma_migrations): идемпотентные legacy-миграции,
- *     затем baseline 0_init помечается применённой — она уже отражает эту схему;
- *  2) prisma migrate deploy применяет все новые миграции из prisma/migrations.
- * Пустая база получает всю схему из 0_init.
+ * Приводит БД к актуальной схеме: prisma migrate deploy применяет миграции из prisma/migrations.
+ * Это единственный источник схемы, пустая база создаётся целиком начиная с 0_init.
  */
 async function runMigrations() {
-  const hasUsers = await tableExists("users");
-  const hasPrismaHistory = await tableExists("_prisma_migrations");
-
-  if (hasUsers) {
-    await ensureLegacySchema(pool);
-  }
-  if (hasUsers && !hasPrismaHistory) {
-    console.log(`[migrate] существующая БД: помечаю ${BASELINE_MIGRATION} как применённую`);
-    runPrismaCli(["migrate", "resolve", "--applied", BASELINE_MIGRATION]);
+  if ((await tableExists("users")) && !(await tableExists("_prisma_migrations"))) {
+    throw new Error("В базе есть таблицы, но нет истории миграций Prisma. Укажите пустую базу или восстановите копию");
   }
   runPrismaCli(["migrate", "deploy"]);
 }

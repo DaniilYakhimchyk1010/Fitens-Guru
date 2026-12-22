@@ -1,10 +1,8 @@
-const pool = require("../db/pool");
+const { prisma, toPgRow } = require("../db/prisma");
 
 async function getAllRoles() {
-  const { rows } = await pool.query(
-    "SELECT id, code, name, created_at FROM roles ORDER BY id"
-  );
-  return rows;
+  const roles = await prisma.roles.findMany({ orderBy: { id: "asc" } });
+  return roles.map((role) => toPgRow(role));
 }
 
 module.exports = { getAllRoles };

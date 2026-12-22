@@ -1,58 +1,49 @@
-const pool = require("../db/pool");
+const { prisma, toId } = require("../db/prisma");
 
 async function getTokensByUserId(userId) {
-  const result = await pool.query(
-    `
-      SELECT google_calendar_refresh_token AS refresh_token,
-             google_calendar_access_token AS access_token,
-             google_calendar_token_expiry AS token_expiry,
-             google_calendar_id AS calendar_id
-      FROM users
-      WHERE id = $1
-    `,
-    [userId]
-  );
-  return result.rows[0] || null;
+  const user = await prisma.users.findUnique({
+    where: { id: toId(userId) },
+    select: {
+      google_calendar_refresh_token: true,
+      google_calendar_access_token: true,
+      google_calendar_token_expiry: true,
+      google_calendar_id: true,
+    },
+  });
+  if (!user) return null;
+  return {
+    refresh_token: user.google_calendar_refresh_token,
+    access_token: user.google_calendar_access_token,
+    token_expiry: user.google_calendar_token_expiry,
+    calendar_id: user.google_calendar_id,
+  };
 }
 
+async function updateUser(userId, data) {
+  const { count } = await prisma.users.updateMany({
+    where: { id: toId(userId) },
+    data: { ...data, updated_at: new Date() },
+  });
+  return count > 0;
+}
+
+/** Google присылает refresh_token только при первом входе: пустой не затирает сохранённый. */
 async function saveTokens(userId, { refreshToken, accessToken, expiry, calendarId }) {
-  const result = await pool.query(
-    `
-      UPDATE users
-      SET google_calendar_refresh_token = COALESCE($2, google_calendar_refresh_token),
-          google_calendar_access_token = $3,
-          google_calendar_token_expiry = $4,
-          google_calendar_id = COALESCE($5, google_calendar_id),
-          updated_at = NOW()
-      WHERE id = $1
-      RETURNING id
-    `,
-    [
-      userId,
-      refreshToken || null,
-      accessToken || null,
-      expiry || null,
-      calendarId || null,
-    ]
-  );
-  return Boolean(result.rows[0]);
+  return updateUser(userId, {
+    google_calendar_refresh_token: refreshToken || undefined,
+    google_calendar_access_token: accessToken || null,
+    google_calendar_token_expiry: expiry ? new Date(expiry) : null,
+    google_calendar_id: calendarId || undefined,
+  });
 }
 
 async function clearTokens(userId) {
-  const result = await pool.query(
-    `
-      UPDATE users
-      SET google_calendar_refresh_token = NULL,
-          google_calendar_access_token = NULL,
-          google_calendar_token_expiry = NULL,
-          google_calendar_id = NULL,
-          updated_at = NOW()
-      WHERE id = $1
-      RETURNING id
-    `,
-    [userId]
-  );
-  return Boolean(result.rows[0]);
+  return updateUser(userId, {
+    google_calendar_refresh_token: null,
+    google_calendar_access_token: null,
+    google_calendar_token_expiry: null,
+    google_calendar_id: null,
+  });
 }
 
 module.exports = {

@@ -1,7 +1,22 @@
 const pool = require("../db/pool");
+const { prisma, toId, toPgRow } = require("../db/prisma");
 
-const FIELDS = "id, coach_id, client_id, sender_id, body, created_at, read_at, media_kind, media_width, media_height";
+/** Поля сообщения для списка: имя файла (media_file) наружу не отдаём. */
+const MESSAGE_SELECT = {
+  id: true,
+  coach_id: true,
+  client_id: true,
+  sender_id: true,
+  body: true,
+  created_at: true,
+  read_at: true,
+  media_kind: true,
+  media_width: true,
+  media_height: true,
+};
 const ACTIVE_CHAT = "status IN ('active', 'paused') AND includes_chat_snapshot";
+
+const pairWhere = (coachId, clientId) => ({ coach_id: toId(coachId), client_id: toId(clientId) });
 
 /** Диалоги пользователя: с кем переписывался и с кем чат открыт сейчас. side — "coach" или "client". */
 async function listDialogs(userId, side) {
@@ -36,88 +51,92 @@ async function listDialogs(userId, side) {
 }
 
 async function countUnread(userId, side) {
-  const mine = side === "coach" ? "coach_id" : "client_id";
-  const { rows } = await pool.query(
-    `SELECT COUNT(*) FILTER (WHERE sender_id <> $1 AND read_at IS NULL)::int AS n, COUNT(*) > 0 AS has_messages
-     FROM coach_messages WHERE ${mine} = $1`,
-    [userId]
-  );
-  return { count: rows[0].n, hasMessages: rows[0].has_messages };
+  const id = toId(userId);
+  const mine = side === "coach" ? { coach_id: id } : { client_id: id };
+  const [count, any] = await Promise.all([
+    prisma.coach_messages.count({ where: { ...mine, sender_id: { not: id }, read_at: null } }),
+    prisma.coach_messages.findFirst({ where: mine, select: { id: true } }),
+  ]);
+  return { count, hasMessages: Boolean(any) };
 }
 
 /** Есть ли переписка и можно ли сейчас писать. */
 async function getPairState(coachId, clientId) {
-  const { rows } = await pool.query(
-    `
-      SELECT EXISTS (SELECT 1 FROM coach_messages WHERE coach_id = $1 AND client_id = $2) AS has_messages,
-             EXISTS (SELECT 1 FROM coach_engagements WHERE coach_id = $1 AND client_id = $2 AND ${ACTIVE_CHAT}) AS can_write
-    `,
-    [coachId, clientId]
-  );
-  return rows[0];
+  const pair = pairWhere(coachId, clientId);
+  const [message, engagement] = await Promise.all([
+    prisma.coach_messages.findFirst({ where: pair, select: { id: true } }),
+    prisma.coach_engagements.findFirst({
+      where: { ...pair, status: { in: ["active", "paused"] }, includes_chat_snapshot: true },
+      select: { id: true },
+    }),
+  ]);
+  return { has_messages: Boolean(message), can_write: Boolean(engagement) };
 }
 
 /** Последние сообщения; before — более старые, after — новее указанного. Всегда по возрастанию. */
 async function listMessages(coachId, clientId, { before = null, after = null, limit }) {
-  if (after != null) {
-    const { rows } = await pool.query(
-      `SELECT ${FIELDS} FROM coach_messages
-       WHERE coach_id = $1 AND client_id = $2 AND id > $3 ORDER BY id LIMIT $4`,
-      [coachId, clientId, after, limit]
-    );
-    return rows;
-  }
-  const { rows } = await pool.query(
-    `SELECT ${FIELDS} FROM coach_messages
-     WHERE coach_id = $1 AND client_id = $2 AND ($3::bigint IS NULL OR id < $3) ORDER BY id DESC LIMIT $4`,
-    [coachId, clientId, before, limit]
-  );
-  return rows.reverse();
+  const id = after != null ? { gt: toId(after) } : before != null ? { lt: toId(before) } : undefined;
+  const rows = await prisma.coach_messages.findMany({
+    where: { ...pairWhere(coachId, clientId), id },
+    orderBy: { id: after != null ? "asc" : "desc" },
+    take: limit,
+    select: MESSAGE_SELECT,
+  });
+  if (after == null) rows.reverse();
+  return rows.map((row) => toPgRow(row));
 }
 
 /** До какого своего сообщения собеседник дочитал. */
 async function getPeerReadId(coachId, clientId, userId) {
-  const { rows } = await pool.query(
-    `SELECT MAX(id) AS id FROM coach_messages
-     WHERE coach_id = $1 AND client_id = $2 AND sender_id = $3 AND read_at IS NOT NULL`,
-    [coachId, clientId, userId]
-  );
-  return rows[0].id;
+  const row = await prisma.coach_messages.findFirst({
+    where: { ...pairWhere(coachId, clientId), sender_id: toId(userId), read_at: { not: null } },
+    orderBy: { id: "desc" },
+    select: { id: true },
+  });
+  return row ? String(row.id) : null;
 }
 
 async function countUnreadInPair(coachId, clientId, readerId) {
-  const { rows } = await pool.query(
-    `SELECT COUNT(*)::int AS n FROM coach_messages
-     WHERE coach_id = $1 AND client_id = $2 AND sender_id <> $3 AND read_at IS NULL`,
-    [coachId, clientId, readerId]
-  );
-  return rows[0].n;
+  return prisma.coach_messages.count({
+    where: { ...pairWhere(coachId, clientId), sender_id: { not: toId(readerId) }, read_at: null },
+  });
 }
 
 async function markRead(coachId, clientId, readerId, upTo) {
-  await pool.query(
-    `UPDATE coach_messages SET read_at = NOW()
-     WHERE coach_id = $1 AND client_id = $2 AND sender_id <> $3 AND read_at IS NULL AND id <= $4`,
-    [coachId, clientId, readerId, upTo]
-  );
+  await prisma.coach_messages.updateMany({
+    where: {
+      ...pairWhere(coachId, clientId),
+      sender_id: { not: toId(readerId) },
+      read_at: null,
+      id: { lte: toId(upTo) },
+    },
+    data: { read_at: new Date() },
+  });
 }
 
 /** media — { kind, file, width, height } или null. */
 async function createMessage({ coachId, clientId, senderId, body, media = null }) {
-  const { rows } = await pool.query(
-    `INSERT INTO coach_messages (coach_id, client_id, sender_id, body, media_kind, media_file, media_width, media_height)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${FIELDS}`,
-    [coachId, clientId, senderId, body, media?.kind ?? null, media?.file ?? null, media?.width ?? null, media?.height ?? null]
-  );
-  return rows[0];
+  const row = await prisma.coach_messages.create({
+    data: {
+      ...pairWhere(coachId, clientId),
+      sender_id: toId(senderId),
+      body,
+      media_kind: media?.kind ?? null,
+      media_file: media?.file ?? null,
+      media_width: media?.width ?? null,
+      media_height: media?.height ?? null,
+    },
+    select: MESSAGE_SELECT,
+  });
+  return toPgRow(row);
 }
 
 async function getMedia(messageId) {
-  const { rows } = await pool.query(
-    "SELECT coach_id, client_id, media_file FROM coach_messages WHERE id = $1 AND media_file IS NOT NULL",
-    [messageId]
-  );
-  return rows[0] || null;
+  const row = await prisma.coach_messages.findFirst({
+    where: { id: toId(messageId), media_file: { not: null } },
+    select: { coach_id: true, client_id: true, media_file: true },
+  });
+  return toPgRow(row);
 }
 
 module.exports = {

@@ -1,4 +1,5 @@
 const pool = require("../db/pool");
+const { prisma, toId, toPgRow } = require("../db/prisma");
 
 async function listClientsForCoach(coachId) {
   const { rows } = await pool.query(
@@ -126,29 +127,20 @@ async function listActivityForCoach(coachId, limit = 120) {
 
 /** Последние сообщения пары по возрастанию. */
 async function listMessagesForPair(coachId, clientId, limit = 300) {
-  const { rows } = await pool.query(
-    `
-      SELECT
-        m.id,
-        m.coach_id,
-        m.client_id,
-        m.sender_id,
-        m.body,
-        m.media_kind,
-        m.media_width,
-        m.media_height,
-        m.created_at,
-        TRIM(CONCAT(COALESCE(su.first_name, ''), ' ', COALESCE(su.last_name, ''))) AS sender_name,
-        su.email AS sender_email
-      FROM coach_messages m
-      JOIN users su ON su.id = m.sender_id
-      WHERE m.coach_id = $1 AND m.client_id = $2
-      ORDER BY m.id DESC
-      LIMIT $3
-    `,
-    [coachId, clientId, limit]
+  const rows = await prisma.coach_messages.findMany({
+    where: { coach_id: toId(coachId), client_id: toId(clientId) },
+    orderBy: { id: "desc" },
+    take: limit,
+    omit: { read_at: true, media_file: true },
+    include: { sender: { select: { first_name: true, last_name: true, email: true } } },
+  });
+  return rows.reverse().map(({ sender, ...message }) =>
+    toPgRow({
+      ...message,
+      sender_name: `${sender.first_name} ${sender.last_name}`.trim(),
+      sender_email: sender.email,
+    })
   );
-  return rows.reverse();
 }
 
 module.exports = {
