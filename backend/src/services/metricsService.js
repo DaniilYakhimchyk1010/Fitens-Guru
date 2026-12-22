@@ -1,7 +1,7 @@
 const metricsRepository = require("../repositories/metricsRepository");
 const authRepository = require("../repositories/authRepository");
 const { resolveClientIdForRead } = require("./clientReadScope");
-const { optionalNonNegativeDecimal } = require("../utils/nonNegativeInt");
+const { optionalNonNegativeDecimal, bodyHeight, bodyWeight } = require("../utils/nonNegativeInt");
 const {
   normalizeDbDate,
   fullYearsBetween,
@@ -42,8 +42,8 @@ async function createClientMetric(data, actor) {
     clientId: actor.id,
     metricDate: metricDateRaw,
     ageYears,
-    heightCm: optionalNonNegativeDecimal(data.heightCm, "Рост", 999),
-    weightKg: optionalNonNegativeDecimal(data.weightKg, "Вес", 999),
+    heightCm: bodyHeight(data.heightCm),
+    weightKg: bodyWeight(data.weightKg),
     chestCm: optionalNonNegativeDecimal(data.chestCm, "Грудь", 999),
     waistCm: optionalNonNegativeDecimal(data.waistCm, "Талия", 999),
     hipsCm: optionalNonNegativeDecimal(data.hipsCm, "Бёдра", 999),

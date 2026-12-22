@@ -35,15 +35,13 @@ async function ensureClientProfileRow(userId) {
   );
 }
 
-async function upsertClientProfile(userId, { photoUrl, trainingGoal, heightCm, weightKg }) {
+async function upsertClientProfile(userId, { photoUrl, trainingGoal }) {
   await ensureClientProfileRow(userId);
   const query = `
     UPDATE client_profiles
     SET
       photo_url = COALESCE($2, photo_url),
       training_goal = $3,
-      height_cm = COALESCE($4, height_cm),
-      weight_kg = COALESCE($5, weight_kg),
       updated_at = NOW()
     WHERE user_id = $1
     RETURNING user_id, photo_url, training_goal, height_cm, weight_kg, notes, updated_at
@@ -52,8 +50,6 @@ async function upsertClientProfile(userId, { photoUrl, trainingGoal, heightCm, w
     userId,
     photoUrl !== undefined ? photoUrl : null,
     trainingGoal != null ? String(trainingGoal) : "",
-    heightCm !== undefined && heightCm !== null ? heightCm : null,
-    weightKg !== undefined && weightKg !== null ? weightKg : null,
   ]);
   return rows[0] || null;
 }

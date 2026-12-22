@@ -419,6 +419,11 @@ const WEEKDAY_OPTIONS = [
   { value: 7, label: "Воскресенье" },
 ];
 
+/** Последнее непустое значение замера: вес, рост и обхваты записывают по отдельности. */
+function latestMetricOf(metrics, field) {
+  return (metrics || []).find((m) => m[field] != null && m[field] !== "") || null;
+}
+
 function CoachClientProfileCard({
   client,
   metrics = [],
@@ -431,18 +436,9 @@ function CoachClientProfileCard({
   const displayName = fullName || client.email || "Клиент";
   const age = ageFromBirthDate(client.birth_date);
   const latestMetric = Array.isArray(metrics) && metrics.length > 0 ? metrics[0] : null;
-  const height =
-    client.height_cm != null
-      ? client.height_cm
-      : latestMetric?.height_cm != null
-        ? latestMetric.height_cm
-        : null;
-  const weight =
-    client.weight_kg != null
-      ? client.weight_kg
-      : latestMetric?.weight_kg != null
-        ? latestMetric.weight_kg
-        : null;
+  // Замеры загружаются при открытии клиента и свежее списка клиентов.
+  const height = latestMetricOf(metrics, "height_cm")?.height_cm ?? client.height_cm;
+  const weight = latestMetricOf(metrics, "weight_kg")?.weight_kg ?? client.weight_kg;
   const bodyFat =
     client.body_fat_pct != null
       ? client.body_fat_pct
@@ -487,16 +483,19 @@ function CoachClientProfileCard({
     },
   ];
 
-  const latestRows = latestMetric
-    ? [
-        { label: "Вес", value: formatMetricNum(latestMetric.weight_kg, "кг") },
-        { label: "Рост", value: formatMetricNum(latestMetric.height_cm, "см") },
-        { label: "ИМТ", value: formatMetricNum(latestMetric.bmi) },
-        { label: "Грудь", value: formatMetricNum(latestMetric.chest_cm, "см") },
-        { label: "Талия", value: formatMetricNum(latestMetric.waist_cm, "см") },
-        { label: "Бёдра", value: formatMetricNum(latestMetric.hips_cm, "см") },
-      ].filter((row) => row.value !== "—")
-    : [];
+  const latestRows = [
+    ["Вес", "weight_kg", "кг"],
+    ["Рост", "height_cm", "см"],
+    ["ИМТ", "bmi", ""],
+    ["Грудь", "chest_cm", "см"],
+    ["Талия", "waist_cm", "см"],
+    ["Бёдра", "hips_cm", "см"],
+  ].flatMap(([label, field, unit]) => {
+    const metric = latestMetricOf(metrics, field);
+    return metric
+      ? [{ label, value: formatMetricNum(metric[field], unit), date: formatShortDateRu(metric.metric_date) }]
+      : [];
+  });
 
   return (
     <article className="list-wrap coach-client-profile" aria-label={`Клиент ${displayName}`}>
@@ -575,14 +574,16 @@ function CoachClientProfileCard({
       {latestMetric && latestRows.length > 0 ? (
         <section className="coach-client-profile__section" aria-labelledby="ccp-metric">
           <h4 id="ccp-metric" className="coach-client-profile__section-title">
-            Последний замер
-            <span className="muted">, {formatShortDateRu(latestMetric.metric_date)}</span>
+            Последние замеры
           </h4>
           <dl className="coach-client-profile__rows coach-client-profile__rows--compact">
             {latestRows.map((row) => (
               <div key={row.label} className="coach-client-profile__row">
                 <dt>{row.label}</dt>
-                <dd>{row.value}</dd>
+                <dd>
+                  {row.value}
+                  <span className="muted">, {row.date}</span>
+                </dd>
               </div>
             ))}
           </dl>
@@ -614,7 +615,7 @@ function sortedProgressMetricsAsc(metrics) {
   return [...metrics].sort((a, b) => {
     const da = a.metric_date ? String(a.metric_date) : "";
     const db = b.metric_date ? String(b.metric_date) : "";
-    return da.localeCompare(db);
+    return da.localeCompare(db) || Number(a.id) - Number(b.id);
   });
 }
 
@@ -1375,8 +1376,11 @@ function App() {
       formData.append("lastName", clientProfileDraft.lastName || "");
       formData.append("birthDate", String(clientProfileDraft.birthDate || "").slice(0, 10));
       formData.append("trainingGoal", clientProfileDraft.trainingGoal || "");
-      formData.append("heightCm", clientProfileDraft.heightCm || "");
-      formData.append("weightKg", clientProfileDraft.weightKg || "");
+      // Только изменённые: иначе старое значение из открытой формы стало бы новым замером.
+      for (const field of ["heightCm", "weightKg"]) {
+        const value = clientProfileDraft[field];
+        if (value && Number(value) !== clientProfile?.[field]) formData.append(field, value);
+      }
       if (clientProfileDraft.photoFile) {
         formData.append("photo", clientProfileDraft.photoFile);
       }
@@ -1401,6 +1405,8 @@ function App() {
             }
           : prev
       );
+      // Рост и вес из профиля попадают в замеры: обновляем «Прогресс» и статистику.
+      setMetrics(await api.getMetrics());
     } catch (err) {
       setError(err.message);
     } finally {

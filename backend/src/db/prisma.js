@@ -44,7 +44,8 @@ function toDbDate(value) {
  *  - BigInt  → строка (pg отдаёт BIGINT строкой);
  *  - Decimal → строка с фиксированной точностью, как NUMERIC(p, s) у pg ('180.00');
  *    все NUMERIC-колонки, читаемые через Prisma, имеют scale 2 (иначе передать decimalScale);
- *  - DATE-колонки (перечислены в dateOnlyKeys) → Date на локальную полночь, как у pg.
+ *  - DATE-колонки (перечислены в dateOnlyKeys) → строка 'ГГГГ-ММ-ДД':
+ *    объект Date при переводе в JSON сдвигался на день назад (часовой пояс сервера).
  */
 function toPgRow(row, dateOnlyKeys = [], decimalScale = 2) {
   if (row == null) return null;
@@ -55,7 +56,7 @@ function toPgRow(row, dateOnlyKeys = [], decimalScale = 2) {
     } else if (Prisma.Decimal.isDecimal(value)) {
       out[key] = value.toFixed(decimalScale);
     } else if (value instanceof Date && dateOnlyKeys.includes(key)) {
-      out[key] = new Date(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate());
+      out[key] = value.toISOString().slice(0, 10);
     } else {
       out[key] = value;
     }

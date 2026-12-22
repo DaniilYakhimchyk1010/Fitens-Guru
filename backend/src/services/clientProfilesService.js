@@ -3,6 +3,8 @@ const authRepository = require("../repositories/authRepository");
 const { assertReasonableBirthDateForPatch, normalizeDbDate } = require("../utils/birthDateAge");
 const { normalizeMediaUrl } = require("../utils/mediaUrl");
 const httpError = require("../utils/httpError");
+const { bodyHeight, bodyWeight } = require("../utils/nonNegativeInt");
+const metricsService = require("./metricsService");
 
 function mapClientProfile(row) {
   if (!row) return null;
@@ -42,21 +44,8 @@ async function updateMyClientProfile(userId, data) {
   }
   assertReasonableBirthDateForPatch(birthRaw);
 
-  let heightCm;
-  if (data.heightCm !== undefined && data.heightCm !== null && String(data.heightCm).trim() !== "") {
-    heightCm = Number(data.heightCm);
-    if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) {
-      throw httpError(400, "Рост: от 100 до 250 см");
-    }
-  }
-
-  let weightKg;
-  if (data.weightKg !== undefined && data.weightKg !== null && String(data.weightKg).trim() !== "") {
-    weightKg = Number(data.weightKg);
-    if (!Number.isFinite(weightKg) || weightKg < 30 || weightKg > 300) {
-      throw httpError(400, "Вес: от 30 до 300 кг");
-    }
-  }
+  const heightCm = bodyHeight(data.heightCm);
+  const weightKg = bodyWeight(data.weightKg);
 
   const trainingGoal = String(data.trainingGoal ?? "").trim();
 
@@ -69,9 +58,18 @@ async function updateMyClientProfile(userId, data) {
   await clientProfilesRepository.upsertClientProfile(userId, {
     photoUrl: data.photoUrl,
     trainingGoal,
-    heightCm,
-    weightKg,
   });
+
+  // Рост и вес хранит журнал замеров: новое значение из профиля — это новый замер,
+  // а профиль обновится от него же (см. metricsRepository.createClientMetric).
+  const before = await getMyClientProfile(userId);
+  const changed = {
+    heightCm: heightCm !== before.heightCm ? heightCm : null,
+    weightKg: weightKg !== before.weightKg ? weightKg : null,
+  };
+  if (changed.heightCm != null || changed.weightKg != null) {
+    await metricsService.createClientMetric(changed, { id: userId, roles: ["CLIENT"] });
+  }
 
   return getMyClientProfile(userId);
 }
