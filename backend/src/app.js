@@ -24,7 +24,7 @@ const marketplaceRoutes = require("./routes/marketplaceRoutes");
 const coachChatRoutes = require("./routes/coachChatRoutes");
 const coachNotesRoutes = require("./routes/coachNotesRoutes");
 const googleCalendarRoutes = require("./routes/googleCalendarRoutes");
-const coachProfilesRoutes = require("./routes/coachProfilesRoutes");
+const coachProfileRoutes = require("./routes/coachProfileRoutes");
 const clientProfilesRoutes = require("./routes/clientProfilesRoutes");
 const adminCoachRoutes = require("./routes/adminCoachRoutes");
 const adminClientRoutes = require("./routes/adminClientRoutes");
@@ -122,11 +122,11 @@ for (const folder of ["exercises", "coaches", "clients", "certificates"]) {
 app.use("/api/health", healthRoutes);
 app.use(refreshSessionUser);
 app.use("/api/auth", authRoutes);
-app.use("/api/coach-profiles", coachProfilesRoutes);
 app.use("/api/client-profiles", clientProfilesRoutes);
 app.use("/api/coach-dictionaries", coachDictionariesRoutes);
 app.use("/api/coach/card", authenticate, coachCardRoutes);
 app.use("/api/coach/listing", authenticate, coachListingRoutes);
+app.use("/api/coach/profile", authenticate, coachProfileRoutes);
 app.use("/api/checkout/mock", authenticate, mockCheckoutRoutes);
 // Агрегатор: каталог, сотрудничество, тарифы тренера, отзывы.
 app.use("/api/catalog", marketplaceRoutes.catalog);
@@ -149,7 +149,7 @@ app.use("/api/nutrition", authenticate, nutritionRoutes);
 app.use("/api/coach-chat", authenticate, coachChatRoutes);
 app.use("/api/coach-notes", authenticate, coachNotesRoutes);
 app.use("/api/google-calendar", googleCalendarRoutes);
-// После /api/coach/card и /api/coach/listing: тарифы, заявки и отзывы тренера.
+// После /api/coach/card, /listing и /profile: тарифы, заявки и отзывы тренера.
 app.use("/api/coach", marketplaceRoutes.coach);
 
 app.use((err, req, res, next) => {

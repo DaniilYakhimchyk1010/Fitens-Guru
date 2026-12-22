@@ -1283,7 +1283,7 @@ function App() {
           isAdmin ? api.getUsers() : Promise.resolve([]),
           isCoach ? api.getMyClients() : Promise.resolve([]),
           api.getExercises(),
-          isAdmin || isCoach ? api.getCoachProfiles() : Promise.resolve([]),
+          isAdmin ? api.getAdminCoaches() : isCoach ? api.getMyCoachProfile().then((me) => [me]) : Promise.resolve([]),
         ]);
       setHealth(healthResult);
       setRoles(rolesResult);
@@ -1825,10 +1825,6 @@ function App() {
       .getGoogleOAuthStatus()
       .then((data) => setGoogleOAuthEnabled(Boolean(data?.enabled)))
       .catch(() => setGoogleOAuthEnabled(false));
-    api
-      .getCoachProfiles()
-      .then((list) => setPublicCoaches(Array.isArray(list) ? list : []))
-      .catch(() => setPublicCoaches([]));
   }, []);
 
   async function handleSaveCoachCard(coachId) {
@@ -1846,7 +1842,9 @@ function App() {
       if (draft.photoFile) {
         formData.append("photo", draft.photoFile);
       }
-      const updated = await api.updateCoachProfile(coachId, formData);
+      const updated = currentUser?.roles?.includes("ADMIN")
+        ? await api.updateCoachAsAdmin(coachId, formData)
+        : await api.updateMyCoachProfile(formData);
       setPublicCoaches((prev) => {
         const exists = prev.some((c) => Number(c.id) === Number(coachId));
         if (exists) {

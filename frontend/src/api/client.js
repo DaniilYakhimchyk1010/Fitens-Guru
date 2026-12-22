@@ -236,13 +236,12 @@ export const api = {
     }),
   getGoogleOAuthStatus: () => request("/auth/oauth/google/status"),
   googleOAuthStartUrl: () => `${API_BASE_URL}/auth/oauth/google`,
-  getCoachProfiles: () => request("/coach-profiles"),
-  updateCoachProfile: (userId, formData) =>
-    request(`/coach-profiles/${userId}`, {
-      method: "PATCH",
-      body: formData,
-      isMultipart: true,
-    }),
+  getMyCoachProfile: () => request("/coach/profile"),
+  updateMyCoachProfile: (formData) =>
+    request("/coach/profile", { method: "PATCH", body: formData, isMultipart: true }),
+  getAdminCoaches: () => request("/admin/coaches"),
+  updateCoachAsAdmin: (coachId, formData) =>
+    request(`/admin/coaches/${encodeURIComponent(coachId)}`, { method: "PATCH", body: formData, isMultipart: true }),
   getAdminCoachOverview: (coachId) =>
     request(`/admin/coaches/${encodeURIComponent(coachId)}`),
   getAdminCoachChat: (coachId, clientId) =>

@@ -27,12 +27,9 @@ function mapCoachProfile(row) {
   };
 }
 
-async function listPublicCoachProfiles(viewer = {}) {
-  const roles = viewer.roles || [];
-  const rows = await coachProfilesRepository.listCoachProfiles({
-    includeUnapproved: roles.includes("ADMIN"),
-    includeUserId: roles.includes("COACH") && viewer.userId ? Number(viewer.userId) : null,
-  });
+/** Список для администратора. Клиенты ищут тренеров через каталог (catalogService). */
+async function listCoaches() {
+  const rows = await coachProfilesRepository.listCoaches();
   return rows.map(mapCoachProfile);
 }
 
@@ -57,19 +54,18 @@ async function updateCoachProfile(actor, coachUserId, data) {
     throw httpError(403, "Нет доступа");
   }
 
-  const isCoach = await coachProfilesRepository.userHasRole(targetId, "COACH");
-  if (!isCoach) {
+  const current = await coachProfilesRepository.getCoachProfile(targetId);
+  if (!current) {
     throw httpError(400, "Пользователь не является тренером");
   }
 
   // Пока карточка на проверке или заблокирована, тренер не может менять её содержимое
   // (фото и имя — часть карточки). Администратор может.
   if (!isAdmin) {
-    const current = await coachProfilesRepository.getCoachProfile(targetId);
-    if (current?.moderation_status === "pending") {
+    if (current.moderation_status === "pending") {
       throw httpError(409, "Карточка на проверке. Изменить её можно будет после решения модератора");
     }
-    if (current?.moderation_status === "blocked") {
+    if (current.moderation_status === "blocked") {
       throw httpError(403, "Карточка заблокирована администратором");
     }
   }
@@ -96,8 +92,9 @@ async function updateCoachProfile(actor, coachUserId, data) {
     await moderationService.assertClean({ "Имя": `${firstName} ${lastName}`, "Достижения": achievements }, { strict: true });
   }
 
-  await coachProfilesRepository.updateCoachName(targetId, firstName, lastName);
-  await coachProfilesRepository.upsertCoachProfile(targetId, {
+  await coachProfilesRepository.updateCoachProfile(targetId, {
+    firstName,
+    lastName,
     photoUrl: data.photoUrl,
     achievements,
     ageYears,
@@ -107,7 +104,7 @@ async function updateCoachProfile(actor, coachUserId, data) {
 }
 
 module.exports = {
-  listPublicCoachProfiles,
+  listCoaches,
   getCoachProfile,
   updateCoachProfile,
 };
