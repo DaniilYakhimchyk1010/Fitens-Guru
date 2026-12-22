@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { formatMoney } from "../../constants/money";
 import { ActionBar, Avatar, Button, EmptyState, Field, Sheet, Skeleton, StatusBadge, useDelayedLoading, useUi } from "../ui";
+import { normalizeMediaUrl } from "../../utils/mediaUrl";
 import Stars from "./Stars";
 import { countLabel, formatDateShort, formatDuration, formatRating, formatYears, WORK_FORMAT_LABELS } from "./format";
 
@@ -53,6 +54,37 @@ function RatingSummary({ rating, distribution, activeFilter, onFilter }) {
         })}
       </ul>
     </div>
+  );
+}
+
+/** Грамота или диплом: миниатюра открывает изображение крупно, PDF открывается в новой вкладке. */
+function CertificateItem({ certificate: c }) {
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const url = normalizeMediaUrl(c.fileUrl);
+  const isPdf = /\.pdf$/i.test(url || "");
+  const details = [c.issuer, c.issuedYear].filter(Boolean).join(", ");
+  return (
+    <li className="mk-cert">
+      {url && !isPdf && !failed ? (
+        <button type="button" className="ui-raw mk-cert__thumb" onClick={() => setOpen(true)} aria-label={`Открыть: ${c.title}`}>
+          <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
+        </button>
+      ) : null}
+      <span className="mk-cert__text">
+        <span className="mk-cert__title">{c.title}</span>
+        {details ? <span className="mk-muted">{details}</span> : null}
+        {isPdf ? (
+          <a href={url} target="_blank" rel="noreferrer" className="mk-link">
+            Открыть PDF
+          </a>
+        ) : null}
+      </span>
+      {c.isVerified ? <StatusBadge tone="ok">Проверен</StatusBadge> : <StatusBadge tone="neutral">Не проверен</StatusBadge>}
+      <Sheet open={open} onClose={() => setOpen(false)} title={c.title}>
+        <img src={url} alt={c.title} className="mk-cert__full" />
+      </Sheet>
+    </li>
   );
 }
 
@@ -260,22 +292,22 @@ export default function CoachProfileView({ coachId, onBack, onRequested, onPay, 
             <section className="mk-section">
               <h3 className="mk-section__title">О тренере</h3>
               <p className="mk-prose">{coach.bio}</p>
-              {coach.achievements ? <p className="mk-prose">{coach.achievements}</p> : null}
+            </section>
+          ) : null}
+
+          {coach.achievements ? (
+            <section className="mk-section">
+              <h3 className="mk-section__title">Достижения</h3>
+              <p className="mk-prose">{coach.achievements}</p>
             </section>
           ) : null}
 
           {coach.certificates?.length ? (
             <section className="mk-section">
-              <h3 className="mk-section__title">Дипломы и сертификаты</h3>
+              <h3 className="mk-section__title">Грамоты, дипломы и сертификаты</h3>
               <ul className="mk-certs">
                 {coach.certificates.map((c) => (
-                  <li key={c.id} className="mk-cert">
-                    <span>
-                      <span className="mk-cert__title">{c.title}</span>
-                      <span className="mk-muted">{[c.issuer, c.issuedYear].filter(Boolean).join(", ")}</span>
-                    </span>
-                    {c.isVerified ? <StatusBadge tone="ok">Проверен</StatusBadge> : <StatusBadge tone="neutral">Не проверен</StatusBadge>}
-                  </li>
+                  <CertificateItem key={c.id} certificate={c} />
                 ))}
               </ul>
             </section>

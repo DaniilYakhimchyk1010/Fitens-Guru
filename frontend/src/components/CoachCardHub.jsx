@@ -348,7 +348,7 @@ export default function CoachCardHub({ onOpenListing }) {
       </form>
 
       <section className="coach-card-section" aria-labelledby="coach-card-certs">
-        <h3 id="coach-card-certs">Сертификаты и дипломы</h3>
+        <h3 id="coach-card-certs">Грамоты, дипломы и сертификаты</h3>
         {card.certificates.length ? (
           <ul className="coach-cert-list">
             {card.certificates.map((c) => (

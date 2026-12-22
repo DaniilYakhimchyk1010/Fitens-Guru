@@ -225,7 +225,7 @@
 |-------|------|----------|
 | GET | `/filters` | Варианты фильтров: направления, города, языки, диапазон цен, форматы, сортировки |
 | GET | `/coaches` | Поиск. Параметры: `q`, `specs` (через запятую), `format` (`online`/`offline`/`hybrid`), `city`, `priceMax` (BYN), `ratingMin`, `experienceMin`, `language`, `available=1`, `nutrition=1`, `verified=1`, `withReviews=1`, `sort` (`recommended`, `rating`, `reviews`, `price_asc`, `price_desc`, `experience`), `limit` (до 60, по умолчанию 30), `offset`. Ответ: `{ items, total, sort, relaxHints }`; `relaxHints` — сколько нашлось бы без каждого фильтра |
-| GET | `/coaches/:coachId` | Страница тренера: карточка, тарифы, сертификаты, первые отзывы и блок `viewer` (можно ли отправить заявку, открытая заявка, можно ли оставить отзыв) |
+| GET | `/coaches/:coachId` | Страница тренера: карточка, достижения, тарифы, сертификаты с файлами, первые отзывы и блок `viewer` (можно ли отправить заявку, открытая заявка, можно ли оставить отзыв) |
 | GET | `/coaches/:coachId/reviews` | Отзывы с распределением оценок; `rating` — только с этой оценкой, `limit`, `offset` |
 
 ## Сотрудничество клиента — `/api/engagements`

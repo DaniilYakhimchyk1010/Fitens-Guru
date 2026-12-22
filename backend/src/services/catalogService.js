@@ -208,6 +208,7 @@ async function getCoach(coachIdRaw, viewer = {}) {
       title: c.title,
       issuer: c.issuer || "",
       issuedYear: c.issued_year,
+      fileUrl: normalizeMediaUrl(c.file_url),
       isVerified: c.is_verified,
     })),
     reviews,
