@@ -16,7 +16,6 @@ function mapPlan(plan) {
   return {
     code: plan.code,
     name: plan.name,
-    description: plan.description || "",
     priceCents: plan.price_cents,
     currency: plan.currency,
     periodDays: plan.period_days,

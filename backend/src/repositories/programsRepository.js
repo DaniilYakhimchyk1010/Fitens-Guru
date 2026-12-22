@@ -3,7 +3,7 @@ const { prisma, toId } = require("../db/prisma");
 
 async function getClientPrograms(clientId) {
   const query = `
-    SELECT id, client_id, coach_id, template_id, name, status, starts_on, ends_on, created_at
+    SELECT id, client_id, coach_id, name, status, starts_on, ends_on, created_at
     FROM client_programs
     WHERE client_id = $1
     ORDER BY id DESC
@@ -19,14 +19,13 @@ async function getClientIdByProgramId(programId) {
 
 async function createClientProgram(payload) {
   const query = `
-    INSERT INTO client_programs (client_id, coach_id, template_id, name, status, starts_on, ends_on)
-    VALUES ($1, $2, $3, $4, $5, $6, $7)
-    RETURNING id, client_id, coach_id, template_id, name, status, starts_on, ends_on, created_at
+    INSERT INTO client_programs (client_id, coach_id, name, status, starts_on, ends_on)
+    VALUES ($1, $2, $3, $4, $5, $6)
+    RETURNING id, client_id, coach_id, name, status, starts_on, ends_on, created_at
   `;
   const values = [
     payload.clientId,
     payload.coachId || null,
-    payload.templateId || null,
     payload.name,
     payload.status || "draft",
     payload.startsOn || null,
@@ -46,7 +45,7 @@ async function updateClientProgram(programId, payload) {
       ends_on = COALESCE($5, ends_on),
       updated_at = NOW()
     WHERE id = $1
-    RETURNING id, client_id, coach_id, template_id, name, status, starts_on, ends_on, created_at, updated_at
+    RETURNING id, client_id, coach_id, name, status, starts_on, ends_on, created_at, updated_at
   `;
 
   const values = [
@@ -65,7 +64,7 @@ async function deleteClientProgram(programId) {
     `
       DELETE FROM client_programs
       WHERE id = $1
-      RETURNING id, client_id, coach_id, template_id, name, status, starts_on, ends_on, created_at, updated_at
+      RETURNING id, client_id, coach_id, name, status, starts_on, ends_on, created_at, updated_at
     `,
     [programId]
   );
