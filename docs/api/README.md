@@ -51,12 +51,12 @@
 
 ## Profiles
 
-### Coach — `/api/coach-profiles`
+### Coach — `/api/coach/profile` (COACH)
 
 | Метод | Путь | Описание |
 |-------|------|----------|
-| GET | `/` | Список / свой профиль (по контексту) |
-| PATCH | `/` (+ multipart photo) | Обновить карточку тренера |
+| GET | `/` | Свой профиль |
+| PATCH | `/` (+ multipart photo) | Обновить свой профиль |
 
 ### Client — `/api/client-profiles`
 
@@ -71,8 +71,9 @@
 
 | Метод | Путь | Роль | Описание |
 |-------|------|------|----------|
-| GET | `/api/admin/coaches` | ADMIN | Сводка по тренерам |
+| GET | `/api/admin/coaches` | ADMIN | Список тренеров |
 | GET | `/api/admin/coaches/:id` | ADMIN | Деталь тренера |
+| PATCH | `/api/admin/coaches/:id` (+ multipart photo) | ADMIN | Обновить профиль тренера |
 | GET | `/api/admin/clients` | ADMIN | Сводка по клиентам |
 | GET | `/api/admin/clients/:id` | ADMIN | Деталь клиента |
 

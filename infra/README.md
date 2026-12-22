@@ -4,7 +4,7 @@
 
 Корневой `docker-compose.yml` поднимает:
 
-- **postgres** — PostgreSQL 16, инициализация из `database/init/`;
+- **postgres** — PostgreSQL 16; таблицы создаёт backend миграциями Prisma при старте;
 - **backend** — Node.js (Express) API только во внутренней сети (HTTP `4000`);
 - **nginx** — TLS (HTTPS), статика React из `dist`, прокси **`/api/` → `http://backend:4000/api/`** (HTTPS снаружи, HTTP до Node).
 

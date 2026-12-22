@@ -3,7 +3,7 @@
 Актуальный **рабочий** контур: таблицы и столбцы, связанные внешними ключами.  
 Типы связей: **1:1**, **1:N**, **M:N** (через связующую таблицу).
 
-Источник: `database/init/000_full_schema.sql` + runtime (`coach_notes`, `exercises.load_type`, `food_entries`).  
+Диаграмма составлена до перехода на миграции Prisma. Действующая схема: `backend/prisma/schema.prisma`.  
 Таблица `meal_plans` удалена. Legacy-таблицы (`training_types`, templates, `progress_stats`, …) на основной схеме не показаны — см. [02-relationships.md](02-relationships.md).
 
 ---

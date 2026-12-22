@@ -17,7 +17,7 @@
           <mxGeometry x="30" y="50" width="980" height="500" as="geometry" />
         </mxCell>
 
-        <mxCell id="postgres" value="&lt;b&gt;Docker container&lt;/b&gt;&lt;br&gt;postgres&lt;br&gt;&lt;hr&gt;PostgreSQL 16&lt;br&gt;DB: fitness_db&lt;br&gt;port: 5432&lt;br&gt;volume: pg_data&lt;br&gt;init: database/init" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=center;verticalAlign=middle;fontSize=12" vertex="1" parent="compose">
+        <mxCell id="postgres" value="&lt;b&gt;Docker container&lt;/b&gt;&lt;br&gt;postgres&lt;br&gt;&lt;hr&gt;PostgreSQL 16&lt;br&gt;DB: fitness_db&lt;br&gt;port: 5432&lt;br&gt;volume: pg_data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=center;verticalAlign=middle;fontSize=12" vertex="1" parent="compose">
           <mxGeometry x="40" y="165" width="210" height="155" as="geometry" />
         </mxCell>
 

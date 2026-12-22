@@ -14,9 +14,11 @@
 
 ```
 frontend/src/
-  App.jsx                 # главное состояние, экраны по ролям
+  App.jsx                 # выбор кабинета по роли
   main.jsx
   api/client.js           # обёртки fetch к /api/*
+  cabinets/               # AuthPage, CabinetLayout, настройки; client/, coach/, admin/
+  hooks/                  # данные и сессия: useSession, useClientData, useCoachClients, useAdminData…
   components/             # хабы, модалки, навигация
   constants/              # muscleGroups, loadTypes
   utils/                  # mediaUrl, ageLabels

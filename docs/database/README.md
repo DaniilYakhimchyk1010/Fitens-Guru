@@ -9,4 +9,4 @@
 | [03-normalization-proposal.md](03-normalization-proposal.md) | Нормализация, удаление лишнего, целевая модель |
 | [04-migration-plan.md](04-migration-plan.md) | Пошаговый план cleanup-миграции |
 
-Источник истины схемы: `database/init/000_full_schema.sql` + runtime ALTER в `backend/src/server.js` (например `exercises.load_type`).
+Источник истины схемы: `backend/prisma/schema.prisma` и миграции в `backend/prisma/migrations/`.

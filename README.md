@@ -116,8 +116,9 @@ routes → controllers → services → repositories → PostgreSQL
 - **routes**: адреса API и проверка роли (`requireRole(["COACH"])`).
 - **controllers**: разбирают запрос и отдают JSON.
 - **services**: бизнес-правила (жизненный цикл карточки, лимит клиентов, оплата).
-- **repositories**: доступ к данным. Новый код работает через Prisma (параметризованные запросы,
-  защита от SQL-инъекций). Часть старых модулей использует `pg` с параметрами `$1, $2`.
+- **repositories**: доступ к данным. Обычные запросы работают через Prisma (параметризованные запросы,
+  защита от SQL-инъекций). Сложные выборки (каталог, сводки администратора, список диалогов, метрики) написаны
+  на SQL и выполняются через `pg` с параметрами `$1, $2`.
 
 ### Безопасность
 
@@ -221,7 +222,7 @@ API тренера:
 | GET | `/api/coach/card/capacity` | — | `{ limit, activeClients, slotsLeft, isBusy }` |
 | PUT | `/api/coach/card/capacity` | `{ "limit": 12 }` | то же |
 
-В каталоге `GET /api/coach-profiles` каждая карточка содержит поле `capacity` с тем же составом.
+В списке администратора `GET /api/admin/coaches` каждая карточка содержит поле `capacity` с тем же составом.
 
 ### 3.4. Каталог, заявка и сотрудничество
 
@@ -276,7 +277,7 @@ requested ──тренер принял──▶ pending_payment ──опл�
 | `/engagements` | заявки клиента, оплата, отзыв, завершение | клиент (завершить — и тренер) |
 | `/coach/offers`, `/coach/engagements`, `/coach/reviews` | тарифы, заявки, отзывы тренера | тренер |
 | `/admin/reviews` | отзывы: список, скрыть / показать | админ |
-| `/coach-profiles` | карточки тренеров (старый список) | все |
+| `/coach/profile` | свой профиль: имя, фото, достижения | тренер |
 | `/coach-dictionaries` | справочники карточки | все |
 | `/coach/card` | своя карточка, сертификаты, отправка, лимит клиентов | тренер |
 | `/coach/listing` | тарифы и состояние размещения | тренер |
@@ -502,7 +503,10 @@ docker compose down -v
 │   ├── scripts/              # иконки и заставка Android из логотипа
 │   ├── nginx.conf
 │   └── src/
-│       ├── main.jsx  App.jsx
+│       ├── main.jsx
+│       ├── App.jsx           # выбор кабинета по роли
+│       ├── cabinets/         # client/, coach/, admin/ и общие части кабинетов
+│       ├── hooks/            # загрузка данных: сессия, клиент, тренер, администратор
 │       ├── api/client.js     # все запросы к API
 │       ├── components/       # экраны и блоки (CoachCardHub, CoachListingHub, CoachCapacityPanel, …)
 │       ├── components/ui/    # общие компоненты интерфейса
@@ -511,7 +515,6 @@ docker compose down -v
 │       ├── styles/           # ui.css, shell.css, desktop.css, fields.css, marketplace.css
 │       └── theme-accmate.css # цветовая тема
 ├── deploy/nginx/             # внешний nginx: HTTPS, прокси
-├── database/init/            # SQL для первого старта контейнера postgres
 ├── testing-assignment/       # Jest + Postman
 ├── docs/                     # архитектура, API, база, схема развёртывания
 └── infra/                    # SSL, заметки по инфраструктуре

@@ -85,4 +85,4 @@ CREATE INDEX IF NOT EXISTS idx_client_tasks_client_weekday
 
 ## Фаза 6 — синхронизация init
 
-Обновить `database/init/000_full_schema.sql` под целевую модель, чтобы новые окружения не создавали legacy-объекты.
+Выполнено 2026-12-22: каталог `database/init` удалён, новые окружения создаются только миграциями Prisma.
