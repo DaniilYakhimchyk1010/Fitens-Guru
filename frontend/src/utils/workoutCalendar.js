@@ -100,14 +100,11 @@ export function clientCanCompleteTodoOnDate(todo, calendarDate) {
     if (sessionYmd < slackFrom) return false;
   }
   if (until && sessionYmd > until) return false;
-  if (todo.planned_day) {
-    return String(todo.planned_day).slice(0, 10) === sessionYmd;
-  }
   return true;
 }
 
 /**
- * Для повторяющейся задачи (без planned_day) is_completed в БД один на все вхождения в календаре.
+ * Задание повторяется каждую неделю, поэтому is_completed в БД один на все вхождения в календаре.
  * На выбранную дату показываем «выполнено» только если completed_at приходится на этот календарный день.
  */
 export function todoIsCompletedOnCalendarDate(todo, calendarDate) {
@@ -115,10 +112,6 @@ export function todoIsCompletedOnCalendarDate(todo, calendarDate) {
   // История хранит все прошлые недели, а completed_at — только последнее выполнение.
   if ((todo.logs || []).some((l) => l.day === localIsoDate(calendarDate))) return true;
   if (!todo.is_completed) return false;
-  if (todo.planned_day) {
-    const pd = String(todo.planned_day).slice(0, 10);
-    return pd === localIsoDate(calendarDate);
-  }
   if (!todo.completed_at) return false;
   const at = new Date(todo.completed_at);
   if (Number.isNaN(at.getTime())) return false;
@@ -128,8 +121,7 @@ export function todoIsCompletedOnCalendarDate(todo, calendarDate) {
 /**
  * Показывать ли задачу в календаре на конкретную дату:
  * — день недели совпадает;
- * — если задан planned_day — только в эту дату;
- * — иначе учитываются valid_from / valid_until (смена программы: старые строки видны только до конца диапазона).
+ * — учитываются valid_from / valid_until (смена программы: старые строки видны только до конца диапазона).
  * — allowedWeekdaySet: задача показывается только если её planned_weekday входит в текущий график клиента
  *   (дни из client_training_days); иначе после удаления дня недели задачи на этот день не отображаются.
  */
@@ -139,10 +131,6 @@ export function todoAppliesToCalendarDate(todo, date, allowedWeekdaySet) {
   if (allowedWeekdaySet instanceof Set) {
     const pw = Number(todo.planned_weekday);
     if (!Number.isInteger(pw) || pw < 1 || pw > 7 || !allowedWeekdaySet.has(pw)) return false;
-  }
-  if (todo.planned_day) {
-    const pd = String(todo.planned_day).slice(0, 10);
-    return pd === localIsoDate(date);
   }
   const d = localIsoDate(date);
   const from =
@@ -156,9 +144,9 @@ export function todoAppliesToCalendarDate(todo, date, allowedWeekdaySet) {
   return true;
 }
 
-/** Догон: повторяющееся задание без planned_day показать в другой день тренировок клиента (в пределах программы, не в будущем). */
+/** Догон: задание показать в другой день тренировок клиента (в пределах программы, не в будущем). */
 export function todoAppliesToClientCatchupCalendarDate(todo, date, allowedWeekdaySet) {
-  if (todo.planned_day || todo.is_completed) return false;
+  if (todo.is_completed) return false;
   const schedWd = Number(todo.planned_weekday);
   const cellWd = ((date.getDay() + 6) % 7) + 1;
   if (String(schedWd) === String(cellWd)) return false;

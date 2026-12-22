@@ -103,7 +103,6 @@ async function createTodo(data, actor) {
     programId,
     validFrom,
     validUntil: data.validUntil || null,
-    plannedDay: null,
     plannedWeekday: Number(data.plannedWeekday),
     title: data.title,
     description: data.description,
@@ -136,7 +135,7 @@ async function createTrainingDay(data, actor) {
     throw httpError(400, "Выберите день недели");
   }
 
-  const created = await workoutTodosRepository.createTrainingDay(actor.id, null, weekdayCode);
+  const created = await workoutTodosRepository.createTrainingDay(actor.id, weekdayCode);
   if (created) {
     await notificationsService.notifyCoachesClientAddedTrainingDay(
       Number(actor.id),

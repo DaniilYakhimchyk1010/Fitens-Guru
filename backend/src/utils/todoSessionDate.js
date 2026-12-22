@@ -145,32 +145,11 @@ function todoInValidProgramWindow(todo, sessionYmd, options = {}) {
 }
 
 /**
- * Совпадает ли задача с выбранной датой (день недели, planned_day, valid_from / valid_until).
- * @param {object} todo — строка из client_tasks
- * @param {string} sessionYmd — YYYY-MM-DD
- */
-function todoAppliesToSessionDate(todo, sessionYmd) {
-  const date = parseYmdToLocalDate(sessionYmd);
-  if (!date) return false;
-  const wd = ((date.getDay() + 6) % 7) + 1;
-  if (String(todo.planned_weekday || "") !== String(wd)) return false;
-  if (todo.planned_day) {
-    const pd = String(todo.planned_day).slice(0, 10);
-    return pd === String(sessionYmd).slice(0, 10);
-  }
-  return todoInValidProgramWindow(todo, sessionYmd, { slackBeforeValidFrom: 1 });
-}
-
-/**
- * Можно ли отметить выполнение на дату sessionYmd:
- * — с planned_day: только эта дата (и день недели должен совпадать, как в календаре);
- * — повторяющаяся без planned_day: любой день в окне программы (отработка в другой день недели).
+ * Можно ли отметить выполнение на дату sessionYmd: любой день в окне программы
+ * (отработка в другой день недели).
  */
 function todoAllowsClientCompletionSession(todo, sessionYmd) {
   if (!parseYmdToLocalDate(sessionYmd)) return false;
-  if (todo.planned_day) {
-    return todoAppliesToSessionDate(todo, sessionYmd);
-  }
   return todoInValidProgramWindow(todo, sessionYmd, { slackBeforeValidFrom: 1 });
 }
 
@@ -187,6 +166,5 @@ module.exports = {
   firstWeekdayOnOrAfterYmd,
   resolveRecurringTodoValidFrom,
   todoInValidProgramWindow,
-  todoAppliesToSessionDate,
   todoAllowsClientCompletionSession,
 };

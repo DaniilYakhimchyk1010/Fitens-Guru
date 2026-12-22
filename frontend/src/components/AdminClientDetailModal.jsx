@@ -264,7 +264,6 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
                     }
                   />
                   <Fact label="Пол" value={genderLabelRu(client.gender)} />
-                  <Fact label="Телефон" value={client.phone} />
                   <Fact
                     label="Тренер"
                     value={
@@ -287,17 +286,6 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
                         .join(", ") || null
                     }
                   />
-                  <Fact
-                    label="Жир, %"
-                    value={
-                      client.bodyFatPct != null ? `${client.bodyFatPct}` : null
-                    }
-                  />
-                  <Fact
-                    label="Ограничения по здоровью"
-                    value={client.healthConstraints}
-                  />
-                  <Fact label="Заметки профиля" value={client.profileNotes} />
                   <Fact
                     label="Регистрация"
                     value={formatWhen(client.createdAt)}
@@ -448,12 +436,6 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
                           {WEEKDAY_LABELS[Number(day.weekday_code)] ||
                             `День ${day.weekday_code}`}
                         </strong>
-                        {day.training_day ? (
-                          <span className="muted">
-                            {", "}
-                            {formatShortDate(day.training_day)}
-                          </span>
-                        ) : null}
                       </li>
                     ))}
                 </ul>

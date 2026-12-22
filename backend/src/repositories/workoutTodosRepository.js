@@ -1,8 +1,7 @@
 const pool = require("../db/pool");
 const { prisma, toDbDate, toId, toPgRow } = require("../db/prisma");
 
-const mapTask = (row) => toPgRow(row, ["planned_day", "valid_from", "valid_until"]);
-const mapTrainingDay = (row) => toPgRow(row, ["training_day"]);
+const mapTask = (row) => toPgRow(row, ["valid_from", "valid_until"]);
 const intOrNull = (value) => (value ? Number(value) : null);
 
 // Даты (DATE) отдаём строкой: объект Date из pg при переводе в JSON сдвигается на день из-за часового пояса.
@@ -15,7 +14,6 @@ async function getTodosByClientId(clientId) {
       to_char(t.valid_from, 'YYYY-MM-DD') AS valid_from,
       to_char(t.valid_until, 'YYYY-MM-DD') AS valid_until,
       t.exercise_id,
-      to_char(t.planned_day, 'YYYY-MM-DD') AS planned_day,
       t.planned_weekday,
       t.title,
       t.description,
@@ -72,7 +70,7 @@ async function getTodosByClientId(clientId) {
     FROM client_tasks t
     LEFT JOIN exercises e ON e.id = t.exercise_id
     WHERE t.client_id = $1
-    ORDER BY t.planned_weekday NULLS LAST, t.planned_day NULLS LAST, t.created_at DESC, t.id DESC
+    ORDER BY t.planned_weekday NULLS LAST, t.created_at DESC, t.id DESC
   `;
   const { rows } = await pool.query(query, [clientId]);
   return rows;
@@ -104,7 +102,6 @@ async function createTodo(payload) {
       program_id: payload.programId ? toId(payload.programId) : null,
       valid_from: toDbDate(payload.validFrom || new Date()),
       valid_until: toDbDate(payload.validUntil || null),
-      planned_day: toDbDate(payload.plannedDay || null),
       planned_weekday: intOrNull(payload.plannedWeekday),
       title: payload.title,
       description: payload.description || null,
@@ -130,7 +127,6 @@ async function getTodoById(todoId) {
       exercise_name: true,
       exercise_id: true,
       planned_weekday: true,
-      planned_day: true,
       valid_from: true,
       valid_until: true,
       exercise: { select: { load_type: true, muscle_group: true } },
@@ -148,18 +144,18 @@ async function getTodoById(todoId) {
 async function getTrainingDaysByClientId(clientId) {
   const rows = await prisma.client_training_days.findMany({
     where: { client_id: toId(clientId) },
-    orderBy: [{ weekday_code: "asc" }, { training_day: "asc" }],
+    orderBy: { weekday_code: "asc" },
   });
-  return rows.map(mapTrainingDay);
+  return rows.map((row) => toPgRow(row));
 }
 
 /** День, который уже выбран, → null. */
-async function createTrainingDay(clientId, trainingDay, weekdayCode) {
+async function createTrainingDay(clientId, weekdayCode) {
   try {
     const row = await prisma.client_training_days.create({
-      data: { client_id: toId(clientId), training_day: toDbDate(trainingDay), weekday_code: weekdayCode },
+      data: { client_id: toId(clientId), weekday_code: weekdayCode },
     });
-    return mapTrainingDay(row);
+    return toPgRow(row);
   } catch (error) {
     if (error.code === "P2002") return null;
     throw error;
@@ -167,7 +163,7 @@ async function createTrainingDay(clientId, trainingDay, weekdayCode) {
 }
 
 async function getTrainingDayById(trainingDayId) {
-  return mapTrainingDay(await prisma.client_training_days.findUnique({ where: { id: toId(trainingDayId) } }));
+  return toPgRow(await prisma.client_training_days.findUnique({ where: { id: toId(trainingDayId) } }));
 }
 
 async function deleteTrainingDay(trainingDayId) {
@@ -175,7 +171,7 @@ async function deleteTrainingDay(trainingDayId) {
   const row = await prisma.client_training_days.findUnique({ where });
   if (!row) return null;
   const { count } = await prisma.client_training_days.deleteMany({ where });
-  return count > 0 ? mapTrainingDay(row) : null;
+  return count > 0 ? toPgRow(row) : null;
 }
 
 async function hasTrainingWeekday(clientId, weekdayCode) {

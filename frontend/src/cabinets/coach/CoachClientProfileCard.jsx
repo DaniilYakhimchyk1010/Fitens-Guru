@@ -25,12 +25,6 @@ export default function CoachClientProfileCard({
   // Замеры загружаются при открытии клиента и свежее списка клиентов.
   const height = latestMetricOf(metrics, "height_cm")?.height_cm ?? client.height_cm;
   const weight = latestMetricOf(metrics, "weight_kg")?.weight_kg ?? client.weight_kg;
-  const bodyFat =
-    client.body_fat_pct != null
-      ? client.body_fat_pct
-      : latestMetric?.body_fat_pct != null
-        ? latestMetric.body_fat_pct
-        : null;
   const trainingDayLabels = (trainingDays || [])
     .map((day) => WEEKDAYS[Number(day.weekday_code) - 1] || `День ${day.weekday_code}`)
     .filter(Boolean);
@@ -45,20 +39,14 @@ export default function CoachClientProfileCard({
   const bodyLine = [
     height != null ? formatMetricNum(height, "см") : null,
     weight != null ? formatMetricNum(weight, "кг") : null,
-    bodyFat != null ? formatMetricNum(bodyFat, "% жира") : null,
   ]
     .filter(Boolean)
     .join(", ");
-  const hasContext =
-    Boolean(client.training_goal) ||
-    Boolean(client.health_constraints) ||
-    Boolean(client.profile_notes);
 
   const profileRows = [
     { label: "Пол", value: genderLabelRu(client.gender) },
     { label: "Возраст", value: birthLine },
     { label: "Параметры", value: bodyLine || "—" },
-    { label: "Телефон", value: client.phone ? String(client.phone) : "—" },
     {
       label: "С вами с",
       value: formatShortDateRu(client.assigned_at),
@@ -105,30 +93,16 @@ export default function CoachClientProfileCard({
         </dl>
       </section>
 
-      {hasContext ? (
+      {client.training_goal ? (
         <section className="coach-client-profile__section" aria-labelledby="ccp-context">
           <h4 id="ccp-context" className="coach-client-profile__section-title">
             О клиенте
           </h4>
           <div className="coach-client-profile__prose">
-            {client.training_goal ? (
-              <p>
-                <span>Цель</span>
-                {client.training_goal}
-              </p>
-            ) : null}
-            {client.health_constraints ? (
-              <p>
-                <span>Ограничения</span>
-                {client.health_constraints}
-              </p>
-            ) : null}
-            {client.profile_notes ? (
-              <p>
-                <span>Заметки</span>
-                {client.profile_notes}
-              </p>
-            ) : null}
+            <p>
+              <span>Цель</span>
+              {client.training_goal}
+            </p>
           </div>
         </section>
       ) : null}

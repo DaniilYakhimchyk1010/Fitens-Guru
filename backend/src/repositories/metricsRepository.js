@@ -5,7 +5,7 @@ const { bmiSqlExpression } = require("../utils/bmi");
 // Дата строкой: объект Date из pg при переводе в JSON сдвигался на день назад (часовой пояс сервера).
 const METRIC_DATE = "to_char(metric_date, 'YYYY-MM-DD') AS metric_date";
 
-const METRIC_COLUMNS = `age_years, height_cm, weight_kg, body_fat_pct, chest_cm, waist_cm, hips_cm, note`;
+const METRIC_COLUMNS = `age_years, height_cm, weight_kg, chest_cm, waist_cm, hips_cm, note`;
 
 /** Последнее известное значение столбца на момент замера m. */
 const knownAt = (column) => `(

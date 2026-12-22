@@ -5,7 +5,6 @@ const PROFILE_SELECT = {
   training_goal: true,
   height_cm: true,
   weight_kg: true,
-  notes: true,
   updated_at: true,
 };
 const EMPTY_PROFILE = Object.fromEntries(Object.keys(PROFILE_SELECT).map((key) => [key, null]));

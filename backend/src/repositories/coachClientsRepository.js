@@ -21,17 +21,13 @@ async function getCoachClients(coachId) {
           last_name: true,
           birth_date: true,
           gender: true,
-          phone: true,
           is_active: true,
           created_at: true,
           client_profile: {
             select: {
               height_cm: true,
               weight_kg: true,
-              body_fat_pct: true,
               training_goal: true,
-              health_constraints: true,
-              notes: true,
             },
           },
         },
@@ -50,10 +46,7 @@ async function getCoachClients(coachId) {
         includes_training: trainingIds.has(client.id),
         height_cm: profile?.height_cm ?? null,
         weight_kg: profile?.weight_kg ?? null,
-        body_fat_pct: profile?.body_fat_pct ?? null,
         training_goal: profile?.training_goal ?? null,
-        health_constraints: profile?.health_constraints ?? null,
-        profile_notes: profile?.notes ?? null,
       },
       ["birth_date"]
     );

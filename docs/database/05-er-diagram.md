@@ -39,7 +39,6 @@ erDiagram
         varchar last_name
         date birth_date
         varchar gender
-        varchar phone
         varchar google_sub UK
         boolean is_active
     }
@@ -60,10 +59,8 @@ erDiagram
     client_profiles {
         bigint user_id PK_FK
         text training_goal
-        text health_constraints
         numeric height_cm
         numeric weight_kg
-        numeric body_fat_pct
         text photo_url
     }
 
@@ -120,7 +117,6 @@ erDiagram
         date metric_date
         numeric height_cm
         numeric weight_kg
-        numeric body_fat_pct
     }
 
     payments {

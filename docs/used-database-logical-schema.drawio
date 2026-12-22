@@ -44,7 +44,7 @@
           <mxGeometry x="40" y="620" width="270" height="160" as="geometry" />
         </mxCell>
 
-        <mxCell id="client_tasks" value="&lt;b&gt;client_tasks&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;FK client_id → users.id&lt;br&gt;FK program_id → client_programs.id&lt;br&gt;FK exercise_id → exercises.id&lt;br&gt;valid_from&lt;br&gt;valid_until&lt;br&gt;planned_day&lt;br&gt;planned_weekday&lt;br&gt;title&lt;br&gt;exercise_name&lt;br&gt;planned_weight_kg / sets / reps&lt;br&gt;actual_weight_kg / sets / reps&lt;br&gt;is_completed&lt;br&gt;completed_at&lt;br&gt;coach_comment&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
+        <mxCell id="client_tasks" value="&lt;b&gt;client_tasks&lt;/b&gt;&lt;br&gt;&lt;hr&gt;PK id&lt;br&gt;FK client_id → users.id&lt;br&gt;FK program_id → client_programs.id&lt;br&gt;FK exercise_id → exercises.id&lt;br&gt;valid_from&lt;br&gt;valid_until&lt;br&gt;planned_weekday&lt;br&gt;title&lt;br&gt;exercise_name&lt;br&gt;planned_weight_kg / sets / reps&lt;br&gt;actual_weight_kg / sets / reps&lt;br&gt;is_completed&lt;br&gt;completed_at&lt;br&gt;coach_comment&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacing=8;fontSize=12" vertex="1" parent="1">
           <mxGeometry x="690" y="560" width="300" height="220" as="geometry" />
         </mxCell>
 

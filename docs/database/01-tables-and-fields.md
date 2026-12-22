@@ -34,7 +34,6 @@
 | last_name | VARCHAR(100) | NOT NULL | активен | Фамилия |
 | birth_date | DATE | | активен | Дата рождения |
 | gender | VARCHAR(16) | | активен | Пол |
-| phone | VARCHAR(30) | | активен | Телефон |
 | google_sub | VARCHAR(255) | UNIQUE | активен | Subject Google OAuth |
 | google_calendar_refresh_token | TEXT | | активен* | Refresh token Calendar (*рекомендуется вынести) |
 | google_calendar_access_token | TEXT | | активен* | Access token |
@@ -106,11 +105,8 @@ CHECK: `coach_id <> client_id`.
 |------|-----|-------------|--------|----------|
 | user_id | BIGINT | PK, FK → users | активен | Клиент |
 | training_goal | TEXT | | активен | Цель |
-| health_constraints | TEXT | | активен | Ограничения по здоровью |
 | height_cm | NUMERIC(5,2) | | активен | Текущий рост (дубль с метриками) |
 | weight_kg | NUMERIC(5,2) | | активен | Текущий вес |
-| body_fat_pct | NUMERIC(5,2) | | активен | % жира |
-| notes | TEXT | | активен | Заметки |
 | photo_url | TEXT | | активен | Фото |
 | updated_at | TIMESTAMPTZ | | активен | Обновление |
 
@@ -201,7 +197,6 @@ CHECK: `coach_id <> client_id`.
 | program_item_id | FK client_program_items | **не используется** | |
 | exercise_id | FK exercises | активен | Упражнение из библиотеки |
 | exercise_name | VARCHAR(150) | legacy/денорм. | Копия названия |
-| planned_day | DATE | legacy | Разовая дата |
 | planned_weekday | SMALLINT 1–7 | активен | День недели ISO |
 | title | VARCHAR(200) | активен | Заголовок задачи |
 | description | TEXT | активен | Описание |
@@ -237,7 +232,6 @@ CHECK: `coach_id <> client_id`.
 |------|-----|--------|----------|
 | id | BIGSERIAL PK | активен | |
 | client_id | FK users | активен | |
-| training_day | DATE | legacy | Старая модель «конкретная дата» |
 | weekday_code | SMALLINT 1–7 NOT NULL | активен | День недели |
 | created_at | TIMESTAMPTZ | активен | |
 
@@ -255,7 +249,7 @@ CHECK: `coach_id <> client_id`.
 | client_id | FK users | активен | |
 | metric_date | DATE | активен | Дата замера |
 | age_years | SMALLINT | legacy | Выводимо из birth_date |
-| height_cm, weight_kg, body_fat_pct | NUMERIC | активен | |
+| height_cm, weight_kg | NUMERIC | активен | |
 | chest_cm, waist_cm, hips_cm | NUMERIC | активен | Обхваты |
 | note | TEXT | активен | |
 | created_at | TIMESTAMPTZ | активен | |
