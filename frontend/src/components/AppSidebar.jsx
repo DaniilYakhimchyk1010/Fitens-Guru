@@ -1,6 +1,3 @@
-import { Avatar } from "./ui";
-import { IconLogout } from "./Icons";
-
 /**
  * Боковое меню десктопа (DESIGN_RULES.md, 6: «с 1024 px — боковая навигация 240 px вместо нижнего меню»).
  *
@@ -8,10 +5,10 @@ import { IconLogout } from "./Icons";
  *  - все разделы роли видны сразу, без гамбургера и выдвижной панели;
  *  - активный пункт подсвечен и помечен aria-current="page";
  *  - вторичные инструменты (библиотека, настройки) — отдельной группой ниже;
- *  - аккаунт и «Выйти» — в подвале меню, а не в шапке рядом с рабочими действиями;
+ *  - аккаунт и «Выйти» — в правом верхнем углу шапки (HeaderAccount);
  *  - меню закреплено и не прокручивается вместе с содержимым.
  */
-export default function AppSidebar({ sections, user, onLogout, onBrandClick }) {
+export default function AppSidebar({ sections, onBrandClick }) {
   return (
     <aside className="fg-sidebar" aria-label="Боковое меню">
       <button type="button" className="ui-raw fg-sidebar__brand" onClick={onBrandClick} aria-label="Fitnes Guru — на главную раздела">
@@ -52,19 +49,6 @@ export default function AppSidebar({ sections, user, onLogout, onBrandClick }) {
           </div>
         ))}
       </nav>
-
-      <div className="fg-sidebar__account">
-        <Avatar src={user.photoUrl} name={user.name} size={36} />
-        <span className="fg-sidebar__user">
-          <span className="fg-sidebar__user-name">{user.name}</span>
-          <span className="fg-sidebar__user-role">{user.roleLabel}</span>
-        </span>
-        {onLogout ? (
-          <button type="button" className="ui-raw fg-sidebar__logout" onClick={onLogout} aria-label="Выйти из аккаунта" title="Выйти">
-            <IconLogout size={20} />
-          </button>
-        ) : null}
-      </div>
     </aside>
   );
 }

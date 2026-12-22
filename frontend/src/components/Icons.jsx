@@ -138,14 +138,32 @@ export function IconStats({ size = 22 }) {
   );
 }
 
-export function IconSettings({ size = 22 }) {
+export function IconSettings({ size = 22, active = false }) {
   return (
     <Svg size={size}>
-      <circle cx="12" cy="12" r="3" {...base} fill="currentColor" fillOpacity="0.14" />
       <path
         {...base}
-        d="M12 3.2 13.2 5.2l2.3.4 1.1 2.1 2.1 1.1.4 2.3L21 12l-2.1 1.2-.4 2.3-2.1 1.1-1.1 2.1-2.3.4L12 20.8l-1.2-2.1-2.3-.4-1.1-2.1-2.1-1.1-.4-2.3L3 12l2.1-1.2.4-2.3 2.1-1.1 1.1-2.1 2.3-.4L12 3.2Z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={active ? 0.15 : 0}
+        d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"
       />
+      <circle cx="12" cy="12" r="3" {...base} />
+    </Svg>
+  );
+}
+
+/** Питание: вилка и нож */
+export function IconUtensils({ size = 22, active = false }) {
+  return (
+    <Svg size={size}>
+      <path {...base} d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20" />
+      <path
+        {...base}
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={active ? 0.15 : 0}
+        d="M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Z"
+      />
+      <path {...base} d="M21 15v7" />
     </Svg>
   );
 }

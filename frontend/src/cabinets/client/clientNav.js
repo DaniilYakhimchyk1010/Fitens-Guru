@@ -1,13 +1,12 @@
 import {
   IconCalendar,
   IconChat,
-  IconGoal,
   IconHome,
-  IconManage,
   IconProfile,
   IconSearch,
   IconSettings,
   IconStats,
+  IconUtensils,
 } from "../../components/Icons";
 
 export const CLIENT_TITLES = {
@@ -33,7 +32,7 @@ export function clientNav({ tab, openTab, hasNutrition, hasChat, chatUnread, set
     item("workouts", IconHome),
     item("calendar", IconCalendar),
     item("progress", IconStats),
-    ...(hasNutrition ? [item("nutrition", IconGoal)] : []),
+    ...(hasNutrition ? [item("nutrition", IconUtensils)] : []),
   ];
   const chat = hasChat ? [{ ...item("chat", IconChat), badge: chatUnread }] : [];
   const settings = { id: "settings", label: "Настройки", onClick: openSettings };
@@ -49,7 +48,7 @@ export function clientNav({ tab, openTab, hasNutrition, hasChat, chatUnread, set
     ],
     drawer: [
       { heading: "Тренировки", items: [...training, ...chat, item("coaches", IconSearch)] },
-      { heading: "Аккаунт", items: [item("profile", IconProfile), { ...settings, icon: IconManage }] },
+      { heading: "Аккаунт", items: [item("profile", IconProfile), { ...settings, icon: IconSettings }] },
     ],
     tabs: [
       { id: "workouts", label: "Главная", icon: "home" },

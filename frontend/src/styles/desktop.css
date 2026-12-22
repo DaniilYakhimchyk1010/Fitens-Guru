@@ -4,7 +4,7 @@
  *
  * Отличия от телефона — по правилам десктопных приложений:
  *  - постоянное боковое меню 264 px со всеми разделами роли (вместо гамбургера и нижнего меню);
- *  - шапка — заголовок раздела крупно и уведомления; аккаунт и выход — в подвале меню;
+ *  - шапка — заголовок раздела крупно, уведомления, аккаунт и выход;
  *  - контент не шире 1120 px, текст не шире 65 символов;
  *  - списки и детали рядом (master-detail), фильтры каталога всегда открыты слева;
  *  - главное действие — в правой части панели действий, а не на всю ширину;
@@ -81,35 +81,12 @@
   box-sizing: border-box;
 }
 
-.fg-sidebar__account {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-2) 0;
-  border-top: 1px solid var(--border);
-}
-.fg-sidebar__user { display: grid; min-width: 0; }
-.fg-sidebar__user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 700; }
-.fg-sidebar__user-role { color: var(--muted); font-size: var(--text-xs); }
-.fg-sidebar__logout {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-pill);
-  color: var(--muted);
-}
-.fg-sidebar__logout:hover { background: var(--surface); color: var(--text); }
-
 /* ---------- Контейнер и шапка ---------- */
 .app.app--mx.app--desktop {
   max-width: none;
   margin: 0;
   padding: 0 var(--shell-gutter) var(--space-5) calc(var(--sidebar-w) + var(--shell-gutter));
 }
-.app--desktop > .fg-header,
 .app--desktop > .app-main,
 .app--desktop > .error-box {
   max-width: var(--content-max);
@@ -117,14 +94,37 @@
   margin-right: auto;
 }
 .app--desktop > .fg-header {
+  /* Шапка во всю ширину: аккаунт стоит в углу, а заголовок — над левым краем контента. */
   min-height: 72px;
-  margin-bottom: var(--space-4);
-  padding: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0 0 0 max(0px, calc((100% - var(--content-max)) / 2));
   border-bottom: 1px solid var(--border);
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 .app--desktop .fg-header__title { font-size: var(--text-2xl); line-height: 34px; }
-.app--desktop > .fg-header--no-lead { padding-left: 0; grid-template-columns: minmax(0, 1fr) auto; }
+.app--desktop > .fg-header--no-lead { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* Аккаунт в правом верхнем углу */
+.fg-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
+}
+.fg-account__user { display: grid; min-width: 0; max-width: 200px; }
+.fg-account__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 700; }
+.fg-account__role { color: var(--muted); font-size: var(--text-xs); }
+.fg-account__logout {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+}
+.fg-account__logout:hover { background: var(--surface); color: var(--text); }
 
 /* Заголовок раздела уже в шапке — крупный заголовок карточки раздела не повторяем (DESIGN_RULES.md, 3). */
 .app--desktop .client-workspace-card > .card-header,

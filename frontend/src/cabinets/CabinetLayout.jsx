@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AppSidebar from "../components/AppSidebar";
 import BottomNav from "../components/BottomNav";
 import { DrawerNavButton } from "../components/DrawerNavButton";
+import HeaderAccount from "../components/HeaderAccount";
 import { IconBell } from "../components/Icons";
 import MobileDrawer from "../components/MobileDrawer";
 import TopBar from "../components/TopBar";
@@ -32,7 +33,7 @@ function NotificationsButton({ unreadCount, onClick }) {
 /**
  * Общий каркас кабинетов: шапка, меню, уведомления, сообщение об ошибке.
  *
- * Десктоп (≥1024 px): постоянное боковое меню sidebar, аккаунт и «Выйти» — в его подвале.
+ * Десктоп (≥1024 px): постоянное боковое меню sidebar, аккаунт и «Выйти» — справа в шапке.
  * Телефон: выдвижное меню drawer и нижнее меню tabs.
  * Пункты меню: { id, label, icon, active, onClick, badge }.
  */
@@ -78,8 +79,6 @@ export default function CabinetLayout({
       {!isCompact ? (
         <AppSidebar
           sections={sidebar}
-          user={{ name: fullName, photoUrl: null, roleLabel: ROLE_LABELS[user.roles[0]] || "" }}
-          onLogout={onLogout}
           onBrandClick={() => onTabChange(tabs[0].id)}
         />
       ) : null}
@@ -92,6 +91,9 @@ export default function CabinetLayout({
         rightSlot={
           <div className="dashboard-top-actions">
             <NotificationsButton unreadCount={notifications.unreadCount} onClick={openNotifications} />
+            {!isCompact ? (
+              <HeaderAccount name={fullName} roleLabel={ROLE_LABELS[user.roles[0]] || ""} onLogout={onLogout} />
+            ) : null}
           </div>
         }
       />
