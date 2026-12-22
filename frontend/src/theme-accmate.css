@@ -1799,6 +1799,13 @@ button:not([type="submit"]):not(.link-btn):not(.password-toggle):not(.burger-btn
   }
 }
 
+.admin-library {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  grid-column: 1 / -1;
+}
+
 .admin-console__ops-full {
   grid-column: 1 / -1;
 }

@@ -127,7 +127,7 @@ export default function AdminOpsPanel({ data, tab, onTabChange, query, onOpenUse
       ) : null}
 
       {tab === "exercises" ? (
-        <section className="admin-action-card admin-console__ops-full" aria-labelledby="admin-section-exercises">
+        <section className="admin-library" aria-labelledby="admin-section-exercises">
           <h3 id="admin-section-exercises" className="admin-panel-section-title">
             Библиотека упражнений
           </h3>
