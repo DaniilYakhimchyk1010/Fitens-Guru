@@ -105,20 +105,16 @@ export default function CabinetLayout({
             onClose={closeMenu}
             title="Меню"
             footer={
-              <div className="drawer-footer-user">
-                <p className="drawer-footer-email">{fullName}</p>
-                <p className="muted drawer-footer-roles">{user.email}</p>
-                <button
-                  type="button"
-                  className="drawer-footer-logout btn btn--secondary"
-                  onClick={() => {
-                    closeMenu();
-                    onLogout();
-                  }}
-                >
-                  Выйти
-                </button>
-              </div>
+              <button
+                type="button"
+                className="btn btn--danger btn--block"
+                onClick={() => {
+                  closeMenu();
+                  onLogout();
+                }}
+              >
+                Выйти
+              </button>
             }
           >
             <nav className="drawer-nav" aria-label="Разделы">
