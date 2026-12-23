@@ -1,6 +1,5 @@
 import {
   IconChat,
-  IconGoal,
   IconHome,
   IconIdCard,
   IconNotes,
@@ -21,6 +20,7 @@ export function coachNav({ tab, openTab, requestCount, chatUnread, settingsOpen,
   });
   const chat = item("chat", "Чат", IconChat, chatUnread);
   const notes = item("notes", "Заметки", IconNotes);
+  const card = item("card", "Карточка и тарифы", IconIdCard);
   const profile = item("profile", "Профиль", IconProfile);
   const settings = { id: "settings", label: "Настройки", onClick: openSettings };
 
@@ -33,7 +33,7 @@ export function coachNav({ tab, openTab, requestCount, chatUnread, settingsOpen,
           item("clients", "Клиенты", IconHome, requestCount),
           chat,
           notes,
-          item("card", "Карточка и тарифы", IconIdCard),
+          card,
         ],
       },
       { heading: "Аккаунт", items: [profile, { ...settings, icon: IconSettings, active: settingsOpen }] },
@@ -41,7 +41,7 @@ export function coachNav({ tab, openTab, requestCount, chatUnread, settingsOpen,
     drawer: [
       {
         heading: "Работа",
-        items: [item("clients", "Клиенты", IconHome), chat, notes, item("card", "Карточка тренера", IconGoal)],
+        items: [item("clients", "Клиенты", IconHome), chat, notes, card],
       },
       { heading: "Аккаунт", items: [profile, { ...settings, icon: IconSettings }] },
     ],
