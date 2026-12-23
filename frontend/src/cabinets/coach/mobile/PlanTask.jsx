@@ -111,11 +111,11 @@ export default function PlanTask({ todo, date, comment, onCommentChange, onSaveC
           </ul>
         ) : null}
 
-        <Field label="Комментарий для клиента">
-          <textarea rows={2} value={comment} onChange={(e) => onCommentChange(e.target.value)} />
+        <Field label="Комментарий для клиента" hint="Придёт в чат с названием упражнения и датой">
+          <textarea rows={2} maxLength={2000} value={comment} onChange={(e) => onCommentChange(e.target.value)} />
         </Field>
-        <Button variant="secondary" block loading={saving} loadingText="Сохранение…" disabled={comment.trim() === saved} onClick={save}>
-          Сохранить комментарий
+        <Button variant="secondary" block loading={saving} loadingText="Отправка…" disabled={!comment.trim() || comment.trim() === saved} onClick={save}>
+          Отправить комментарий
         </Button>
         <div className="cm-task__links">
           {todo.exercise_id ? (

@@ -29,6 +29,7 @@ export default function CoachTodoCard({
     muscle_group: todo.exercise_muscle_group,
   });
   const log = logForDay(todo, localIsoDate(date));
+  const text = comment.trim();
 
   return (
     <li
@@ -191,11 +192,13 @@ export default function CoachTodoCard({
       <div className="form">
         <input
           value={comment}
-          placeholder="Комментарий тренера"
+          maxLength={2000}
+          placeholder="Комментарий придёт клиенту в чат"
+          aria-label="Комментарий для клиента"
           onChange={(e) => onCommentChange(e.target.value)}
         />
-        <button type="button" onClick={onSaveComment}>
-          Сохранить комментарий
+        <button type="button" disabled={!text || text === String(todo.coach_comment ?? "").trim()} onClick={onSaveComment}>
+          Отправить комментарий
         </button>
       </div>
     </li>

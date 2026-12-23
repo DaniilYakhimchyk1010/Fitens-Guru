@@ -1,6 +1,7 @@
 const workoutTodosRepository = require("../repositories/workoutTodosRepository");
 const exercisesRepository = require("../repositories/exercisesRepository");
 const notificationsService = require("./notificationsService");
+const coachChatService = require("./coachChatService");
 const { assertManagesClient, resolveClientIdForRead } = require("./clientReadScope");
 const { assertClientFeature } = require("./clientAccess");
 const httpError = require("../utils/httpError");
@@ -172,6 +173,7 @@ async function deleteTrainingDay(trainingDayId, actor) {
 }
 
 const MAX_SETS = 100;
+const COMMENT_MAX = 2000;
 
 /** Подходы из формы тренировки: [{ weightKg, reps }]. Не переданы → null. */
 function parseSetDetails(raw) {
@@ -326,14 +328,23 @@ async function setCoachComment(todoId, data, actor) {
   if (!commentText) {
     throw httpError(400, "Введите комментарий");
   }
+  if (commentText.length > COMMENT_MAX) {
+    throw httpError(400, `Комментарий должен быть не длиннее ${COMMENT_MAX} символов`);
+  }
+  // День, на котором тренер открыл упражнение: задание повторяется каждую неделю.
+  const date = data.date ? String(data.date).slice(0, 10) : null;
+  if (date && !parseYmdToLocalDate(date)) {
+    throw httpError(400, "Укажите дату тренировки");
+  }
 
   await workoutTodosRepository.addCoachComment(Number(todoId), Number(actor.id), commentText);
   // Keep legacy field for quick preview/backward compatibility.
   const updated = await workoutTodosRepository.updateCoachComment(Number(todoId), commentText);
-  await notificationsService.notifyWorkoutTodoCoachComment(
-    Number(todo.client_id),
-    todoDisplayTitle(todo)
-  );
+  const title = todoDisplayTitle(todo);
+  if (isCoach) {
+    await coachChatService.sendTaskComment(Number(actor.id), Number(todo.client_id), { body: commentText, title, date });
+  }
+  await notificationsService.notifyWorkoutTodoCoachComment(Number(todo.client_id), title, commentText);
   return updated;
 }
 

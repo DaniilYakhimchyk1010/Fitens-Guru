@@ -47,9 +47,9 @@ async function notifyWorkoutTodoAdded(clientId, title) {
   );
 }
 
-async function notifyWorkoutTodoCoachComment(clientId, title) {
+async function notifyWorkoutTodoCoachComment(clientId, title, comment) {
   const t = snippet(title, "упражнение");
-  await notifyClientSafe(clientId, `Тренер прокомментировал упражнение «${t}».`);
+  await notifyClientSafe(clientId, `Комментарий тренера, «${t}»: ${snippet(comment)}`);
 }
 
 async function notifyProgramAdded(clientId, name) {

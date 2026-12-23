@@ -33,6 +33,7 @@ function mapMessage(row) {
     senderId: Number(row.sender_id),
     body: row.body,
     media: mapMedia(row),
+    task: row.task_title ? { title: row.task_title, date: row.task_date } : null,
     createdAt: row.created_at,
   };
 }
@@ -137,6 +138,21 @@ async function sendMessage(actor, body = {}) {
   return saveMessage(actor, pair, { body: text });
 }
 
+/**
+ * Комментарий тренера к упражнению. Приходит и без чата в тарифе: клиент сможет его прочитать, но не ответить.
+ * Права на клиента и уведомление — в workoutTodosService.
+ */
+async function sendTaskComment(coachId, clientId, { body, title, date }) {
+  const row = await coachChatRepository.createMessage({
+    coachId,
+    clientId,
+    senderId: coachId,
+    body,
+    task: { title: String(title || "Упражнение").slice(0, 200), date },
+  });
+  return mapMessage(row);
+}
+
 /** media — { kind, file } от uploadChatMedia. Если сообщение не сохранилось, файл удаляется. */
 async function sendMedia(actor, params, body = {}, media) {
   try {
@@ -170,6 +186,7 @@ module.exports = {
   listMessages,
   resolveWritablePair,
   sendMessage,
+  sendTaskComment,
   sendMedia,
   getMediaFile,
   markRead,

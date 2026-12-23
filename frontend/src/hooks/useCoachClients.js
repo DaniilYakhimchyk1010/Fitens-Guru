@@ -17,7 +17,7 @@ function commentsFromTodos(todos) {
 
 /** Клиенты тренера и всё, что относится к открытому сейчас клиенту. */
 export function useCoachClients({ setError }) {
-  const { confirm } = useUi();
+  const { confirm, toast } = useUi();
   const [clients, setClients] = useState([]);
   const [exercises, setExercises] = useState([]);
   const [selectedId, setSelectedId] = useState("");
@@ -102,10 +102,12 @@ export function useCoachClients({ setError }) {
     }
   }
 
-  async function saveComment(todoId) {
+  /** date — день, на котором открыто упражнение (ГГГГ-ММ-ДД): клиент увидит его в чате. */
+  async function saveComment(todoId, date) {
     try {
       setError("");
-      await api.setWorkoutTodoCoachComment(todoId, { coachComment: comments[todoId] || "" });
+      await api.setWorkoutTodoCoachComment(todoId, { coachComment: comments[todoId] || "", date });
+      toast("Комментарий отправлен клиенту в чат");
       await openClient(selectedId);
     } catch (err) {
       setError(err.message);

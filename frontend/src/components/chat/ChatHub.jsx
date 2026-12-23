@@ -74,6 +74,17 @@ function previewText({ isMine, body, mediaKind }) {
   return isMine ? `Вы: ${text}` : text;
 }
 
+/** «2026-12-23» → «среда, 23 декабря». */
+function taskDay(ymd) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("ru-RU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: y === new Date().getFullYear() ? undefined : "numeric",
+  });
+}
+
 function CrossIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
@@ -367,6 +378,13 @@ function Thread({ dialog, side, currentUserId, compact, drafts, onBack, onActivi
                 <div key={m.id} className="chat-row">
                   {newDay ? <p className="chat-day">{dayLabel(m.createdAt)}</p> : null}
                   <div className={`chat-bubble${mine ? " is-mine" : ""}${m.media ? " has-media" : ""}`}>
+                    {m.task ? (
+                      <span className="chat-task">
+                        <span className="chat-task__label">Комментарий к упражнению</span>
+                        <strong>{m.task.title}</strong>
+                        {m.task.date ? <span className="chat-task__label">{taskDay(m.task.date)}</span> : null}
+                      </span>
+                    ) : null}
                     {m.media ? <ChatMedia media={m.media} messageId={m.id} /> : null}
                     {m.body ? <span className="chat-bubble__text">{m.body}</span> : null}
                     <time dateTime={m.createdAt}>{time(m.createdAt)}</time>

@@ -302,6 +302,8 @@ CHECK: `coach_id <> client_id`.
 | media_kind | VARCHAR(5) | активен | photo, video или NULL |
 | media_file | VARCHAR(80) | активен | Имя файла в `uploads/chat` |
 | media_width / media_height | INTEGER | активен | Размер кадра |
+| task_title | VARCHAR(200) | активен | Комментарий к упражнению: его название, у обычных сообщений NULL |
+| task_date | DATE | активен | День тренировки, к которому относится комментарий |
 
 ---
 

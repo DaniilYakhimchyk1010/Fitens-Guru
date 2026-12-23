@@ -151,7 +151,7 @@ export default function CoachWorkoutBoard({
                     date={selectedDate}
                     comment={comments[todo.id] ?? ""}
                     onCommentChange={(text) => onCommentChange(todo.id, text)}
-                    onSaveComment={() => onSaveComment(todo.id)}
+                    onSaveComment={() => onSaveComment(todo.id, localIsoDate(selectedDate))}
                     onDelete={() => onDeleteTodo(todo.id)}
                     onOpenInstruction={() => onOpenInstruction(todo.id)}
                   />

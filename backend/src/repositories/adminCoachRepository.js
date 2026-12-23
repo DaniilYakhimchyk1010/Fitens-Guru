@@ -88,7 +88,7 @@ async function listActivityForCoach(coachId, limit = 120) {
           LEFT(CONCAT_WS(': ', CASE m.media_kind WHEN 'photo' THEN 'Фото' WHEN 'video' THEN 'Видео' END, NULLIF(m.body, '')), 280) AS detail
         FROM coach_messages m
         JOIN users u ON u.id = m.client_id
-        WHERE m.coach_id = $1 AND m.sender_id = $1
+        WHERE m.coach_id = $1 AND m.sender_id = $1 AND m.task_title IS NULL
       )
       UNION ALL
       (

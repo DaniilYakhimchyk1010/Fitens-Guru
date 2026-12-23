@@ -2,7 +2,7 @@ import { useState } from "react";
 import ClientMonthCalendar from "../../../components/ClientMonthCalendar";
 import { Button, EmptyState, Sheet } from "../../../components/ui";
 import WeekStrip from "../../../components/WeekStrip";
-import { isSameCalendarDay, todoIsCompletedOnCalendarDate, withDayResult } from "../../../utils/workoutCalendar";
+import { isSameCalendarDay, localIsoDate, todoIsCompletedOnCalendarDate, withDayResult } from "../../../utils/workoutCalendar";
 import PlanTask from "./PlanTask";
 
 const dayMonth = (date) => date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
@@ -86,7 +86,7 @@ export default function ClientPlan({ calendar, canAssign, comments, onAssign, on
                 date={selectedDate}
                 comment={comments[todo.id] ?? ""}
                 onCommentChange={(text) => onCommentChange(todo.id, text)}
-                onSaveComment={() => onSaveComment(todo.id)}
+                onSaveComment={() => onSaveComment(todo.id, localIsoDate(selectedDate))}
                 onDelete={() => onDeleteTodo(todo.id)}
                 onOpenInstruction={() => onOpenInstruction(todo.id)}
               />

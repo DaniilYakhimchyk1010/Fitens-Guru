@@ -1,5 +1,5 @@
 const pool = require("../db/pool");
-const { prisma, toId, toPgRow } = require("../db/prisma");
+const { prisma, toDbDate, toId, toPgRow } = require("../db/prisma");
 
 /** Поля сообщения для списка: имя файла (media_file) наружу не отдаём. */
 const MESSAGE_SELECT = {
@@ -13,7 +13,10 @@ const MESSAGE_SELECT = {
   media_kind: true,
   media_width: true,
   media_height: true,
+  task_title: true,
+  task_date: true,
 };
+const mapMessageRow = (row) => toPgRow(row, ["task_date"]);
 const ACTIVE_CHAT = "status IN ('active', 'paused') AND includes_chat_snapshot";
 
 const pairWhere = (coachId, clientId) => ({ coach_id: toId(coachId), client_id: toId(clientId) });
@@ -83,7 +86,7 @@ async function listMessages(coachId, clientId, { before = null, after = null, li
     select: MESSAGE_SELECT,
   });
   if (after == null) rows.reverse();
-  return rows.map((row) => toPgRow(row));
+  return rows.map(mapMessageRow);
 }
 
 /** До какого своего сообщения собеседник дочитал. */
@@ -114,8 +117,8 @@ async function markRead(coachId, clientId, readerId, upTo) {
   });
 }
 
-/** media — { kind, file, width, height } или null. */
-async function createMessage({ coachId, clientId, senderId, body, media = null }) {
+/** media — { kind, file, width, height } или null; task — { title, date } комментария к упражнению или null. */
+async function createMessage({ coachId, clientId, senderId, body, media = null, task = null }) {
   const row = await prisma.coach_messages.create({
     data: {
       ...pairWhere(coachId, clientId),
@@ -125,10 +128,12 @@ async function createMessage({ coachId, clientId, senderId, body, media = null }
       media_file: media?.file ?? null,
       media_width: media?.width ?? null,
       media_height: media?.height ?? null,
+      task_title: task?.title ?? null,
+      task_date: toDbDate(task?.date ?? null),
     },
     select: MESSAGE_SELECT,
   });
-  return toPgRow(row);
+  return mapMessageRow(row);
 }
 
 async function getMedia(messageId) {
