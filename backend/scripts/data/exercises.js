@@ -20,6 +20,7 @@ const EXERCISES = [
     muscleGroup: "chest",
     loadType: "weighted",
     image: "seed-bench-press.jpg",
+    video: yt("nWo_m0REGMA"),
     description: "Базовое упражнение для груди: штанга опускается к низу груди и выжимается вверх.",
     instruction: instruction({
       start: [
@@ -48,6 +49,7 @@ const EXERCISES = [
     muscleGroup: "back",
     loadType: "weighted",
     image: "gif-deadlift.gif",
+    video: yt("KddlE57Yjt0"),
     description: "Подъём штанги с пола за счёт ног и разгибания таза при ровной спине.",
     instruction: instruction({
       start: [
@@ -352,6 +354,7 @@ const EXERCISES = [
     muscleGroup: "legs",
     loadType: "weighted",
     image: "seed-squats.jpg",
+    video: yt("8f4QpFoLO34"),
     description: "Присед со штангой на спине — базовое упражнение для ног и ягодиц.",
     instruction: instruction({
       start: [
@@ -381,6 +384,7 @@ const EXERCISES = [
     muscleGroup: "legs",
     loadType: "weighted",
     image: "gif-deadlift.gif",
+    video: yt("bnuDUDfaUOM"),
     description: "Наклон со штангой на почти прямых ногах — нагрузка на заднюю поверхность бедра.",
     instruction: instruction({
       start: [
@@ -410,6 +414,7 @@ const EXERCISES = [
     muscleGroup: "legs",
     loadType: "weighted",
     image: "seed-squats.jpg",
+    video: yt("OuYntuCH-8E"),
     description: "Жим платформы в тренажёре — нагрузка на ноги с опорой для спины.",
     instruction: instruction({
       start: [
@@ -437,6 +442,7 @@ const EXERCISES = [
     name: "Ягодичный мост",
     muscleGroup: "glutes",
     loadType: "bodyweight",
+    video: yt("96SMWKjpYLg"),
     description: "Подъём таза лёжа на спине — простое упражнение для ягодиц без оборудования.",
     instruction: instruction({
       start: [
@@ -466,6 +472,7 @@ const EXERCISES = [
     muscleGroup: "back",
     loadType: "weighted",
     image: "seed-pullups.jpg",
+    video: yt("GTs3xqB_ZgQ"),
     description: "Тяга рукояти к груди сидя — подготовка к подтягиваниям и ширина спины.",
     instruction: instruction({
       start: [
@@ -494,6 +501,7 @@ const EXERCISES = [
     muscleGroup: "back",
     loadType: "weighted",
     image: "seed-rows.jpg",
+    video: yt("9job4APnoac"),
     description: "Тяга рукояти к поясу сидя — толщина спины и осанка.",
     instruction: instruction({
       start: [
@@ -521,6 +529,7 @@ const EXERCISES = [
     name: "Разгибания на трицепс на блоке",
     muscleGroup: "arms",
     loadType: "weighted",
+    video: yt("c2Z5Fboii94"),
     description: "Разгибание рук вниз на верхнем блоке — изолированная работа трицепса.",
     instruction: instruction({
       start: [
@@ -548,6 +557,7 @@ const EXERCISES = [
     muscleGroup: "core",
     loadType: "bodyweight",
     image: "seed-plank.jpg",
+    video: yt("j6KuyPR0zrQ"),
     description: "Подъём плеч лёжа на спине — работа прямой мышцы живота.",
     instruction: instruction({
       start: [
@@ -575,6 +585,7 @@ const EXERCISES = [
     muscleGroup: "core",
     loadType: "bodyweight",
     image: "seed-plank.jpg",
+    video: yt("oWbow6-4XPo"),
     description: "Подъём ног на перекладине — нагрузка на пресс и сгибатели бедра.",
     instruction: instruction({
       start: [
@@ -602,6 +613,7 @@ const EXERCISES = [
     name: "Бег на дорожке",
     muscleGroup: "cardio",
     loadType: "cardio",
+    video: yt("fpU5mc-Dqtk"),
     description: "Равномерный бег для разминки и выносливости.",
     instruction: instruction({
       start: [
