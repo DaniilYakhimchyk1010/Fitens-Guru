@@ -12,9 +12,9 @@ const VIEWS = [
 ];
 
 /** Как тренера видят в каталоге: карточка, тарифы, отзывы и размещение. */
-export default function CoachCardSection({ view, onViewChange }) {
+export default function CoachCardSection({ view, onViewChange, className }) {
   return (
-    <DataCard id="app-section-coach-card" title={VIEWS.find((item) => item.id === view).title}>
+    <DataCard id="app-section-coach-card" className={className} title={VIEWS.find((item) => item.id === view).title}>
       <div className="segmented-tabs coach-card-views" role="tablist" aria-label="Карточка, тарифы, отзывы и размещение">
         {VIEWS.map((item) => (
           <button

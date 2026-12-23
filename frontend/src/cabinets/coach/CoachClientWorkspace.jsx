@@ -3,6 +3,7 @@ import ClientNutritionPanel from "../../components/nutrition/ClientNutritionPane
 import { formatFullName } from "../../utils/userFormat";
 import { isoWeekdayCodeFromDate } from "../../utils/workoutCalendar";
 import CoachClientProfileCard from "./CoachClientProfileCard";
+import ClientOverview from "./mobile/ClientOverview";
 
 const TABS = [
   { id: "client", label: "Клиент" },
@@ -12,8 +13,16 @@ const TABS = [
   { id: "metrics", label: "Замеры" },
 ];
 
+/** На телефоне четыре вкладки помещаются без прокрутки, а «Назначить» открывается кнопкой из «Обзора» и «Плана». */
+const MOBILE_TABS = [
+  { id: "client", label: "Обзор" },
+  { id: "schedule", label: "План" },
+  { id: "nutrition", label: "Питание" },
+  { id: "metrics", label: "Замеры" },
+];
+
 /** Открытый клиент: профиль, назначение упражнений и питание. Расписание и замеры показаны ниже на всю ширину. */
-export default function CoachClientWorkspace({ data, calendar, tab, onTabChange, onBack, onOpenChat }) {
+export default function CoachClientWorkspace({ data, calendar, tab, onTabChange, onBack, onOpenChat, isCompact }) {
   const { selected, selectedId } = data;
   const selectedWeekday = isoWeekdayCodeFromDate(calendar.selectedDate);
   return (
@@ -26,7 +35,25 @@ export default function CoachClientWorkspace({ data, calendar, tab, onTabChange,
           {formatFullName(selected) || selected?.email || "Клиент"}
         </strong>
       </div>
-      <div className="coach-workspace-tabs" role="tablist" aria-label="Разделы работы с клиентом">
+      {isCompact && tab !== "assign" ? (
+        <div className="cm-tabs">
+          <div className="cm-tabs__row" role="tablist" aria-label="Разделы работы с клиентом">
+            {MOBILE_TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                className={`ui-raw cm-tabs__btn${tab === item.id ? " is-active" : ""}`}
+                onClick={() => onTabChange(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {!isCompact ? <div className="coach-workspace-tabs" role="tablist" aria-label="Разделы работы с клиентом">
         {TABS.map((item) => (
           <button
             key={item.id}
@@ -39,9 +66,20 @@ export default function CoachClientWorkspace({ data, calendar, tab, onTabChange,
             {item.label}
           </button>
         ))}
-      </div>
+      </div> : null}
 
-      {tab === "client" ? (
+      {tab === "client" && isCompact ? (
+        <ClientOverview
+          client={selected}
+          metrics={data.metrics}
+          programs={data.programs}
+          calendar={calendar}
+          onAssign={() => onTabChange("assign")}
+          onOpenChat={onOpenChat}
+          onOpenTab={onTabChange}
+        />
+      ) : null}
+      {tab === "client" && !isCompact ? (
         <>
           <CoachClientProfileCard
             client={selected}

@@ -27,15 +27,15 @@ export default function WeekStrip({
   onGoToday,
 }) {
   return (
-    <section className="week-strip-card" aria-label={title}>
-      <div className="week-strip-card__head">
+    <section className="week-strip-card" aria-label={title || "Дни недели"}>
+      {title ? <div className="week-strip-card__head">
         <h3 className="week-strip-card__title">{title}</h3>
         {onGoToday && selectedDate && startOfLocalDay(selectedDate).getTime() !== startOfLocalDay(new Date()).getTime() ? (
           <button type="button" className="week-strip-card__today" onClick={onGoToday}>
             Сегодня
           </button>
         ) : null}
-      </div>
+      </div> : null}
       <div className="week-strip">
         {weekDates.map((date) => {
           const done = Boolean(isDayDone?.(date));

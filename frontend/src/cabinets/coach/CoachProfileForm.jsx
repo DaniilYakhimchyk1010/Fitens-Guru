@@ -13,11 +13,15 @@ export default function CoachProfileForm({ profile, draft, initials, saving, onD
             </span>
           )}
           <input
+            id="coach-profile-photo"
             type="file"
             accept="image/jpeg,image/png,image/gif,image/webp"
             aria-label="Загрузить фото"
             onChange={(e) => onDraftChange({ photoFile: e.target.files?.[0] || null })}
           />
+        </label>
+        <label className="coach-profile-flat__photo-hint" htmlFor="coach-profile-photo">
+          {draft.photoFile ? `Выбрано: ${draft.photoFile.name}` : "Изменить фото"}
         </label>
       </aside>
       <div className="coach-profile-flat__main">

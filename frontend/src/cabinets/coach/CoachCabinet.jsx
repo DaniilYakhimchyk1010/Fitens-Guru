@@ -18,6 +18,8 @@ import CoachClientList from "./CoachClientList";
 import CoachClientMetrics from "./CoachClientMetrics";
 import CoachClientWorkspace from "./CoachClientWorkspace";
 import { coachNav } from "./coachNav";
+import ClientMetricsList from "./mobile/ClientMetricsList";
+import ClientPlan from "./mobile/ClientPlan";
 import CoachProfileForm from "./CoachProfileForm";
 import CoachWorkoutBoard, { NO_FILTERS } from "./CoachWorkoutBoard";
 
@@ -84,6 +86,17 @@ export default function CoachCabinet({ user, onUserChange, onLogout, error, setE
     setTab("workspace");
   }
 
+  // На телефоне форма «Назначить» — вложенный экран: «назад» возвращает в план, а не к списку клиентов.
+  const assigning = isCompact && tab === "workspace" && clientTab === "assign";
+  const goBack = assigning ? () => setClientTab("schedule") : backToList;
+
+  // Новый экран на телефоне открывается с начала, а не с места прокрутки предыдущего.
+  useEffect(() => {
+    if (isCompact) window.scrollTo(0, 0);
+  }, [isCompact, tab, clientTab, cardView, data.selectedId]);
+
+  const noHead = isCompact ? "cm-no-head" : undefined;
+
   const nav = coachNav({
     tab,
     openTab,
@@ -107,7 +120,7 @@ export default function CoachCabinet({ user, onUserChange, onLogout, error, setE
       tabs={nav.tabs}
       activeTab={nav.activeTab}
       onTabChange={openTab}
-      onBack={tab === "workspace" && data.selectedId ? backToList : undefined}
+      onBack={tab === "workspace" && data.selectedId ? goBack : undefined}
       onLogout={onLogout}
       error={error}
       setError={setError}
@@ -125,7 +138,7 @@ export default function CoachCabinet({ user, onUserChange, onLogout, error, setE
         </>
       }
     >
-      {tab === "card" ? <CoachCardSection view={cardView} onViewChange={setCardView} /> : null}
+      {tab === "card" ? <CoachCardSection className={noHead} view={cardView} onViewChange={setCardView} /> : null}
       {tab === "chat" ? (
         <section id="app-section-chat" aria-label="Чат">
           <ChatHub
@@ -142,7 +155,7 @@ export default function CoachCabinet({ user, onUserChange, onLogout, error, setE
       ) : null}
 
       {onClients ? (
-        <DataCard id="app-section-client-workspace" title="Мои клиенты">
+        <DataCard id="app-section-client-workspace" title="Мои клиенты" className={tab === "workspace" ? noHead : undefined}>
           <div
             className={[
               "coach-layout",
@@ -155,7 +168,7 @@ export default function CoachCabinet({ user, onUserChange, onLogout, error, setE
             {showList ? (
               <div className="coach-left-pane">
                 <div className="list-wrap coach-clients-panel">
-                  <CoachClientList clients={data.clients} selectedId={data.selectedId} onToggle={toggleClient} />
+                  <CoachClientList clients={data.clients} selectedId={data.selectedId} onToggle={toggleClient} isCompact={isCompact} />
                 </div>
               </div>
             ) : null}
@@ -168,6 +181,7 @@ export default function CoachCabinet({ user, onUserChange, onLogout, error, setE
                     tab={clientTab}
                     onTabChange={setClientTab}
                     onBack={backToList}
+                    isCompact={isCompact}
                     onOpenChat={() => {
                       setChatPeerId(data.selectedId);
                       setTab("chat");
@@ -179,8 +193,22 @@ export default function CoachCabinet({ user, onUserChange, onLogout, error, setE
               </div>
             ) : null}
           </div>
-          {clientIsOpen && clientTab === "metrics" ? <CoachClientMetrics metrics={data.metrics} /> : null}
-          {clientIsOpen && (clientTab === "client" || clientTab === "schedule") ? (
+          {clientIsOpen && clientTab === "metrics" ? (
+            isCompact ? <ClientMetricsList metrics={data.metrics} /> : <CoachClientMetrics metrics={data.metrics} />
+          ) : null}
+          {clientIsOpen && isCompact && clientTab === "schedule" ? (
+            <ClientPlan
+              calendar={calendar}
+              canAssign={Boolean(data.selected?.includes_training)}
+              comments={data.comments}
+              onAssign={() => setClientTab("assign")}
+              onCommentChange={data.setComment}
+              onSaveComment={data.saveComment}
+              onDeleteTodo={data.deleteTodo}
+              onOpenInstruction={(todoId) => setInstructionTodoId(String(todoId))}
+            />
+          ) : null}
+          {clientIsOpen && !isCompact && (clientTab === "client" || clientTab === "schedule") ? (
             <CoachWorkoutBoard
               calendar={calendar}
               filters={todoFilters}
@@ -195,12 +223,12 @@ export default function CoachCabinet({ user, onUserChange, onLogout, error, setE
         </DataCard>
       ) : null}
       {tab === "notes" ? (
-        <DataCard id="app-section-client-workspace" title="Заметки">
+        <DataCard id="app-section-client-workspace" title="Заметки" className={noHead}>
           <CoachNotesHub />
         </DataCard>
       ) : null}
       {tab === "profile" ? (
-        <DataCard id="app-section-client-workspace" title="Профиль">
+        <DataCard id="app-section-client-workspace" title="Профиль" className={noHead}>
           <CoachProfileForm
             profile={profile.profile}
             draft={profile.draft}

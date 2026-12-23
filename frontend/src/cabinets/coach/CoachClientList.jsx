@@ -1,6 +1,30 @@
+import { Avatar, EmptyState, ListRow } from "../../components/ui";
 import { formatFullName } from "../../utils/userFormat";
 
-export default function CoachClientList({ clients, selectedId, onToggle }) {
+export default function CoachClientList({ clients, selectedId, onToggle, isCompact }) {
+  if (isCompact) {
+    if (!clients.length) {
+      return <EmptyState title="Клиентов пока нет" text="Они появятся здесь, когда вы примете заявку из каталога и клиент её оплатит." />;
+    }
+    return (
+      <ul className="cm-list">
+        {clients.map((client) => {
+          const name = formatFullName(client) || client.email;
+          return (
+            <li key={client.id}>
+              <ListRow
+                className="cm-client"
+                leading={<Avatar name={name} />}
+                title={name}
+                subtitle={client.training_goal || client.email}
+                onClick={() => onToggle(client.id)}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   if (clients.length === 0) return <p className="muted">Клиентов пока нет.</p>;
   return (
     <ul className="coach-clients-grid">

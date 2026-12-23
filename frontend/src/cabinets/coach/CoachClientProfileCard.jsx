@@ -2,13 +2,9 @@ import { countLabel } from "../../components/marketplace/format";
 import { ageFromBirthDate } from "../../utils/ageLabels";
 import { genderLabelRu } from "../../utils/genderLabel";
 import { formatFullName, formatMetricNum, formatShortDateRu } from "../../utils/userFormat";
+import { METRIC_FIELDS, latestMetricOf } from "./clientMetrics";
 
 const WEEKDAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
-
-/** Последнее непустое значение замера: вес, рост и обхваты записывают по отдельности. */
-function latestMetricOf(metrics, field) {
-  return (metrics || []).find((m) => m[field] != null && m[field] !== "") || null;
-}
 
 export default function CoachClientProfileCard({
   client,
@@ -53,14 +49,7 @@ export default function CoachClientProfileCard({
     },
   ];
 
-  const latestRows = [
-    ["Вес", "weight_kg", "кг"],
-    ["Рост", "height_cm", "см"],
-    ["ИМТ", "bmi", ""],
-    ["Грудь", "chest_cm", "см"],
-    ["Талия", "waist_cm", "см"],
-    ["Бёдра", "hips_cm", "см"],
-  ].flatMap(([label, field, unit]) => {
+  const latestRows = METRIC_FIELDS.flatMap(([label, field, unit]) => {
     const metric = latestMetricOf(metrics, field);
     return metric
       ? [{ label, value: formatMetricNum(metric[field], unit), date: formatShortDateRu(metric.metric_date) }]

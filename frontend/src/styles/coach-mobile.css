@@ -1,0 +1,153 @@
+/*
+ * Клиент глазами тренера на телефоне (cabinets/coach/mobile). На десктопе — прежние компоненты.
+ * Классы cm-* не пересекаются с правилами темы, поэтому !important не нужен.
+ */
+.cm-stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.cm-stack p, .cm-stack h2, .cm-stack dl, .cm-stack dd, .cm-list h2, .cm-list dl, .cm-list dd, .cm-list p { margin: 0; }
+.cm-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.cm-note { color: var(--muted); font-size: var(--text-sm); line-height: 20px; }
+
+/* Заголовок раздела уже есть в шапке. */
+.app--staff-mobile .cm-no-head.data-card > .card-header { display: none; }
+
+/* Вкладки остаются под шапкой при прокрутке. */
+.cm-tabs {
+  position: sticky;
+  top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  z-index: calc(var(--z-sticky) - 1);
+  margin: 0 -16px var(--space-3);
+  padding: 0 16px var(--space-2);
+  background: var(--bg);
+}
+.cm-tabs__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.cm-tabs__btn {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.cm-tabs__btn.is-active { background: var(--surface-soft); color: var(--text); font-weight: 700; }
+
+/* Обзор */
+.cm-goal { font-size: var(--text-md); line-height: 24px; }
+.cm-goal > span { display: block; color: var(--muted); font-size: var(--text-sm); }
+.cm-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cm-actions > .btn { flex: 1 1 auto; }
+.cm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.cm-card h2, .cm-day h2 { font-size: var(--text-lg); font-weight: 700; line-height: 24px; }
+.cm-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.cm-card__head > .btn { margin: -10px 0; padding: 0; }
+.cm-progress { display: flex; align-items: baseline; gap: var(--space-1); }
+.cm-progress strong { font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
+.cm-progress span { color: var(--muted); font-size: var(--text-sm); }
+.cm-bar {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+.cm-bar::-webkit-progress-bar { background: var(--surface-soft); }
+.cm-bar::-webkit-progress-value { background: var(--accent); border-radius: var(--radius-pill); }
+.cm-bar::-moz-progress-bar { background: var(--accent); }
+.cm-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+.cm-values dt { color: var(--muted); font-size: var(--text-sm); }
+.cm-values dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cm-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+.cm-facts > div:first-child { border-top: 0; padding-top: 0; }
+.cm-facts > div:last-child { padding-bottom: 0; }
+.cm-facts dt { flex: 0 0 auto; color: var(--muted); font-size: var(--text-sm); }
+.cm-facts dd { min-width: 0; text-align: right; font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+/* План */
+.cm-week__head { display: flex; align-items: center; margin: 0 -10px var(--space-1); }
+.cm-week__head > strong { font-size: var(--text-md); }
+.cm-week__head > .btn { font-size: 24px; }
+.cm-week__links { display: flex; margin-left: auto; }
+.cm-week .week-strip-card { margin: 0; padding: 0; }
+.cm-week .week-strip { overflow: visible; }
+.cm-week .week-strip__day { min-height: 60px; }
+.cm-day { display: flex; flex-direction: column; gap: var(--space-2); }
+.cm-day__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-2); }
+
+.cm-task { border-radius: var(--radius-md); background: var(--surface); }
+.cm-task__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.cm-task__text { flex: 1 1 auto; display: grid; gap: 2px; min-width: 0; }
+.cm-task__name { font-weight: 700; line-height: 22px; overflow-wrap: anywhere; }
+.cm-task__comment { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-task__head > .ui-badge { flex: 0 0 auto; }
+.cm-task__arrow { color: var(--muted); font-size: 20px; line-height: 1; transition: transform var(--motion-fast) var(--ease-out); }
+.cm-task__head[aria-expanded="true"] .cm-task__arrow { transform: rotate(90deg); }
+.cm-task__body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-1) var(--space-3) var(--space-2); }
+.cm-task__body[hidden] { display: none; }
+.cm-compare { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.cm-compare th { color: var(--muted); font-weight: 400; }
+.cm-compare th, .cm-compare td { padding: var(--space-1) 0; text-align: right; }
+.cm-compare th[scope="row"] { text-align: left; }
+.cm-compare tbody tr { border-top: 1px solid var(--border); }
+.cm-compare tbody td { font-weight: 700; }
+.cm-compare .is-below { color: var(--warn); }
+.cm-comments { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.cm-comments .cm-note { display: block; font-size: var(--text-xs); }
+.cm-task__links { display: flex; justify-content: space-between; gap: var(--space-2); }
+.cm-task__links > .btn { padding: 0; }
+.cm-task__links > .cm-task__delete { margin-left: auto; color: var(--danger); }
+
+@media (min-width: 640px) {
+  .cm-tabs { margin-left: -24px; margin-right: -24px; padding-left: 24px; padding-right: 24px; }
+}
+
+/* Список клиентов: имя целиком, цель — до двух строк. */
+.cm-client { background: var(--surface); }
+.cm-client .ui-avatar { background: var(--surface-soft); }
+.cm-client .ui-list-row__title { white-space: normal; overflow-wrap: anywhere; }
+
+/* Профиль: фото — небольшая строка сверху, а не половина экрана. */
+.coach-profile-flat__photo-hint { display: none; }
+.app--staff-mobile .cm-no-head .coach-profile-flat__photo { display: flex; align-items: center; gap: var(--space-3); max-width: none; width: 100%; }
+.app--staff-mobile .cm-no-head .coach-profile-flat__photo-box { flex: 0 0 auto; width: 88px; height: 88px; min-height: 0; aspect-ratio: 1; border-radius: 50%; }
+.app--staff-mobile .cm-no-head .coach-profile-flat__photo-hint {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.app--staff-mobile .cm-no-head .coach-profile-flat__actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.app--staff-mobile .cm-no-head .coach-profile-flat__actions > button { width: 100%; min-height: 48px; }
+
+/* Разделы карточки: четыре вкладки без прокрутки, на самых узких экранах полоса листается. */
+.app--staff-mobile .cm-no-head .coach-card-views .segmented-tab { flex: 1 0 auto; padding-left: var(--space-1); padding-right: var(--space-1); }

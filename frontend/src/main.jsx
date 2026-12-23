@@ -16,6 +16,7 @@ import "./styles/assign-exercise.css";
 import "./styles/moderation.css";
 import "./styles/chat.css";
 import "./styles/nutrition.css";
+import "./styles/coach-mobile.css";
 import { prepareNativeUi } from "./native";
 import { rememberWorkoutFromUrl } from "./components/workouts/workoutFormat";
 

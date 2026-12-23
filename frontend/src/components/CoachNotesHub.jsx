@@ -120,6 +120,7 @@ export default function CoachNotesHub() {
           </div>
         ) : null}
         <div className="coach-notes__connect">
+          <p className="muted">Заметки и встречи с клиентами хранятся в вашем Google Календаре.</p>
           <a className="google-oauth-btn" href={api.googleCalendarConnectUrl()}>
             Подключить Google Календарь
           </a>
