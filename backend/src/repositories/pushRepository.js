@@ -4,10 +4,10 @@ const { prisma, toId } = require("../db/prisma");
  * Браузер принадлежит одному пользователю: после входа под другим аккаунтом подписка переходит к нему.
  * Строка создаётся заново, чтобы недавно использованный браузер не попал под trim.
  */
-async function save(userId, { endpoint, p256dh, auth }) {
+async function save(userId, { endpoint, wpKey, auth }) {
   await prisma.$transaction([
     prisma.push_subscriptions.deleteMany({ where: { endpoint } }),
-    prisma.push_subscriptions.create({ data: { endpoint, user_id: toId(userId), p256dh, auth } }),
+    prisma.push_subscriptions.create({ data: { endpoint, user_id: toId(userId), wp_key: wpKey, auth } }),
   ]);
 }
 

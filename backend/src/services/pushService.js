@@ -40,7 +40,7 @@ async function subscribe(userId, body = {}) {
   if (!/^[\w-]{87}=?$/.test(p256dh) || !/^[\w-]{22}(==)?$/.test(auth)) {
     throw httpError(400, "Некорректная подписка браузера");
   }
-  await pushRepository.save(userId, { endpoint, p256dh, auth });
+  await pushRepository.save(userId, { endpoint, wpKey: p256dh, auth });
   await pushRepository.trim(userId, MAX_BROWSERS);
 }
 
@@ -49,7 +49,7 @@ async function unsubscribe(userId, body = {}) {
 }
 
 async function sendOne(subscription, payload) {
-  const { id, endpoint, p256dh, auth } = subscription;
+  const { id, endpoint, wp_key: p256dh, auth } = subscription;
   try {
     await webPush.sendNotification({ endpoint, keys: { p256dh, auth } }, payload, {
       vapidDetails,

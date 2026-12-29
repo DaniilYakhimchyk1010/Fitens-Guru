@@ -487,7 +487,7 @@ CREATE TABLE push_subscriptions (
   user_id bigint NOT NULL REFERENCES users(id) ON DELETE
     CASCADE,
   endpoint text NOT NULL,
-  p256dh text NOT NULL,
+  wp_key text NOT NULL,
   auth text NOT NULL,
   created_at timestamptz(6) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
