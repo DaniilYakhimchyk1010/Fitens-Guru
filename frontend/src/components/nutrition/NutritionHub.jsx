@@ -135,7 +135,7 @@ export default function NutritionHub() {
                               onChange={() => setEaten([i], !i.eaten)}
                             />
                             <span className="nt-item__name">{i.name}</span>
-                            <span className="nt-item__meta muted">{i.grams} г, {i.calories} ккал</span>
+                            <span className="nt-item__meta muted">{i.portionSize} г, {i.calories} ккал</span>
                           </label>
                         </li>
                       ))}
@@ -143,7 +143,7 @@ export default function NutritionHub() {
                         <li key={e.id} className="nt-own">
                           <button type="button" className="ui-raw nt-own__main" aria-label={`Изменить: ${e.name}`} onClick={() => setSheet({ entry: e })}>
                             <span className="nt-item__name">{e.name}</span>
-                            <span className="nt-item__meta muted">{e.grams ? `${e.grams} г, ` : ""}{e.calories} ккал</span>
+                            <span className="nt-item__meta muted">{e.portionSize ? `${e.portionSize} г, ` : ""}{e.calories} ккал</span>
                           </button>
                           <Button variant="icon" aria-label={`Удалить: ${e.name}`} onClick={() => remove(e)}>
                             <CrossIcon />

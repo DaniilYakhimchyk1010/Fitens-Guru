@@ -1,53 +1,60 @@
 const { prisma, toId } = require("../db/prisma");
+const tokenCipher = require("../utils/tokenCipher");
 
-async function getTokensByUserId(userId) {
-  const user = await prisma.users.findUnique({
-    where: { id: toId(userId) },
-    select: {
-      google_calendar_refresh_token: true,
-      google_calendar_access_token: true,
-      google_calendar_token_expiry: true,
-      google_calendar_id: true,
-    },
-  });
-  if (!user) return null;
-  return {
-    refresh_token: user.google_calendar_refresh_token,
-    access_token: user.google_calendar_access_token,
-    token_expiry: user.google_calendar_token_expiry,
-    calendar_id: user.google_calendar_id,
-  };
-}
-
-async function updateUser(userId, data) {
-  const { count } = await prisma.users.updateMany({
-    where: { id: toId(userId) },
-    data: { ...data, updated_at: new Date() },
-  });
-  return count > 0;
-}
-
-/** Google присылает refresh_token только при первом входе: пустой не затирает сохранённый. */
-async function saveTokens(userId, { refreshToken, accessToken, expiry, calendarId }) {
-  return updateUser(userId, {
-    google_calendar_refresh_token: refreshToken || undefined,
-    google_calendar_access_token: accessToken || null,
-    google_calendar_token_expiry: expiry ? new Date(expiry) : null,
-    google_calendar_id: calendarId || undefined,
+/** Подключение без расшифровки токена: для проверки статуса. */
+async function getConnection(userId) {
+  return prisma.google_calendar_connections.findUnique({
+    where: { user_id: toId(userId) },
+    select: { calendar_id: true },
   });
 }
 
-async function clearTokens(userId) {
-  return updateUser(userId, {
-    google_calendar_refresh_token: null,
-    google_calendar_access_token: null,
-    google_calendar_token_expiry: null,
-    google_calendar_id: null,
+async function getRefreshToken(userId) {
+  const row = await prisma.google_calendar_connections.findUnique({
+    where: { user_id: toId(userId) },
+    select: { refresh_token_encrypted: true },
+  });
+  return row ? tokenCipher.decrypt(row.refresh_token_encrypted, userId) : null;
+}
+
+/** Google присылает refresh-токен не при каждом входе: без нового остаётся сохранённый. */
+async function saveConnection(userId, { refreshToken, calendarId }) {
+  const id = toId(userId);
+  const data = { calendar_id: calendarId || undefined, updated_at: new Date() };
+  if (!refreshToken) {
+    await prisma.google_calendar_connections.updateMany({ where: { user_id: id }, data });
+    return;
+  }
+  data.refresh_token_encrypted = tokenCipher.encrypt(refreshToken, userId);
+  await prisma.google_calendar_connections.upsert({
+    where: { user_id: id },
+    create: { user_id: id, ...data },
+    update: data,
   });
 }
 
-module.exports = {
-  getTokensByUserId,
-  saveTokens,
-  clearTokens,
-};
+async function deleteConnection(userId) {
+  await prisma.google_calendar_connections.deleteMany({ where: { user_id: toId(userId) } });
+}
+
+/** Шифрует токены, которые миграция перенесла из users открытым текстом. */
+async function encryptLegacyTokens() {
+  const rows = await prisma.google_calendar_connections.findMany({
+    select: { user_id: true, refresh_token_encrypted: true },
+  });
+  const legacy = rows.filter((row) => !tokenCipher.isEncrypted(row.refresh_token_encrypted));
+  if (!legacy.length) return 0;
+  if (!tokenCipher.isConfigured()) {
+    console.warn("Токены Google Календаря не зашифрованы: задайте GOOGLE_TOKEN_ENCRYPTION_KEY");
+    return 0;
+  }
+  for (const row of legacy) {
+    await prisma.google_calendar_connections.updateMany({
+      where: { user_id: row.user_id, refresh_token_encrypted: row.refresh_token_encrypted },
+      data: { refresh_token_encrypted: tokenCipher.encrypt(row.refresh_token_encrypted, row.user_id) },
+    });
+  }
+  return legacy.length;
+}
+
+module.exports = { getConnection, getRefreshToken, saveConnection, deleteConnection, encryptLegacyTokens };

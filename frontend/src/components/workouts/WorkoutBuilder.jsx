@@ -24,8 +24,8 @@ const fromExercise = (e) => {
     imageUrl: e.media_image_url,
   };
   return isCardio(item)
-    ? { ...item, sets: "1", reps: "20", weightKg: "" }
-    : { ...item, sets: "3", reps: "10", weightKg: "" };
+    ? { ...item, sets: "1", reps: "20", weight: "" }
+    : { ...item, sets: "3", reps: "10", weight: "" };
 };
 
 const toDraft = (workout) => ({
@@ -35,7 +35,7 @@ const toDraft = (workout) => ({
     ...i,
     sets: String(i.sets),
     reps: String(i.reps),
-    weightKg: i.weightKg != null ? String(i.weightKg) : "",
+    weight: i.weight != null ? String(i.weight) : "",
   })),
 });
 
@@ -112,7 +112,7 @@ function ItemCard({ item, index, total, onChange, onMove, onRemove, drag }) {
           onChange={(reps) => onChange(index, { reps })}
         />
         {hasWeight(item) ? (
-          <Stepper label="Вес, кг" value={item.weightKg} min={0} max={500} step={5} onChange={(weightKg) => onChange(index, { weightKg })} />
+          <Stepper label="Вес, кг" value={item.weight} min={0} max={500} step={5} onChange={(weight) => onChange(index, { weight })} />
         ) : null}
       </div>
     </li>
@@ -234,7 +234,7 @@ export default function WorkoutBuilder({ open, workout, exercises = [], onClose,
           exerciseId: i.exerciseId,
           sets: Number(i.sets) || 1,
           reps: Number(i.reps) || 1,
-          weightKg: i.weightKg === "" ? null : Number(i.weightKg),
+          weight: i.weight === "" ? null : Number(i.weight),
         })),
       };
       const saved = workout ? await api.updateUserWorkout(workout.id, payload) : await api.createUserWorkout(payload);

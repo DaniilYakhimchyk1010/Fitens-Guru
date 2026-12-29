@@ -18,24 +18,24 @@ export const WEEKDAYS = [
 ];
 
 export const MACROS = [
-  { key: "proteinG", label: "Белки" },
-  { key: "fatG", label: "Жиры" },
-  { key: "carbsG", label: "Углеводы" },
+  { key: "protein", label: "Белки" },
+  { key: "fat", label: "Жиры" },
+  { key: "carbs", label: "Углеводы" },
 ];
 
-const KEYS = ["calories", "proteinG", "fatG", "carbsG"];
+const KEYS = ["calories", "protein", "fat", "carbs"];
 const r1 = (n) => Math.round(n * 10) / 10;
 
 export const num = (n) => Number(n || 0).toLocaleString("ru-RU", { maximumFractionDigits: 1 });
 
-/** Порция в grams граммов; у base значения указаны на baseGrams. */
-export function portion(base, baseGrams, grams) {
-  const k = (Number(grams) || 0) / baseGrams;
+/** Порция в portionSize граммов; у base значения указаны на baseSize. */
+export function portion(base, baseSize, portionSize) {
+  const k = (Number(portionSize) || 0) / baseSize;
   return {
     calories: Math.round(base.calories * k),
-    proteinG: r1(base.proteinG * k),
-    fatG: r1(base.fatG * k),
-    carbsG: r1(base.carbsG * k),
+    protein: r1(base.protein * k),
+    fat: r1(base.fat * k),
+    carbs: r1(base.carbs * k),
   };
 }
 

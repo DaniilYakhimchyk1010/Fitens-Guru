@@ -79,7 +79,7 @@ client_tasks 1 ──< client_task_comments
 |----|---|-------|
 | `client_tasks.exercise_name` | `exercises.name` | Денормализованная копия названия |
 | `payments.product_code` | тарифы в коде (`subscriptionTier.js`) | Нет таблицы продуктов |
-| `progress_metrics.age_years` | `users.birth_date` | Возраст вычисляем |
+| `progress_metrics.age` | `users.birth_date` | Возраст вычисляем |
 | `client_profiles.height/weight` | последний `progress_metrics` | Дублирование «текущего» состояния |
 
 ---

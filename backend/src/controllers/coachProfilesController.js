@@ -5,7 +5,7 @@ async function updateFromRequest(req, coachId) {
   return coachProfilesService.updateCoachProfile(req.user, coachId, {
     firstName: req.body.firstName,
     lastName: req.body.lastName,
-    ageYears: req.body.ageYears,
+    age: req.body.age,
     achievements: req.body.achievements,
     photoUrl: req.file ? buildUploadUrl("coaches", req.file.filename) : undefined,
   });

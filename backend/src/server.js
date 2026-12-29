@@ -2,6 +2,7 @@ const app = require("./app");
 const env = require("./config/env");
 const authService = require("./services/authService");
 const { runMigrations } = require("./db/migrate");
+const googleCalendarRepository = require("./repositories/googleCalendarRepository");
 const coachListingService = require("./services/coachListingService");
 const engagementsService = require("./services/engagementsService");
 
@@ -44,6 +45,8 @@ async function start() {
   if (process.env.DB_AUTO_MIGRATE !== "0") {
     await runMigrations();
   }
+
+  await googleCalendarRepository.encryptLegacyTokens();
 
   const adminInfo = await authService.ensureAdminUser();
   if (adminInfo.created) {

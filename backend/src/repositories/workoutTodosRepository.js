@@ -25,10 +25,10 @@ async function getTodosByClientId(clientId) {
       e.media_video_url AS exercise_media_video_url,
       e.muscle_group AS exercise_muscle_group,
       e.load_type AS exercise_load_type,
-      t.planned_weight_kg,
+      t.planned_weight,
       t.planned_sets,
       t.planned_reps,
-      t.actual_weight_kg,
+      t.actual_weight,
       t.actual_sets,
       t.actual_reps,
       t.coach_comment,
@@ -54,11 +54,11 @@ async function getTodosByClientId(clientId) {
       COALESCE(
         (
           SELECT JSON_AGG(
-            JSON_BUILD_OBJECT('day', l.day, 'weight', l.weight_kg, 'sets', l.sets, 'reps', l.reps, 'details', l.set_details)
+            JSON_BUILD_OBJECT('day', l.day, 'weight', l.weight, 'sets', l.sets, 'reps', l.reps, 'details', l.set_details)
             ORDER BY l.day DESC
           )
           FROM (
-            SELECT to_char(performed_on, 'YYYY-MM-DD') AS day, weight_kg, sets, reps, set_details
+            SELECT to_char(performed_on, 'YYYY-MM-DD') AS day, weight, sets, reps, set_details
             FROM workout_logs
             WHERE task_id = t.id
             ORDER BY performed_on DESC
@@ -107,7 +107,7 @@ async function createTodo(payload) {
       description: payload.description || null,
       exercise_name: payload.exerciseName || null,
       exercise_id: payload.exerciseId ? toId(payload.exerciseId) : null,
-      planned_weight_kg: payload.plannedWeightKg || null,
+      planned_weight: payload.plannedWeight || null,
       planned_sets: intOrNull(payload.plannedSets),
       planned_reps: intOrNull(payload.plannedReps),
     },
@@ -194,9 +194,9 @@ async function updateAndReturn(todoId, data) {
 }
 
 /** Пустые вес, подходы и повторы не затирают прежние. */
-async function updateTodoCompletion(todoId, { actualWeightKg, actualSets, actualReps, isCompleted, completedAtIso }) {
+async function updateTodoCompletion(todoId, { actualWeight, actualSets, actualReps, isCompleted, completedAtIso }) {
   const data = {
-    actual_weight_kg: actualWeightKg || undefined,
+    actual_weight: actualWeight || undefined,
     actual_sets: actualSets || undefined,
     actual_reps: actualReps || undefined,
   };

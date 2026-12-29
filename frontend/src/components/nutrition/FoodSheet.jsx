@@ -7,10 +7,10 @@ import { MACROS, MEALS, decimalOnly, num, portion } from "./foodUtils";
 /**
  * Добавление еды: поиск продукта → вес порции.
  * allowManual — запись без продукта (дневник клиента), entry — правка готовой записи.
- * onSubmit получает { mealType, foodId, grams, food } либо { mealType, name, calories, proteinG, fatG, carbsG }.
+ * onSubmit получает { mealType, foodId, portionSize, food } либо { mealType, name, calories, protein, fat, carbs }.
  */
 
-const EMPTY = { name: "", calories: "", proteinG: "", fatG: "", carbsG: "" };
+const EMPTY = { name: "", calories: "", protein: "", fat: "", carbs: "" };
 const toInput = (v) => (v ? String(v).replace(".", ",") : "");
 
 function NutrientFields({ form, setForm, errors }) {
@@ -39,15 +39,15 @@ function NutrientFields({ form, setForm, errors }) {
 export default function FoodSheet({ title, meal, entry, allowManual = false, onClose, onSubmit }) {
   const { confirm, toast } = useUi();
   const [mealType, setMealType] = useState(meal === "other" ? "" : meal);
-  // search → grams; manual — своя запись; create — новый продукт
-  const [step, setStep] = useState(entry ? (entry.grams ? "grams" : "manual") : "search");
+  // search → portionSize; manual — своя запись; create — новый продукт
+  const [step, setStep] = useState(entry ? (entry.portionSize ? "portionSize" : "manual") : "search");
   const [query, setQuery] = useState("");
   const [foods, setFoods] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [food, setFood] = useState(entry?.grams ? { ...entry, base: entry.grams } : null);
-  const [grams, setGrams] = useState(entry?.grams ? String(entry.grams) : "100");
+  const [food, setFood] = useState(entry?.portionSize ? { ...entry, base: entry.portionSize } : null);
+  const [portionSize, setPortionSize] = useState(entry?.portionSize ? String(entry.portionSize) : "100");
   const [form, setForm] = useState(
-    entry && !entry.grams
+    entry && !entry.portionSize
       ? { name: entry.name, calories: String(entry.calories), ...Object.fromEntries(MACROS.map((m) => [m.key, toInput(entry[m.key])])) }
       : EMPTY
   );
@@ -109,7 +109,7 @@ export default function FoodSheet({ title, meal, entry, allowManual = false, onC
           const created = await api.createFood({ ...form, name: form.name.trim(), calories: Number(form.calories) });
           setFood({ ...created, base: 100 });
           setErrors({});
-          setStep("grams");
+          setStep("portionSize");
         });
       }
       return;
@@ -122,12 +122,12 @@ export default function FoodSheet({ title, meal, entry, allowManual = false, onC
       if (checkForm()) run(() => onSubmit({ mealType, ...form, name: form.name.trim(), calories: Number(form.calories) }));
       return;
     }
-    const weight = Number(grams);
+    const weight = Number(portionSize);
     if (!weight || weight > 5000) {
-      setErrors({ grams: "Вес порции: от 1 до 5000 г" });
+      setErrors({ portionSize: "Вес порции: от 1 до 5000 г" });
       return;
     }
-    run(() => onSubmit({ mealType, foodId: entry ? entry.foodId : food.id, grams: weight, food }));
+    run(() => onSubmit({ mealType, foodId: entry ? entry.foodId : food.id, portionSize: weight, food }));
   }
 
   async function removeFood(item) {
@@ -146,7 +146,7 @@ export default function FoodSheet({ title, meal, entry, allowManual = false, onC
     }
   }
 
-  const n = food ? portion(food, food.base, grams) : null;
+  const n = food ? portion(food, food.base, portionSize) : null;
   const heading = step === "create" ? "Новый продукт" : title;
 
   return (
@@ -208,7 +208,7 @@ export default function FoodSheet({ title, meal, entry, allowManual = false, onC
                       onClick={() => {
                         setFood({ ...f, base: 100 });
                         setErrors({});
-                        setStep("grams");
+                        setStep("portionSize");
                       }}
                     >
                       <span>{f.name}</span>
@@ -226,11 +226,11 @@ export default function FoodSheet({ title, meal, entry, allowManual = false, onC
           </>
         ) : null}
 
-        {step === "grams" ? (
+        {step === "portionSize" ? (
           <>
             <p className="nt-sheet__food">{food.name}</p>
-            <Field label="Вес порции, г" error={errors.grams}>
-              <input {...INT_INPUT_PROPS} value={grams} onFocus={(e) => e.target.select()} onChange={(e) => setGrams(digitsOnly(e.target.value))} />
+            <Field label="Вес порции, г" error={errors.portionSize}>
+              <input {...INT_INPUT_PROPS} value={portionSize} onFocus={(e) => e.target.select()} onChange={(e) => setPortionSize(digitsOnly(e.target.value))} />
             </Field>
             <p className="nt-sheet__result">
               <b>{n.calories} ккал</b>

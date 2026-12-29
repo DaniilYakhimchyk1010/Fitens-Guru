@@ -43,7 +43,7 @@ backend/src/
 | Nutrition | nutrition* | foods, nutrition_plans, nutrition_plan_items, food_entries |
 | Profiles | coachProfiles*, clientProfiles* | *_profiles |
 | Notifications | notifications* | user_notifications |
-| Calendar | googleCalendar* | users.google_calendar_* |
+| Calendar | googleCalendar* | google_calendar_connections |
 
 ## Загрузки файлов
 
@@ -55,5 +55,4 @@ backend/src/
 После cleanup-миграции (см. `docs/database/03-normalization-proposal.md`) нужно:
 
 1. Убрать чтение `exercise_name` / `planned_day` из репозиториев.
-2. Перенести Google Calendar токены в отдельную таблицу.
-3. Не ссылаться на `training_types`, templates, `progress_stats`.
+2. Не ссылаться на `training_types`, templates, `progress_stats`.

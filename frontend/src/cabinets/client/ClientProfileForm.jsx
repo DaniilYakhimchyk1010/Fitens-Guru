@@ -62,8 +62,8 @@ export default function ClientProfileForm({ profile, draft, initials, saving, on
               min={100}
               max={250}
               step="0.1"
-              value={draft.heightCm}
-              onChange={(e) => onDraftChange({ heightCm: e.target.value })}
+              value={draft.height}
+              onChange={(e) => onDraftChange({ height: e.target.value })}
             />
           </label>
           <label className="form-field">
@@ -73,8 +73,8 @@ export default function ClientProfileForm({ profile, draft, initials, saving, on
               min={30}
               max={300}
               step="0.1"
-              value={draft.weightKg}
-              onChange={(e) => onDraftChange({ weightKg: e.target.value })}
+              value={draft.weight}
+              onChange={(e) => onDraftChange({ weight: e.target.value })}
             />
           </label>
           <label className="form-field coach-profile-flat__full">

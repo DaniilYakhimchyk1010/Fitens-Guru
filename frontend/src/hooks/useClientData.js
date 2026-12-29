@@ -9,8 +9,8 @@ const draftFromProfile = (profile) => ({
   lastName: profile?.lastName || "",
   birthDate: profile?.birthDate ? String(profile.birthDate).slice(0, 10) : "",
   trainingGoal: profile?.trainingGoal || "",
-  heightCm: profile?.heightCm != null ? String(profile.heightCm) : "",
-  weightKg: profile?.weightKg != null ? String(profile.weightKg) : "",
+  height: profile?.height != null ? String(profile.height) : "",
+  weight: profile?.weight != null ? String(profile.weight) : "",
   photoFile: null,
 });
 
@@ -77,7 +77,7 @@ export function useClientData({ onUserChange, setError }) {
         formData.append(field, profileDraft[field]);
       }
       // Только изменённые: иначе старое значение из открытой формы стало бы новым замером.
-      for (const field of ["heightCm", "weightKg"]) {
+      for (const field of ["height", "weight"]) {
         const value = profileDraft[field];
         if (value && Number(value) !== profile?.[field]) formData.append(field, value);
       }

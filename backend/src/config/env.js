@@ -18,6 +18,8 @@ const env = {
     clientId: process.env.GOOGLE_OAUTH_CLIENT_ID || "",
     clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET || "",
   },
+  /** Ключ шифрования refresh-токенов Google Календаря: openssl rand -base64 32 */
+  googleTokenKey: process.env.GOOGLE_TOKEN_ENCRYPTION_KEY || "",
   /** Ключи push-уведомлений: npx web-push generate-vapid-keys */
   push: {
     publicKey: process.env.VAPID_PUBLIC_KEY || "",

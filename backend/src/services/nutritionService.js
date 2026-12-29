@@ -56,18 +56,18 @@ function assertNotFuture(date) {
 const weekdayOf = (ymd) => ((parseYmdToLocalDate(ymd).getDay() + 6) % 7) + 1;
 const r1 = (n) => Math.round(n * 10) / 10;
 
-function portion(food, grams) {
-  const k = grams / 100;
+function portion(food, portionSize) {
+  const k = portionSize / 100;
   return {
     calories: Math.round(Number(food.calories) * k),
-    proteinG: r1(Number(food.protein_g) * k),
-    fatG: r1(Number(food.fat_g) * k),
-    carbsG: r1(Number(food.carbs_g) * k),
+    protein: r1(Number(food.protein) * k),
+    fat: r1(Number(food.fat) * k),
+    carbs: r1(Number(food.carbs) * k),
   };
 }
 
 function sum(list) {
-  const t = { calories: 0, proteinG: 0, fatG: 0, carbsG: 0 };
+  const t = { calories: 0, protein: 0, fat: 0, carbs: 0 };
   for (const x of list) for (const key of Object.keys(t)) t[key] += Number(x[key]) || 0;
   for (const key of Object.keys(t)) t[key] = r1(t[key]);
   return t;
@@ -75,9 +75,9 @@ function sum(list) {
 
 const nutrients = (r) => ({
   calories: Number(r.calories) || 0,
-  proteinG: Number(r.protein_g) || 0,
-  fatG: Number(r.fat_g) || 0,
-  carbsG: Number(r.carbs_g) || 0,
+  protein: Number(r.protein) || 0,
+  fat: Number(r.fat) || 0,
+  carbs: Number(r.carbs) || 0,
 });
 
 // ——— Продукты ———
@@ -112,17 +112,17 @@ async function createFood(actor, body = {}) {
   const name = text(body.name, "Название", 120, { required: true });
   const values = {
     calories: int(body.calories, "Калории", 0, 1000),
-    proteinG: number(body.proteinG, "Белки", 100),
-    fatG: number(body.fatG, "Жиры", 100),
-    carbsG: number(body.carbsG, "Углеводы", 100),
+    protein: number(body.protein, "Белки", 100),
+    fat: number(body.fat, "Жиры", 100),
+    carbs: number(body.carbs, "Углеводы", 100),
   };
-  if (values.proteinG + values.fatG + values.carbsG > 100) {
+  if (values.protein + values.fat + values.carbs > 100) {
     throw httpError(400, "Белков, жиров и углеводов вместе не может быть больше 100 г на 100 г продукта");
   }
   const { rows } = await pool.query(
-    `INSERT INTO foods (owner_id, name, calories, protein_g, fat_g, carbs_g) VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO foods (owner_id, name, calories, protein, fat, carbs) VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT DO NOTHING RETURNING *`,
-    [actor.id, name, values.calories, values.proteinG, values.fatG, values.carbsG]
+    [actor.id, name, values.calories, values.protein, values.fat, values.carbs]
   );
   if (!rows[0]) throw httpError(409, "У вас уже есть продукт с таким названием");
   return mapFood(rows[0], actor.id);
@@ -154,7 +154,7 @@ const mapItem = (r) => ({
   meal: r.meal,
   foodId: r.food_id != null ? Number(r.food_id) : null,
   name: r.name,
-  grams: r.grams,
+  portionSize: r.portion_size,
   ...nutrients(r),
 });
 
@@ -167,7 +167,7 @@ async function loadPlan(db, clientId, coachId) {
   const p = rows[0];
   const items = await db.query("SELECT * FROM nutrition_plan_items WHERE plan_id = $1 ORDER BY weekday, position, id", [p.id]);
   return {
-    target: { calories: p.calories, proteinG: p.protein_g, fatG: p.fat_g, carbsG: p.carbs_g },
+    target: { calories: p.calories, protein: p.protein, fat: p.fat, carbs: p.carbs },
     comment: p.comment || "",
     updatedAt: p.updated_at,
     createdDay: p.created_day,
@@ -195,9 +195,9 @@ async function savePlan(actor, clientId, body = {}) {
   const target = body.target || {};
   const values = [
     optionalInt(target.calories, "Калории", 500, 10000),
-    optionalInt(target.proteinG, "Белки", 0, 1000),
-    optionalInt(target.fatG, "Жиры", 0, 1000),
-    optionalInt(target.carbsG, "Углеводы", 0, 2000),
+    optionalInt(target.protein, "Белки", 0, 1000),
+    optionalInt(target.fat, "Жиры", 0, 1000),
+    optionalInt(target.carbs, "Углеводы", 0, 2000),
     text(body.comment, "Комментарий", 1000) || null,
   ];
   if (!Array.isArray(body.items)) throw httpError(400, "Меню не передано");
@@ -210,7 +210,7 @@ async function savePlan(actor, clientId, body = {}) {
       foodId: i.foodId != null ? parseId(i.foodId, "Продукт не найден") : null,
       weekday: int(i.weekday, "День недели", 1, 7),
       meal: i.meal,
-      grams: int(i.grams, "Вес порции, г", 1, 5000),
+      portionSize: int(i.portionSize, "Вес порции, г", 1, 5000),
     };
   });
 
@@ -230,7 +230,7 @@ async function savePlan(actor, clientId, body = {}) {
     const planId = rows[0].id;
     notify = rows[0].stale;
     await db.query(
-      `UPDATE nutrition_plans SET calories = $2, protein_g = $3, fat_g = $4, carbs_g = $5, comment = $6, updated_at = NOW()
+      `UPDATE nutrition_plans SET calories = $2, protein = $3, fat = $4, carbs = $5, comment = $6, updated_at = NOW()
        WHERE id = $1`,
       [planId, ...values]
     );
@@ -248,20 +248,20 @@ async function savePlan(actor, clientId, body = {}) {
       const food = item.foodId ? foods.get(item.foodId) : null;
       // Продукт удалён из справочника — считаем по снимку этой позиции или той, с которой её скопировали.
       const snapshot = old || byId.get(item.copyOf);
-      const base = food ? { row: food, grams: 100 } : snapshot ? { row: snapshot, grams: snapshot.grams } : null;
+      const base = food ? { row: food, portionSize: 100 } : snapshot ? { row: snapshot, portionSize: snapshot.portion_size } : null;
       if (!base) throw httpError(400, "Продукт не найден. Выберите его заново");
-      const n = portion(base.row, (item.grams * 100) / base.grams);
-      const row = [item.weekday, item.meal, position++, food ? item.foodId : null, base.row.name, item.grams, n.calories, n.proteinG, n.fatG, n.carbsG];
+      const n = portion(base.row, (item.portionSize * 100) / base.portionSize);
+      const row = [item.weekday, item.meal, position++, food ? item.foodId : null, base.row.name, item.portionSize, n.calories, n.protein, n.fat, n.carbs];
       if (old) {
         keep.push(item.id);
         await db.query(
-          `UPDATE nutrition_plan_items SET weekday = $2, meal = $3, position = $4, food_id = $5, name = $6, grams = $7,
-                  calories = $8, protein_g = $9, fat_g = $10, carbs_g = $11 WHERE id = $1`,
+          `UPDATE nutrition_plan_items SET weekday = $2, meal = $3, position = $4, food_id = $5, name = $6, portion_size = $7,
+                  calories = $8, protein = $9, fat = $10, carbs = $11 WHERE id = $1`,
           [item.id, ...row]
         );
       } else {
         const created = await db.query(
-          `INSERT INTO nutrition_plan_items (plan_id, weekday, meal, position, food_id, name, grams, calories, protein_g, fat_g, carbs_g)
+          `INSERT INTO nutrition_plan_items (plan_id, weekday, meal, position, food_id, name, portion_size, calories, protein, fat, carbs)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
           [planId, ...row]
         );
@@ -289,7 +289,7 @@ const mapEntry = (r) => ({
   foodId: r.food_id != null ? Number(r.food_id) : null,
   planItemId: r.plan_item_id != null ? Number(r.plan_item_id) : null,
   name: r.name,
-  grams: r.grams,
+  portionSize: r.portion_size,
   ...nutrients(r),
 });
 
@@ -345,18 +345,18 @@ async function parseEntry(actor, body) {
     const foodId = parseId(body.foodId, "Продукт не найден");
     const food = (await loadFoods(pool, actor.id, [foodId])).get(foodId);
     if (!food) throw httpError(404, "Продукт не найден");
-    const grams = int(body.grams, "Вес порции, г", 1, 5000);
-    return { meal, foodId, grams, name: food.name, ...portion(food, grams) };
+    const portionSize = int(body.portionSize, "Вес порции, г", 1, 5000);
+    return { meal, foodId, portionSize, name: food.name, ...portion(food, portionSize) };
   }
   return {
     meal,
     foodId: null,
-    grams: optionalInt(body.grams, "Вес порции, г", 1, 5000),
+    portionSize: optionalInt(body.portionSize, "Вес порции, г", 1, 5000),
     name: text(body.name, "Название", 200, { required: true }),
     calories: int(body.calories, "Калории", 0, 10000),
-    proteinG: number(body.proteinG, "Белки", 1000),
-    fatG: number(body.fatG, "Жиры", 1000),
-    carbsG: number(body.carbsG, "Углеводы", 1000),
+    protein: number(body.protein, "Белки", 1000),
+    fat: number(body.fat, "Жиры", 1000),
+    carbs: number(body.carbs, "Углеводы", 1000),
   };
 }
 
@@ -366,20 +366,20 @@ async function addEntry(actor, body = {}) {
   assertNotFuture(date);
   const e = await parseEntry(actor, body);
   const { rows } = await pool.query(
-    `INSERT INTO food_entries (user_id, entry_date, meal_type, food_id, grams, name, calories, protein_g, fat_g, carbs_g)
+    `INSERT INTO food_entries (user_id, entry_date, meal_type, food_id, portion_size, name, calories, protein, fat, carbs)
      VALUES ($1, $2::date, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *, entry_date::text AS day`,
-    [actor.id, date, e.meal, e.foodId, e.grams, e.name, e.calories, e.proteinG, e.fatG, e.carbsG]
+    [actor.id, date, e.meal, e.foodId, e.portionSize, e.name, e.calories, e.protein, e.fat, e.carbs]
   );
   return mapEntry(rows[0]);
 }
 
 async function rescaleEntry(actor, old, body) {
   if (!MEALS.includes(body.mealType)) throw httpError(400, "Выберите приём пищи");
-  const grams = int(body.grams, "Вес порции, г", 1, 5000);
+  const portionSize = int(body.portionSize, "Вес порции, г", 1, 5000);
   const foodId = old.food_id != null ? String(old.food_id) : null;
   const food = foodId ? (await loadFoods(pool, actor.id, [foodId])).get(foodId) : null;
-  const n = food ? portion(food, grams) : portion(old, (grams * 100) / old.grams);
-  return { meal: body.mealType, foodId, grams, name: old.name, ...n };
+  const n = food ? portion(food, portionSize) : portion(old, (portionSize * 100) / old.portion_size);
+  return { meal: body.mealType, foodId, portionSize, name: old.name, ...n };
 }
 
 async function updateEntry(actor, entryId, body = {}) {
@@ -389,11 +389,11 @@ async function updateEntry(actor, entryId, body = {}) {
   const old = found.rows[0];
   if (!old) throw httpError(404, "Запись не найдена");
   // У порции с весом меняются граммы и приём пищи; продукт мог быть удалён, тогда считаем по самой записи.
-  const e = old.grams ? await rescaleEntry(actor, old, body) : await parseEntry(actor, body);
+  const e = old.portion_size ? await rescaleEntry(actor, old, body) : await parseEntry(actor, body);
   const { rows } = await pool.query(
-    `UPDATE food_entries SET meal_type = $3, food_id = $4, grams = $5, name = $6, calories = $7, protein_g = $8, fat_g = $9, carbs_g = $10
+    `UPDATE food_entries SET meal_type = $3, food_id = $4, portion_size = $5, name = $6, calories = $7, protein = $8, fat = $9, carbs = $10
      WHERE id = $1 AND user_id = $2 RETURNING *, entry_date::text AS day`,
-    [id, actor.id, e.meal, e.foodId, e.grams, e.name, e.calories, e.proteinG, e.fatG, e.carbsG]
+    [id, actor.id, e.meal, e.foodId, e.portionSize, e.name, e.calories, e.protein, e.fat, e.carbs]
   );
   return mapEntry(rows[0]);
 }
@@ -416,8 +416,8 @@ async function setEaten(actor, body = {}) {
   if (!ids.length) throw httpError(400, "Не выбраны позиции меню");
   if (body.eaten) {
     await pool.query(
-      `INSERT INTO food_entries (user_id, entry_date, meal_type, food_id, grams, plan_item_id, name, calories, protein_g, fat_g, carbs_g)
-       SELECT $1, $2::date, i.meal, i.food_id, i.grams, i.id, i.name, i.calories, i.protein_g, i.fat_g, i.carbs_g
+      `INSERT INTO food_entries (user_id, entry_date, meal_type, food_id, portion_size, plan_item_id, name, calories, protein, fat, carbs)
+       SELECT $1, $2::date, i.meal, i.food_id, i.portion_size, i.id, i.name, i.calories, i.protein, i.fat, i.carbs
        FROM nutrition_plan_items i JOIN nutrition_plans p ON p.id = i.plan_id
        WHERE i.id = ANY($3::bigint[]) AND p.client_id = $1 AND p.coach_id = $4 AND i.weekday = $5
        ORDER BY i.position

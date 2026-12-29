@@ -12,6 +12,8 @@ services:
     envVars:
       - key: SESSION_SECRET
         generateValue: true
+      - key: GOOGLE_TOKEN_ENCRYPTION_KEY
+        generateValue: true
       - key: MOCK_PAYMENTS
         value: "1"
       # Значения ниже Render спросит при создании. В репозиторий их не записывать.

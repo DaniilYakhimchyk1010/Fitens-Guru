@@ -12,12 +12,12 @@ export default function CoachClientMetrics({ metrics }) {
             </div>
             <div className="metric-grid">
               {[
-                ["Вес", metric.weight_kg, "кг"],
-                ["Рост", metric.height_cm, "см"],
+                ["Вес", metric.weight, "кг"],
+                ["Рост", metric.height, "см"],
                 ["ИМТ", metric.bmi, ""],
-                ["Грудь", metric.chest_cm, "см"],
-                ["Талия", metric.waist_cm, "см"],
-                ["Бёдра", metric.hips_cm, "см"],
+                ["Грудь", metric.chest, "см"],
+                ["Талия", metric.waist, "см"],
+                ["Бёдра", metric.hips, "см"],
               ]
                 .filter(([, value]) => value != null && value !== "")
                 .map(([label, value, unit]) => (

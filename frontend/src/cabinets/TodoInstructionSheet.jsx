@@ -21,7 +21,7 @@ function exerciseHistory(todos, current) {
       const d = t.completed_at ? new Date(t.completed_at) : null;
       return {
         id: t.id,
-        weightKg: t.actual_weight_kg,
+        weight: t.actual_weight,
         sets: t.actual_sets,
         reps: t.actual_reps,
         dateLabel: d

@@ -15,8 +15,8 @@ async function patchMyProfile(req, res) {
     lastName: req.body.lastName,
     birthDate: req.body.birthDate,
     trainingGoal: req.body.trainingGoal,
-    heightCm: req.body.heightCm,
-    weightKg: req.body.weightKg,
+    height: req.body.height,
+    weight: req.body.weight,
     photoUrl,
   });
   res.json(updated);

@@ -79,7 +79,7 @@ export default function CoachRequestsPanel({ onChanged, onCountChange }) {
               <span>
                 <span className="mk-engagement__name">{e.client.name}</span>
                 <span className="mk-muted">
-                  {e.offer.title}, {formatMoney(e.offer.priceCents, e.offer.currency)}
+                  {e.offer.title}, {formatMoney(e.offer.price, e.offer.currency)}
                   {e.offer.billingPeriod === "month" ? " / мес" : ""}, {formatDateShort(e.requestedAt)}
                 </span>
               </span>

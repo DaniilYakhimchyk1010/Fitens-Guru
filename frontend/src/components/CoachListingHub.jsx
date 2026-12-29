@@ -3,15 +3,7 @@ import { api } from "../api/client";
 import { formatDateLongRu, formatDays, formatMoney } from "../constants/money";
 import MockCheckoutModal from "./MockCheckoutModal";
 import "../styles/aggregator.css";
-
-const PAYMENT_STATUS = {
-  paid: { label: "Оплачено", tone: "ok" },
-  pending: { label: "Ожидает оплаты", tone: "warn" },
-  failed: { label: "Платёж отклонён", tone: "danger" },
-  canceled: { label: "Отменено", tone: "neutral" },
-  expired: { label: "Просрочен", tone: "neutral" },
-  refunded: { label: "Возврат", tone: "neutral" },
-};
+import { PAYMENT_STATUS } from "../constants/paymentStatus";
 
 /** Через сколько дней до конца показывать «Заканчивается». */
 const ENDING_SOON_DAYS = 3;
@@ -24,7 +16,7 @@ function planFeatures(plan) {
 }
 
 function primaryLabel(plan, subscription) {
-  const price = formatMoney(plan.priceCents, plan.currency);
+  const price = formatMoney(plan.price, plan.currency);
   if (!subscription?.isActive) return `Оплатить ${price}`;
   if (subscription.plan?.code === plan.code) return `Продлить за ${price}`;
   return `Перейти за ${price}`;
@@ -32,10 +24,10 @@ function primaryLabel(plan, subscription) {
 
 /** Итог оплаты одной строкой: срок или дата, до которой продлится размещение. */
 function afterPaymentText(plan, subscription) {
-  if (!subscription?.isActive) return `В каталоге на ${formatDays(plan.periodDays)}`;
+  if (!subscription?.isActive) return `В каталоге на ${formatDays(plan.period)}`;
   if (subscription.plan?.code === plan.code) {
     return `Продление до ${formatDateLongRu(
-      new Date(new Date(subscription.periodEnd).getTime() + plan.periodDays * 86400000)
+      new Date(new Date(subscription.periodEnd).getTime() + plan.period * 86400000)
     )}`;
   }
   return "Остаток текущего тарифа перейдёт в новый";
@@ -180,8 +172,8 @@ export default function CoachListingHub({ onOpenCard }) {
                   {current ? <span className="moderation-badge moderation-badge--ok">Текущий</span> : null}
                 </span>
                 <span className="listing-plan__price">
-                  {formatMoney(plan.priceCents, plan.currency)}
-                  <small> / {formatDays(plan.periodDays)}</small>
+                  {formatMoney(plan.price, plan.currency)}
+                  <small> / {formatDays(plan.period)}</small>
                 </span>
                 <ul className="listing-plan__features">
                   {planFeatures(plan).map((line) => (
@@ -229,7 +221,7 @@ export default function CoachListingHub({ onOpenCard }) {
                     <span className="muted">{formatDateLongRu(p.paidAt || p.createdAt)}</span>
                   </div>
                   <div className="listing-payment__aside">
-                    <span className="listing-payment__amount">{formatMoney(p.amountCents, p.currency)}</span>
+                    <span className="listing-payment__amount">{formatMoney(p.amount, p.currency)}</span>
                     <span className={`moderation-badge moderation-badge--${meta.tone}`}>{meta.label}</span>
                   </div>
                 </li>

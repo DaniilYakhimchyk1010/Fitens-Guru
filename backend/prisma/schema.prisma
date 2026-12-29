@@ -12,11 +12,22 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// Подключение Google Календаря. Access-токен здесь не хранится: он в памяти сервера.
+model google_calendar_connections {
+  user_id                 BigInt   @id
+  /// AES-256-GCM, ключ в переменной GOOGLE_TOKEN_ENCRYPTION_KEY.
+  refresh_token_encrypted String
+  calendar_id             String?  @db.VarChar(255)
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime @default(now()) @db.Timestamptz(6)
+  user                    users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
 model client_profiles {
   user_id       BigInt   @id
   training_goal String?
-  height_cm     Decimal? @db.Decimal(5, 2)
-  weight_kg     Decimal? @db.Decimal(5, 2)
+  height        Decimal? @db.Decimal(5, 2)
+  weight        Decimal? @db.Decimal(5, 2)
   updated_at    DateTime @default(now()) @db.Timestamptz(6)
   photo_url     String?
 
@@ -54,32 +65,32 @@ model client_task_comments {
 }
 
 model client_tasks {
-  id                BigInt                 @id @default(autoincrement())
-  client_id         BigInt
-  planned_weekday   Int?                   @db.SmallInt
-  title             String                 @db.VarChar(200)
-  description       String?
-  is_completed      Boolean                @default(false)
-  completed_at      DateTime?              @db.Timestamptz(6)
-  coach_comment     String?
-  created_at        DateTime               @default(now()) @db.Timestamptz(6)
-  exercise_name     String?                @db.VarChar(150)
-  planned_weight_kg Decimal?               @db.Decimal(6, 2)
-  planned_sets      Int?                   @db.SmallInt
-  planned_reps      Int?                   @db.SmallInt
-  actual_weight_kg  Decimal?               @db.Decimal(6, 2)
-  actual_sets       Int?                   @db.SmallInt
-  actual_reps       Int?                   @db.SmallInt
-  exercise_id       BigInt?
-  program_id        BigInt?
-  valid_from        DateTime?              @db.Date
-  valid_until       DateTime?              @db.Date
+  id              BigInt                 @id @default(autoincrement())
+  client_id       BigInt
+  planned_weekday Int?                   @db.SmallInt
+  title           String                 @db.VarChar(200)
+  description     String?
+  is_completed    Boolean                @default(false)
+  completed_at    DateTime?              @db.Timestamptz(6)
+  coach_comment   String?
+  created_at      DateTime               @default(now()) @db.Timestamptz(6)
+  exercise_name   String?                @db.VarChar(150)
+  planned_weight  Decimal?               @db.Decimal(6, 2)
+  planned_sets    Int?                   @db.SmallInt
+  planned_reps    Int?                   @db.SmallInt
+  actual_weight   Decimal?               @db.Decimal(6, 2)
+  actual_sets     Int?                   @db.SmallInt
+  actual_reps     Int?                   @db.SmallInt
+  exercise_id     BigInt?
+  program_id      BigInt?
+  valid_from      DateTime?              @db.Date
+  valid_until     DateTime?              @db.Date
   /// Своя тренировка клиента, из которой задание попало в план.
-  user_workout_id   BigInt?
-  comments          client_task_comments[]
-  client            users                  @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  exercise          exercises?             @relation(fields: [exercise_id], references: [id], onUpdate: NoAction)
-  program           client_programs?       @relation(fields: [program_id], references: [id], onUpdate: NoAction)
+  user_workout_id BigInt?
+  comments        client_task_comments[]
+  client          users                  @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  exercise        exercises?             @relation(fields: [exercise_id], references: [id], onUpdate: NoAction)
+  program         client_programs?       @relation(fields: [program_id], references: [id], onUpdate: NoAction)
 
   @@index([client_id], map: "idx_client_tasks_client")
   @@index([client_id, program_id], map: "idx_client_tasks_client_program")
@@ -147,15 +158,15 @@ model coach_profiles {
   user_id      BigInt   @id
   photo_url    String?
   achievements String   @default("")
-  age_years    Int?     @db.SmallInt
+  age          Int?     @db.SmallInt
   updated_at   DateTime @default(now()) @db.Timestamptz(6)
 
   // Публичная карточка (заполняет тренер)
-  headline         String?           @db.VarChar(160)
-  bio              String?
-  experience_years Int?              @db.SmallInt
-  city             String?           @db.VarChar(100)
-  work_format      coach_work_format @default(online)
+  headline    String?           @db.VarChar(160)
+  bio         String?
+  experience  Int?              @db.SmallInt
+  city        String?           @db.VarChar(100)
+  work_format coach_work_format @default(online)
 
   // Сколько клиентов тренер готов вести одновременно (задаёт сам, без модерации).
   // Набран лимит — в каталоге «Пока занят», новых клиентов не назначить.
@@ -207,12 +218,12 @@ model food_entries {
   meal_type    String   @default("meal") @db.VarChar(32)
   name         String   @db.VarChar(200)
   calories     Int
-  protein_g    Decimal? @db.Decimal(6, 1)
-  fat_g        Decimal? @db.Decimal(6, 1)
-  carbs_g      Decimal? @db.Decimal(6, 1)
+  protein      Decimal? @db.Decimal(6, 1)
+  fat          Decimal? @db.Decimal(6, 1)
+  carbs        Decimal? @db.Decimal(6, 1)
   created_at   DateTime @default(now()) @db.Timestamptz(6)
   food_id      BigInt?
-  grams        Int?
+  portion_size Int?
   plan_item_id BigInt?
   user         users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -224,7 +235,7 @@ model food_entries {
 model payments {
   id           BigInt   @id @default(autoincrement())
   user_id      BigInt
-  amount_cents Int
+  amount       Int
   currency     String   @default("usd") @db.VarChar(3)
   product_code String   @db.VarChar(64)
   product_name String   @db.VarChar(200)
@@ -258,14 +269,14 @@ model progress_metrics {
   id          BigInt   @id @default(autoincrement())
   client_id   BigInt
   metric_date DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date
-  age_years   Int?     @db.SmallInt
-  weight_kg   Decimal? @db.Decimal(5, 2)
-  chest_cm    Decimal? @db.Decimal(5, 2)
-  waist_cm    Decimal? @db.Decimal(5, 2)
-  hips_cm     Decimal? @db.Decimal(5, 2)
+  age         Int?     @db.SmallInt
+  weight      Decimal? @db.Decimal(5, 2)
+  chest       Decimal? @db.Decimal(5, 2)
+  waist       Decimal? @db.Decimal(5, 2)
+  hips        Decimal? @db.Decimal(5, 2)
   note        String?
   created_at  DateTime @default(now()) @db.Timestamptz(6)
-  height_cm   Decimal? @db.Decimal(5, 2)
+  height      Decimal? @db.Decimal(5, 2)
   client      users    @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([client_id, metric_date], map: "idx_progress_metrics_client_date")
@@ -279,7 +290,7 @@ model workout_logs {
   exercise_id   BigInt?
   exercise_name String   @db.VarChar(200)
   performed_on  DateTime @db.Date
-  weight_kg     Decimal? @db.Decimal(6, 2)
+  weight        Decimal? @db.Decimal(6, 2)
   sets          Int?     @db.SmallInt
   reps          Int?     @db.SmallInt
   /// Подходы по отдельности: [{ weight, reps }]; у старых записей NULL.
@@ -334,44 +345,41 @@ model user_roles {
 }
 
 model users {
-  id                            BigInt                 @id @default(autoincrement())
-  email                         String                 @unique @db.VarChar(255)
-  password_hash                 String
-  first_name                    String                 @db.VarChar(100)
-  last_name                     String                 @db.VarChar(100)
-  birth_date                    DateTime?              @db.Date
-  is_active                     Boolean                @default(true)
-  created_at                    DateTime               @default(now()) @db.Timestamptz(6)
-  updated_at                    DateTime               @default(now()) @db.Timestamptz(6)
-  gender                        String?                @db.VarChar(16)
-  google_calendar_refresh_token String?
-  google_calendar_access_token  String?
-  google_calendar_token_expiry  DateTime?              @db.Timestamptz(6)
-  google_calendar_id            String?                @db.VarChar(255)
-  google_sub                    String?                @unique @db.VarChar(255)
-  client_profile                client_profiles?
-  programs_as_client            client_programs[]      @relation("client_programs_client_idTousers")
-  programs_as_coach             client_programs[]      @relation("client_programs_coach_idTousers")
-  task_comments                 client_task_comments[]
-  client_tasks                  client_tasks[]
-  training_days                 client_training_days[]
-  coach_link                    coach_clients?         @relation("coach_clients_client_idTousers")
-  client_links                  coach_clients[]        @relation("coach_clients_coach_idTousers")
-  messages_as_client            coach_messages[]       @relation("coach_messages_client_idTousers")
-  messages_as_coach             coach_messages[]       @relation("coach_messages_coach_idTousers")
-  messages_sent                 coach_messages[]       @relation("coach_messages_sender_idTousers")
-  coach_notes                   coach_notes[]
-  coach_profile                 coach_profiles?        @relation("coach_profile_owner")
-  moderated_coach_profiles      coach_profiles[]       @relation("coach_profile_moderator")
-  food_entries                  food_entries[]
-  payments                      payments[]             @relation("payment_payer")
-  payments_received             payments[]             @relation("payment_payee_coach")
-  engagements_as_client         coach_engagements[]
-  reviews_written               coach_reviews[]
-  progress_metrics              progress_metrics[]
-  user_notifications            user_notifications[]
-  push_subscriptions            push_subscriptions[]
-  user_roles                    user_roles[]
+  id                       BigInt                       @id @default(autoincrement())
+  email                    String                       @unique @db.VarChar(255)
+  password_hash            String
+  first_name               String                       @db.VarChar(100)
+  last_name                String                       @db.VarChar(100)
+  birth_date               DateTime?                    @db.Date
+  is_active                Boolean                      @default(true)
+  created_at               DateTime                     @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime                     @default(now()) @db.Timestamptz(6)
+  gender                   String?                      @db.VarChar(16)
+  google_sub               String?                      @unique @db.VarChar(255)
+  google_calendar          google_calendar_connections?
+  client_profile           client_profiles?
+  programs_as_client       client_programs[]            @relation("client_programs_client_idTousers")
+  programs_as_coach        client_programs[]            @relation("client_programs_coach_idTousers")
+  task_comments            client_task_comments[]
+  client_tasks             client_tasks[]
+  training_days            client_training_days[]
+  coach_link               coach_clients?               @relation("coach_clients_client_idTousers")
+  client_links             coach_clients[]              @relation("coach_clients_coach_idTousers")
+  messages_as_client       coach_messages[]             @relation("coach_messages_client_idTousers")
+  messages_as_coach        coach_messages[]             @relation("coach_messages_coach_idTousers")
+  messages_sent            coach_messages[]             @relation("coach_messages_sender_idTousers")
+  coach_notes              coach_notes[]
+  coach_profile            coach_profiles?              @relation("coach_profile_owner")
+  moderated_coach_profiles coach_profiles[]             @relation("coach_profile_moderator")
+  food_entries             food_entries[]
+  payments                 payments[]                   @relation("payment_payer")
+  payments_received        payments[]                   @relation("payment_payee_coach")
+  engagements_as_client    coach_engagements[]
+  reviews_written          coach_reviews[]
+  progress_metrics         progress_metrics[]
+  user_notifications       user_notifications[]
+  push_subscriptions       push_subscriptions[]
+  user_roles               user_roles[]
 }
 
 // ============================================================================
@@ -469,9 +477,9 @@ model platform_plans {
   id               Int      @id @default(autoincrement())
   code             String   @unique @db.VarChar(32)
   name             String   @db.VarChar(100)
-  price_cents      Int
+  price            Int
   currency         String   @default("byn") @db.VarChar(3)
-  period_days      Int      @default(30) @db.SmallInt
+  period           Int      @default(30) @db.SmallInt
   catalog_priority Int      @default(0) @db.SmallInt
   has_badge        Boolean  @default(false)
   is_active        Boolean  @default(true)
@@ -508,10 +516,10 @@ model coach_offers {
   coach_id           BigInt
   title              String         @db.VarChar(150)
   description        String?
-  price_cents        Int
+  price              Int
   currency           String         @default("byn") @db.VarChar(3)
   billing_period     billing_period @default(month)
-  duration_weeks     Int?           @db.SmallInt
+  duration           Int?           @db.SmallInt
   sessions_per_week  Int?           @db.SmallInt
   includes_training  Boolean        @default(true)
   includes_nutrition Boolean        @default(false)
@@ -537,7 +545,7 @@ model coach_engagements {
   status    engagement_status @default(requested)
 
   offer_title_snapshot        String         @db.VarChar(150)
-  price_cents_snapshot        Int
+  price_snapshot              Int
   currency_snapshot           String         @db.VarChar(3)
   billing_period_snapshot     billing_period
   includes_training_snapshot  Boolean
@@ -645,7 +653,7 @@ model user_workout_items {
   exercise_id BigInt
   sets        Int    @db.SmallInt
   reps        Int    @db.SmallInt
-  weight_kg   Int?   @db.SmallInt
+  weight      Int?   @db.SmallInt
 
   @@index([workout_id, position], map: "idx_user_workout_items_workout")
 }
@@ -656,9 +664,9 @@ model foods {
   owner_id   BigInt?
   name       String   @db.VarChar(120)
   calories   Int
-  protein_g  Decimal  @default(0) @db.Decimal(5, 1)
-  fat_g      Decimal  @default(0) @db.Decimal(5, 1)
-  carbs_g    Decimal  @default(0) @db.Decimal(5, 1)
+  protein    Decimal  @default(0) @db.Decimal(5, 1)
+  fat        Decimal  @default(0) @db.Decimal(5, 1)
+  carbs      Decimal  @default(0) @db.Decimal(5, 1)
   created_at DateTime @default(now()) @db.Timestamptz(6)
 }
 
@@ -668,9 +676,9 @@ model nutrition_plans {
   client_id  BigInt
   coach_id   BigInt
   calories   Int?
-  protein_g  Int?
-  fat_g      Int?
-  carbs_g    Int?
+  protein    Int?
+  fat        Int?
+  carbs      Int?
   comment    String?  @db.VarChar(1000)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @db.Timestamptz(6)
@@ -680,18 +688,18 @@ model nutrition_plans {
 
 /// Позиция меню. meal: breakfast | lunch | snack | dinner. Калории и БЖУ — снимок на порцию.
 model nutrition_plan_items {
-  id        BigInt  @id @default(autoincrement())
-  plan_id   BigInt
-  weekday   Int     @db.SmallInt
-  meal      String  @db.VarChar(10)
-  position  Int     @default(0) @db.SmallInt
-  food_id   BigInt?
-  name      String  @db.VarChar(120)
-  grams     Int
-  calories  Int
-  protein_g Decimal @default(0) @db.Decimal(6, 1)
-  fat_g     Decimal @default(0) @db.Decimal(6, 1)
-  carbs_g   Decimal @default(0) @db.Decimal(6, 1)
+  id           BigInt  @id @default(autoincrement())
+  plan_id      BigInt
+  weekday      Int     @db.SmallInt
+  meal         String  @db.VarChar(10)
+  position     Int     @default(0) @db.SmallInt
+  food_id      BigInt?
+  name         String  @db.VarChar(120)
+  portion_size Int
+  calories     Int
+  protein      Decimal @default(0) @db.Decimal(6, 1)
+  fat          Decimal @default(0) @db.Decimal(6, 1)
+  carbs        Decimal @default(0) @db.Decimal(6, 1)
 
   @@index([plan_id, weekday, position], map: "idx_nutrition_plan_items_plan")
 }

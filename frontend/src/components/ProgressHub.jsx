@@ -12,11 +12,11 @@ import { DECIMAL_INPUT_PROPS, decimalOnly, formatNumber } from "../utils/intInpu
  */
 
 const BODY_METRICS = [
-  { key: "weight_kg", field: "weightKg", label: "Вес", unit: "кг" },
-  { key: "waist_cm", field: "waistCm", label: "Талия", unit: "см" },
-  { key: "chest_cm", field: "chestCm", label: "Грудь", unit: "см" },
-  { key: "hips_cm", field: "hipsCm", label: "Бёдра", unit: "см" },
-  { key: "height_cm", field: "heightCm", label: "Рост", unit: "см" },
+  { key: "weight", label: "Вес", unit: "кг" },
+  { key: "waist", label: "Талия", unit: "см" },
+  { key: "chest", label: "Грудь", unit: "см" },
+  { key: "hips", label: "Бёдра", unit: "см" },
+  { key: "height", label: "Рост", unit: "см" },
 ];
 
 const MUSCLE_LABELS = {
@@ -201,7 +201,7 @@ function BodySection({ metrics, onMetricAdded }) {
     }
     setSaving(true);
     try {
-      await api.createMetric({ [adding.field]: Number(draft.value), metricDate: draft.date || null });
+      await api.createMetric({ [adding.key]: Number(draft.value), metricDate: draft.date || null });
       setAddKey(null);
       toast(`${adding.label}: ${formatNumber(draft.value)} ${adding.unit}`);
       await onMetricAdded?.();

@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { ageFromBirthDate, ruFullYearsLabel } from "../utils/ageLabels";
 import { genderLabelRu } from "../utils/genderLabel";
 import { formatNumber } from "../utils/intInput";
+import { PAYMENT_STATUS } from "../constants/paymentStatus";
 
 const WEEKDAY_LABELS = {
   1: "Понедельник",
@@ -279,8 +280,8 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
                     label="Рост / вес"
                     value={
                       [
-                        client.heightCm != null ? `${formatNumber(client.heightCm)} см` : null,
-                        client.weightKg != null ? `${formatNumber(client.weightKg)} кг` : null,
+                        client.height != null ? `${formatNumber(client.height)} см` : null,
+                        client.weight != null ? `${formatNumber(client.weight)} кг` : null,
                       ]
                         .filter(Boolean)
                         .join(", ") || null
@@ -321,8 +322,8 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
                         <tr key={p.id}>
                           <td>{formatWhen(p.createdAt)}</td>
                           <td>{p.productName || p.productCode}</td>
-                          <td>{formatMoney(p.amountCents, p.currency)}</td>
-                          <td>{p.status}</td>
+                          <td>{formatMoney(p.amount, p.currency)}</td>
+                          <td>{PAYMENT_STATUS[p.status]?.label || p.status}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -346,25 +347,21 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
                         <strong>
                           {todo.title || todo.exercise_name || "Упражнение"}
                         </strong>
-                        <span className="muted">
-                          {todo.status || "—"}
-                          {todo.planned_weekday
-                            ? `, ${
-                                WEEKDAY_LABELS[Number(todo.planned_weekday)] ||
-                                todo.planned_weekday
-                              }`
-                            : ""}
-                        </span>
+                        {todo.planned_weekday ? (
+                          <span className="muted">
+                            {WEEKDAY_LABELS[Number(todo.planned_weekday)] || todo.planned_weekday}
+                          </span>
+                        ) : null}
                       </div>
                       {todo.coach_comment ? (
                         <p className="muted">Комментарий тренера: {todo.coach_comment}</p>
                       ) : null}
                       <p className="muted">
                         {[
-                          todo.plan_sets != null ? `${todo.plan_sets} подх.` : null,
-                          todo.plan_reps != null ? `${todo.plan_reps} повт.` : null,
-                          todo.plan_weight_kg != null
-                            ? `${formatNumber(todo.plan_weight_kg)} кг`
+                          todo.planned_sets != null ? `${todo.planned_sets} подх.` : null,
+                          todo.planned_reps != null ? `${todo.planned_reps} повт.` : null,
+                          todo.planned_weight != null
+                            ? `${formatNumber(todo.planned_weight)} кг`
                             : null,
                         ]
                           .filter(Boolean)
@@ -401,12 +398,12 @@ export default function AdminClientDetailModal({ open, clientId, onClose }) {
                       {metrics.map((m) => (
                         <tr key={m.id}>
                           <td>{formatShortDate(m.metric_date)}</td>
-                          <td>{m.weight_kg ?? "—"}</td>
-                          <td>{m.height_cm ?? "—"}</td>
-                          <td>{m.chest_cm ?? "—"}</td>
-                          <td>{m.waist_cm ?? "—"}</td>
-                          <td>{m.hips_cm ?? "—"}</td>
-                          <td>{m.bmi ?? "—"}</td>
+                          <td>{m.weight != null ? formatNumber(m.weight) : "—"}</td>
+                          <td>{m.height != null ? formatNumber(m.height) : "—"}</td>
+                          <td>{m.chest != null ? formatNumber(m.chest) : "—"}</td>
+                          <td>{m.waist != null ? formatNumber(m.waist) : "—"}</td>
+                          <td>{m.hips != null ? formatNumber(m.hips) : "—"}</td>
+                          <td>{m.bmi != null ? formatNumber(Number(m.bmi).toFixed(1)) : "—"}</td>
                         </tr>
                       ))}
                     </tbody>

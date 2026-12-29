@@ -128,16 +128,16 @@ async function createUserWithClientRole(payload) {
     const role = await requireRole(tx, "CLIENT");
     await tx.user_roles.create({ data: { user_id: user.id, role_id: role.id } });
 
-    if (payload.heightCm != null || payload.weightKg != null) {
-      const height = payload.heightCm != null ? payload.heightCm : null;
-      const weight = payload.weightKg != null ? payload.weightKg : null;
+    if (payload.height != null || payload.weight != null) {
+      const height = payload.height != null ? payload.height : null;
+      const weight = payload.weight != null ? payload.weight : null;
       await tx.client_profiles.upsert({
         where: { user_id: user.id },
-        create: { user_id: user.id, height_cm: height, weight_kg: weight, updated_at: new Date() },
+        create: { user_id: user.id, height, weight, updated_at: new Date() },
         update: {
           // аналог COALESCE(EXCLUDED.x, client_profiles.x): null не затирает значение
-          ...(height != null ? { height_cm: height } : {}),
-          ...(weight != null ? { weight_kg: weight } : {}),
+          ...(height != null ? { height } : {}),
+          ...(weight != null ? { weight } : {}),
           updated_at: new Date(),
         },
       });

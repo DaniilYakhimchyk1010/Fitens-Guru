@@ -187,7 +187,8 @@ sequenceDiagram
 |---|---|---|
 | Пароли | `users.password_hash`, bcrypt | Минимум 6 символов |
 | `SESSION_SECRET` | `.env` или переменные хостинга | Вне Docker и Render есть известное запасное значение в коде |
-| Токены Google Календаря | `users.google_calendar_access_token`, `..._refresh_token` | **Открытым текстом** |
+| Refresh-токен Google Календаря | `google_calendar_connections.refresh_token_encrypted` | AES-256-GCM, ключ `GOOGLE_TOKEN_ENCRYPTION_KEY` вне базы |
+| Access-токен Google Календаря | Память сервера | Живёт около часа, в базу не пишется |
 | Токен счёта учебной кассы | `payments` | 192 случайных бита, действует 30 минут |
 | Ключи Google и S3 | `.env` | В git не попадают |
 | Пароль базы в Docker | `docker-compose.yml` | Записан в репозитории, порт 5433 открыт наружу |

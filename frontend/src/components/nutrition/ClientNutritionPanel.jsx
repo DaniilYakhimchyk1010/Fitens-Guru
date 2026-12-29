@@ -18,11 +18,11 @@ function toDraft(plan) {
   return {
     target: Object.fromEntries(TARGETS.map((t) => [t.key, plan.target[t.key] != null ? String(plan.target[t.key]) : ""])),
     comment: plan.comment,
-    items: plan.items.map((i) => ({ ...i, key: nextKey++, base: { ...i }, grams: String(i.grams) })),
+    items: plan.items.map((i) => ({ ...i, key: nextKey++, base: { ...i }, portionSize: String(i.portionSize) })),
   };
 }
-const nutrients = (item) => portion(item.base, item.base.grams, item.grams);
-const validGrams = (g) => Number(g) >= 1 && Number(g) <= 5000;
+const nutrients = (item) => portion(item.base, item.base.portionSize, item.portionSize);
+const validPortion = (g) => Number(g) >= 1 && Number(g) <= 5000;
 
 function CopyDaySheet({ from, filled, onClose, onCopy }) {
   const [days, setDays] = useState([]);
@@ -98,7 +98,7 @@ function PlanEditor({ clientId }) {
   }
 
   async function save() {
-    const bad = draft.items.find((i) => !validGrams(i.grams));
+    const bad = draft.items.find((i) => !validPortion(i.portionSize));
     if (bad) {
       setWeekday(bad.weekday);
       toast(`${bad.name}: укажите вес от 1 до 5000 г`, { tone: "error" });
@@ -109,7 +109,7 @@ function PlanEditor({ clientId }) {
       const plan = await api.saveClientNutritionPlan(clientId, {
         target: Object.fromEntries(TARGETS.map((t) => [t.key, draft.target[t.key] === "" ? null : Number(draft.target[t.key])])),
         comment: draft.comment,
-        items: draft.items.map((i) => ({ id: i.id, copyOf: i.copyOf, foodId: i.foodId, weekday: i.weekday, meal: i.meal, grams: Number(i.grams) })),
+        items: draft.items.map((i) => ({ id: i.id, copyOf: i.copyOf, foodId: i.foodId, weekday: i.weekday, meal: i.meal, portionSize: Number(i.portionSize) })),
       });
       drafts.delete(clientId);
       setDraftState(toDraft(plan));
@@ -203,12 +203,12 @@ function PlanEditor({ clientId }) {
                         <label className="nt-edit__grams">
                           <input
                             {...INT_INPUT_PROPS}
-                            value={i.grams}
+                            value={i.portionSize}
                             aria-label={`Вес, г: ${i.name}`}
-                            aria-invalid={validGrams(i.grams) ? undefined : "true"}
+                            aria-invalid={validPortion(i.portionSize) ? undefined : "true"}
                             onFocus={(e) => e.target.select()}
                             onChange={(e) =>
-                              change({ items: draft.items.map((x) => (x.key === i.key ? { ...x, grams: digitsOnly(e.target.value) } : x)) })
+                              change({ items: draft.items.map((x) => (x.key === i.key ? { ...x, portionSize: digitsOnly(e.target.value) } : x)) })
                             }
                           />
                           <span className="muted">г</span>
@@ -241,11 +241,11 @@ function PlanEditor({ clientId }) {
           title="Добавить продукт"
           meal={addMeal}
           onClose={() => setAddMeal(null)}
-          onSubmit={({ mealType, grams, food }) => {
+          onSubmit={({ mealType, portionSize, food }) => {
             change({
               items: [
                 ...draft.items,
-                { key: nextKey++, weekday, meal: mealType, foodId: food.id, name: food.name, grams: String(grams), base: { ...food, grams: 100 } },
+                { key: nextKey++, weekday, meal: mealType, foodId: food.id, name: food.name, portionSize: String(portionSize), base: { ...food, portionSize: 100 } },
               ],
             });
             setAddMeal(null);
@@ -313,7 +313,7 @@ function ClientDiary({ clientId }) {
                                 <li key={`${r.planned ? "p" : "e"}${r.id}`} className={`nt-log${r.planned && !r.eaten ? " is-missed" : ""}`}>
                                   <span className="nt-item__name">{r.name}</span>
                                   <span className="nt-item__meta muted">
-                                    {r.grams ? `${r.grams} г, ` : ""}{r.calories} ккал
+                                    {r.portionSize ? `${r.portionSize} г, ` : ""}{r.calories} ккал
                                     {r.planned ? (r.eaten ? "" : ", не отмечено") : ", добавлено клиентом"}
                                   </span>
                                 </li>

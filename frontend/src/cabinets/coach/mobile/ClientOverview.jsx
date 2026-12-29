@@ -40,8 +40,8 @@ export default function ClientOverview({ client, metrics, programs, calendar, on
     ["Возраст", ruFullYearsLabel(age)],
     ["Дата рождения", client.birth_date ? formatShortDateRu(client.birth_date) : null],
     // Без замеров рост и вес берём из анкеты.
-    ["Рост", !latest.length && client.height_cm != null ? formatMetricNum(client.height_cm, "см") : null],
-    ["Вес", !latest.length && client.weight_kg != null ? formatMetricNum(client.weight_kg, "кг") : null],
+    ["Рост", !latest.length && client.height != null ? formatMetricNum(client.height, "см") : null],
+    ["Вес", !latest.length && client.weight != null ? formatMetricNum(client.weight, "кг") : null],
     ["Программы", programs.length ? String(programs.length) : null],
     ["С вами с", client.assigned_at ? formatShortDateRu(client.assigned_at) : null],
     ["Почта", client.email],

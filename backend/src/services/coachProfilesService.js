@@ -13,7 +13,7 @@ function mapCoachProfile(row) {
     lastName: row.last_name,
     photoUrl: normalizeMediaUrl(row.photo_url),
     achievements: row.achievements != null ? String(row.achievements) : "",
-    ageYears: row.age_years != null ? Number(row.age_years) : null,
+    age: row.age != null ? Number(row.age) : null,
     updatedAt: row.updated_at || null,
     moderationStatus: row.moderation_status || null,
     // Есть ли тренер в каталоге (одобрен + оплачено размещение) и отмечен ли значком продвижения.
@@ -76,13 +76,13 @@ async function updateCoachProfile(actor, coachUserId, data) {
     throw httpError(400, "Укажите имя и фамилию");
   }
 
-  let ageYears = null;
-  if (data.ageYears !== undefined && data.ageYears !== null && String(data.ageYears).trim() !== "") {
-    ageYears = Number(data.ageYears);
-    if (!Number.isFinite(ageYears) || ageYears < 16 || ageYears > 100) {
+  let age = null;
+  if (data.age !== undefined && data.age !== null && String(data.age).trim() !== "") {
+    age = Number(data.age);
+    if (!Number.isFinite(age) || age < 16 || age > 100) {
       throw httpError(400, "Возраст: от 16 до 100");
     }
-    ageYears = Math.round(ageYears);
+    age = Math.round(age);
   }
 
   const achievements = String(data.achievements ?? "").trim();
@@ -97,7 +97,7 @@ async function updateCoachProfile(actor, coachUserId, data) {
     lastName,
     photoUrl: data.photoUrl,
     achievements,
-    ageYears,
+    age,
   });
 
   return getCoachProfile(targetId);

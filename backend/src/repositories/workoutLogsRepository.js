@@ -1,12 +1,12 @@
 const { prisma, Prisma, toDbDate, toId, toPgRow } = require("../db/prisma");
 
 /** Записать (или исправить) выполнение задания за день. */
-async function upsertLog({ clientId, taskId, exerciseId, exerciseName, performedOn, weightKg, sets, reps, setDetails = null }) {
+async function upsertLog({ clientId, taskId, exerciseId, exerciseName, performedOn, weight, sets, reps, setDetails = null }) {
   const day = { task_id: toId(taskId), performed_on: toDbDate(performedOn) };
   const data = {
     exercise_id: exerciseId ? toId(exerciseId) : null,
     exercise_name: exerciseName,
-    weight_kg: weightKg,
+    weight,
     sets,
     reps,
     set_details: setDetails ?? Prisma.DbNull,
@@ -41,7 +41,7 @@ async function listForClient(clientId) {
       exercise_id: true,
       exercise_name: true,
       performed_on: true,
-      weight_kg: true,
+      weight: true,
       sets: true,
       reps: true,
       set_details: true,

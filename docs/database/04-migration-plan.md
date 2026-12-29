@@ -30,7 +30,7 @@ ALTER TABLE client_programs DROP COLUMN IF EXISTS template_id;
 
 ALTER TABLE client_training_days DROP COLUMN IF EXISTS training_day;
 
-ALTER TABLE progress_metrics DROP COLUMN IF EXISTS age_years;
+ALTER TABLE progress_metrics DROP COLUMN IF EXISTS age;
 
 ALTER TABLE exercises DROP COLUMN IF EXISTS training_type_id;
 ALTER TABLE exercises DROP COLUMN IF EXISTS difficulty_level;
@@ -47,30 +47,10 @@ DROP TABLE IF EXISTS training_types;
 DROP TABLE IF EXISTS meal_plans; -- уже выполняется в backend/src/server.js при старте
 ```
 
-## Фаза 4 — вынос Google Calendar токенов
+## Фаза 4 — вынос Google Calendar токенов (выполнено)
 
-```sql
-CREATE TABLE IF NOT EXISTS user_google_calendar_tokens (
-  user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  refresh_token TEXT,
-  access_token TEXT,
-  token_expiry TIMESTAMPTZ,
-  calendar_id VARCHAR(255),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-INSERT INTO user_google_calendar_tokens (user_id, refresh_token, access_token, token_expiry, calendar_id)
-SELECT id, google_calendar_refresh_token, google_calendar_access_token,
-       google_calendar_token_expiry, google_calendar_id
-FROM users
-WHERE google_calendar_refresh_token IS NOT NULL
-   OR google_calendar_access_token IS NOT NULL
-   OR google_calendar_id IS NOT NULL
-ON CONFLICT (user_id) DO NOTHING;
-
--- после переключения репозитория:
--- ALTER TABLE users DROP COLUMN google_calendar_refresh_token, ...;
-```
+Миграция `20261229120000_column_names_and_calendar_tokens`: refresh-токен хранится зашифрованным
+в `google_calendar_connections`, access-токен — только в памяти сервера.
 
 ## Фаза 5 — ограничения качества
 

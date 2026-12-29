@@ -35,14 +35,21 @@
 | birth_date | DATE | | активен | Дата рождения |
 | gender | VARCHAR(16) | | активен | Пол |
 | google_sub | VARCHAR(255) | UNIQUE | активен | Subject Google OAuth |
-| google_calendar_refresh_token | TEXT | | активен* | Refresh token Calendar (*рекомендуется вынести) |
-| google_calendar_access_token | TEXT | | активен* | Access token |
-| google_calendar_token_expiry | TIMESTAMPTZ | | активен* | Срок access token |
-| google_calendar_id | VARCHAR(255) | | активен* | ID календаря |
 | is_active | BOOLEAN | DEFAULT TRUE | активен | Признак активности |
 | created_at / updated_at | TIMESTAMPTZ | | активен | Аудит |
 
-\* Используется модулем Google Calendar, но нарушает принцип «одна таблица — одна ответственность».
+### google_calendar_connections
+
+Подключение Google Календаря, 1:1 с `users`.
+
+| Поле | Тип | Ограничения | Описание |
+|------|-----|-------------|----------|
+| user_id | BIGINT | PK, FK users, CASCADE | Тренер |
+| refresh_token_encrypted | TEXT | NOT NULL | Refresh-токен, AES-256-GCM; ключ в `GOOGLE_TOKEN_ENCRYPTION_KEY` |
+| calendar_id | VARCHAR(255) | | ID календаря |
+| created_at / updated_at | TIMESTAMPTZ | | Аудит |
+
+Access-токен в базе не хранится: он живёт около часа и кэшируется в памяти сервера.
 
 ---
 
@@ -92,7 +99,7 @@ CHECK: `coach_id <> client_id`.
 | user_id | BIGINT | PK, FK → users | активен | Тренер |
 | photo_url | TEXT | | активен | URL фото |
 | achievements | TEXT | DEFAULT '' | активен | Достижения |
-| age_years | SMALLINT | 16–100 | активен | Возраст (дублирует смысл birth_date) |
+| age | SMALLINT | 16–100 | активен | Возраст (дублирует смысл birth_date) |
 | updated_at | TIMESTAMPTZ | | активен | Обновление |
 
 ---
@@ -105,8 +112,8 @@ CHECK: `coach_id <> client_id`.
 |------|-----|-------------|--------|----------|
 | user_id | BIGINT | PK, FK → users | активен | Клиент |
 | training_goal | TEXT | | активен | Цель |
-| height_cm | NUMERIC(5,2) | | активен | Текущий рост (дубль с метриками) |
-| weight_kg | NUMERIC(5,2) | | активен | Текущий вес |
+| height | NUMERIC(5,2) | | активен | Текущий рост (дубль с метриками) |
+| weight | NUMERIC(5,2) | | активен | Текущий вес |
 | photo_url | TEXT | | активен | Фото |
 | updated_at | TIMESTAMPTZ | | активен | Обновление |
 
@@ -200,8 +207,8 @@ CHECK: `coach_id <> client_id`.
 | planned_weekday | SMALLINT 1–7 | активен | День недели ISO |
 | title | VARCHAR(200) | активен | Заголовок задачи |
 | description | TEXT | активен | Описание |
-| planned_weight_kg / sets / reps | NUMERIC/SMALLINT | активен | План |
-| actual_weight_kg / sets / reps | NUMERIC/SMALLINT | активен | Факт |
+| planned_weight / sets / reps | NUMERIC/SMALLINT | активен | План |
+| actual_weight / sets / reps | NUMERIC/SMALLINT | активен | Факт |
 | is_completed | BOOLEAN | активен | Выполнено (сессия) |
 | completed_at | TIMESTAMPTZ | активен | Когда отмечено |
 | coach_comment | TEXT | активен* | Последний комментарий (*есть история в comments) |
@@ -248,9 +255,9 @@ CHECK: `coach_id <> client_id`.
 | id | BIGSERIAL PK | активен | |
 | client_id | FK users | активен | |
 | metric_date | DATE | активен | Дата замера |
-| age_years | SMALLINT | legacy | Выводимо из birth_date |
-| height_cm, weight_kg | NUMERIC | активен | |
-| chest_cm, waist_cm, hips_cm | NUMERIC | активен | Обхваты |
+| age | SMALLINT | legacy | Выводимо из birth_date |
+| height, weight | NUMERIC | активен | |
+| chest, waist, hips | NUMERIC | активен | Обхваты |
 | note | TEXT | активен | |
 | created_at | TIMESTAMPTZ | активен | |
 
@@ -273,7 +280,7 @@ CHECK: `coach_id <> client_id`.
 |------|-----|--------|----------|
 | id | BIGSERIAL PK | активен | |
 | user_id | FK users | активен | Плательщик |
-| amount_cents | INTEGER > 0 | активен | Сумма в центах |
+| amount | INTEGER > 0 | активен | Сумма в минимальных единицах валюты (копейках) |
 | currency | VARCHAR(3) | активен | Обычно usd |
 | product_code | VARCHAR(64) | активен | plan_base / plan_medium / plan_pro / legacy |
 | product_name | VARCHAR(200) | активен | Отображаемое имя |
@@ -346,11 +353,11 @@ CHECK: `coach_id <> client_id`.
 | entry_date | DATE | активен | День |
 | meal_type | VARCHAR | активен | breakfast, lunch, snack, dinner; у старых записей — meal |
 | food_id | FK foods, SET NULL | активен | Продукт |
-| grams | INTEGER | активен | Вес порции |
+| portion_size | INTEGER | активен | Вес порции |
 | plan_item_id | FK nutrition_plan_items, SET NULL | активен | Позиция меню, отмеченная как съеденная; уникальна на пользователя и день |
 | name | VARCHAR | активен | Блюдо |
 | calories | INTEGER ≥ 0 | активен | |
-| protein_g / fat_g / carbs_g | NUMERIC | активен | БЖУ |
+| protein / fat / carbs | NUMERIC | активен | БЖУ |
 | created_at | TIMESTAMPTZ | активен | |
 
 ---
@@ -364,12 +371,12 @@ CHECK: `coach_id <> client_id`.
 
 ## foods
 
-Продукты, значения на 100 г: `name`, `calories`, `protein_g`, `fat_g`, `carbs_g`. `owner_id` NULL — общий справочник, иначе продукт видит только владелец.
+Продукты, значения на 100 г: `name`, `calories`, `protein`, `fat`, `carbs`. `owner_id` NULL — общий справочник, иначе продукт видит только владелец.
 
 ## nutrition_plans
 
-План питания, один на пару `client_id` + `coach_id`: нормы `calories`, `protein_g`, `fat_g`, `carbs_g` и `comment`.
+План питания, один на пару `client_id` + `coach_id`: нормы `calories`, `protein`, `fat`, `carbs` и `comment`.
 
 ## nutrition_plan_items
 
-Позиции меню: `plan_id` (CASCADE), `weekday` 1–7, `meal`, `position`, `food_id` (SET NULL), `name`, `grams`, калории и БЖУ порции снимком.
+Позиции меню: `plan_id` (CASCADE), `weekday` 1–7, `meal`, `position`, `food_id` (SET NULL), `name`, `portion_size`, калории и БЖУ порции снимком.

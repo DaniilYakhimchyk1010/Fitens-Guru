@@ -32,7 +32,7 @@ function buildStrengthProgress(rows, todayYmd) {
   const workoutDays = new Set();
 
   for (const r of rows) {
-    const weight = num(r.weight_kg);
+    const weight = num(r.weight);
     const sets = num(r.sets) || 1;
     const reps = num(r.reps);
     // У старых записей подходов по отдельности нет: считаем их одинаковыми.

@@ -31,7 +31,7 @@ function setsByReps(sets, reps) {
 function planLine(todo, bodyweight) {
   const base = setsByReps(todo.planned_sets, todo.planned_reps);
   if (bodyweight) return `${base}, вес тела`;
-  return todo.planned_weight_kg != null ? `${base}, ${fmt(todo.planned_weight_kg, "кг")}` : base;
+  return todo.planned_weight != null ? `${base}, ${fmt(todo.planned_weight, "кг")}` : base;
 }
 
 function formatClock(totalSec) {
@@ -108,20 +108,20 @@ function buildSetsDraft(todo, existing, allowsWeight = true) {
     if (!allowsWeight) {
       return {
         ...existing,
-        sets: existing.sets.map((row) => ({ ...row, weightKg: "" })),
-        actualWeightKg: "",
+        sets: existing.sets.map((row) => ({ ...row, weight: "" })),
+        actualWeight: "",
       };
     }
     return existing;
   }
   const count = setCountForTodo(todo);
   const weight =
-    allowsWeight && todo.planned_weight_kg != null ? String(Number(todo.planned_weight_kg)) : "";
+    allowsWeight && todo.planned_weight != null ? String(Number(todo.planned_weight)) : "";
   const reps = todo.planned_reps != null ? String(todo.planned_reps) : "";
   return {
     ...existing,
     sets: Array.from({ length: count }, () => ({
-      weightKg: weight,
+      weight,
       reps,
       done: false,
     })),
@@ -342,7 +342,7 @@ export default function ClientWorkoutHub({
   const doneMeta = (todo) => {
     const log = logForDay(todo, selectedDay);
     if (isCardioTodo(todo, exercises)) return `${fmt(log?.reps ?? todo.actual_reps)} мин`;
-    return formatLog(log || { weight: todo.actual_weight_kg, sets: todo.actual_sets, reps: todo.actual_reps });
+    return formatLog(log || { weight: todo.actual_weight, sets: todo.actual_sets, reps: todo.actual_reps });
   };
   const planMeta = (todo) =>
     isCardioTodo(todo, exercises)
@@ -539,14 +539,14 @@ export default function ClientWorkoutHub({
       result = { actualSets: 1, actualReps: Math.max(1, Math.round(worked / 60)) };
     } else {
       const done = ensureSets(todo).sets.filter((s) => s.done);
-      result = { sets: done.map((s) => ({ weightKg: s.weightKg || null, reps: s.reps || null })) };
+      result = { sets: done.map((s) => ({ weight: s.weight || null, reps: s.reps || null })) };
     }
     if (!(await onCompleteTodo(todo.id, result))) return;
     const s = session.current;
     s.exercises += 1;
     if (result.sets) {
       s.sets += result.sets.length;
-      s.volume += logVolume({ details: result.sets.map((x) => ({ weight: x.weightKg, reps: x.reps })) });
+      s.volume += logVolume({ details: result.sets.map((x) => ({ weight: x.weight, reps: x.reps })) });
     }
     setCardioRunning(false);
     setCardioLeft(0);
@@ -970,9 +970,9 @@ function ExerciseScreen({
                     <input
                       {...DECIMAL_INPUT_PROPS}
                       aria-label={`Вес подхода ${idx + 1}, кг`}
-                      value={String(row.weightKg ?? "").replace(".", ",")}
+                      value={String(row.weight ?? "").replace(".", ",")}
                       disabled={!canComplete}
-                      onChange={(e) => onUpdateSet(idx, { weightKg: decimalOnly(e.target.value) })}
+                      onChange={(e) => onUpdateSet(idx, { weight: decimalOnly(e.target.value) })}
                     />
                   ) : null}
                   <input

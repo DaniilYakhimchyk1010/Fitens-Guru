@@ -5,7 +5,7 @@ const { bmiSqlExpression } = require("../utils/bmi");
 // Дата строкой: объект Date из pg при переводе в JSON сдвигался на день назад (часовой пояс сервера).
 const METRIC_DATE = "to_char(metric_date, 'YYYY-MM-DD') AS metric_date";
 
-const METRIC_COLUMNS = `age_years, height_cm, weight_kg, chest_cm, waist_cm, hips_cm, note`;
+const METRIC_COLUMNS = `age, height, weight, chest, waist, hips, note`;
 
 /** Последнее известное значение столбца на момент замера m. */
 const knownAt = (column) => `(
@@ -25,10 +25,10 @@ async function getClientMetrics(clientId) {
       LEFT JOIN LATERAL (
         SELECT ${bmiSqlExpression} AS bmi
         FROM (
-          SELECT ${knownAt("weight_kg")} AS weight_kg,
-                 COALESCE(${knownAt("height_cm")},
-                   (SELECT cp.height_cm FROM client_profiles cp WHERE cp.user_id = m.client_id)) AS height_cm
-          WHERE m.weight_kg IS NOT NULL OR m.height_cm IS NOT NULL
+          SELECT ${knownAt("weight")} AS weight,
+                 COALESCE(${knownAt("height")},
+                   (SELECT cp.height FROM client_profiles cp WHERE cp.user_id = m.client_id)) AS height
+          WHERE m.weight IS NOT NULL OR m.height IS NOT NULL
         ) known
       ) b ON TRUE
       WHERE m.client_id = $1
@@ -45,7 +45,7 @@ async function getClientMetrics(clientId) {
  */
 async function createClientMetric(payload) {
   const clientId = toId(payload.clientId);
-  const measured = { height_cm: payload.heightCm || null, weight_kg: payload.weightKg || null };
+  const measured = { height: payload.height || null, weight: payload.weight || null };
 
   const id = await prisma.$transaction(async (tx) => {
     await tx.client_profiles.createMany({ data: [{ user_id: clientId }], skipDuplicates: true });
@@ -56,11 +56,11 @@ async function createClientMetric(payload) {
       data: {
         client_id: clientId,
         metric_date: payload.metricDate ? toDbDate(payload.metricDate) : await newestMetricDate(tx, clientId),
-        age_years: payload.ageYears || null,
+        age: payload.age || null,
         ...measured,
-        chest_cm: payload.chestCm || null,
-        waist_cm: payload.waistCm || null,
-        hips_cm: payload.hipsCm || null,
+        chest: payload.chest || null,
+        waist: payload.waist || null,
+        hips: payload.hips || null,
         note: payload.note || null,
       },
       select: { id: true },
@@ -95,22 +95,22 @@ async function newestMetricDate(tx, clientId) {
   return _max.metric_date > today ? _max.metric_date : today;
 }
 
-async function updateLatestAgeYearsForClient(clientId, ageYears) {
+async function updateLatestAgeForClient(clientId, age) {
   const latest = await prisma.progress_metrics.findFirst({
     where: { client_id: toId(clientId) },
     orderBy: [{ metric_date: "desc" }, { id: "desc" }],
     select: { id: true },
   });
   if (latest) {
-    await prisma.progress_metrics.update({ where: { id: latest.id }, data: { age_years: ageYears } });
+    await prisma.progress_metrics.update({ where: { id: latest.id }, data: { age } });
     return { updated: true };
   }
-  await createClientMetric({ clientId, ageYears });
+  await createClientMetric({ clientId, age });
   return { updated: false, created: true };
 }
 
 module.exports = {
   getClientMetrics,
   createClientMetric,
-  updateLatestAgeYearsForClient,
+  updateLatestAgeForClient,
 };

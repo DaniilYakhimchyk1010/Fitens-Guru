@@ -7,7 +7,6 @@ const { assertClientFeature } = require("./clientAccess");
 const httpError = require("../utils/httpError");
 
 function exerciseAllowsExternalWeight(exercise) {
-  if (!exercise) return true;
   const loadType = String(exercise.load_type || "").toLowerCase();
   if (loadType === "bodyweight" || loadType === "cardio") return false;
   if (String(exercise.muscle_group || "").toLowerCase() === "cardio") return false;
@@ -66,7 +65,7 @@ async function createTodo(data, actor) {
     throw httpError(400, "Клиент не тренируется в этот день");
   }
 
-  let plannedWeightKg = data.plannedWeightKg;
+  let plannedWeight = data.plannedWeight;
   const exerciseId = data.exerciseId ? Number(data.exerciseId) : null;
   let linkedExercise = null;
   if (exerciseId) {
@@ -75,24 +74,21 @@ async function createTodo(data, actor) {
       throw httpError(400, "Упражнение не найдено в библиотеке");
     }
     if (!exerciseAllowsExternalWeight(linkedExercise)) {
-      plannedWeightKg = null;
+      plannedWeight = null;
     }
   }
 
-  if (plannedWeightKg != null && String(plannedWeightKg).trim() !== "") {
-    const w = Number(plannedWeightKg);
-    // DB: planned_weight_kg NUMERIC(6,2) → max 9999.99
+  if (plannedWeight != null && String(plannedWeight).trim() !== "") {
+    const w = Number(plannedWeight);
+    // DB: planned_weight NUMERIC(6,2) → max 9999.99
     if (!Number.isFinite(w) || w < 0) {
       throw httpError(400, "Плановый вес не может быть отрицательным");
     }
     if (w > 9999.99) {
       throw httpError(400, "Плановый вес не может быть больше 9999.99 кг");
     }
-    if (linkedExercise && !exerciseAllowsExternalWeight(linkedExercise)) {
-      throw httpError(400, "Для этого упражнения вес не задаётся (вес тела / кардио)");
-    }
   } else {
-    plannedWeightKg = null;
+    plannedWeight = null;
   }
 
   const programId = await workoutTodosRepository.getDefaultProgramIdForClient(clientId);
@@ -109,7 +105,7 @@ async function createTodo(data, actor) {
     description: data.description,
     exerciseName: data.exerciseName,
     exerciseId,
-    plannedWeightKg,
+    plannedWeight,
     plannedSets: data.plannedSets,
     plannedReps: data.plannedReps,
   });
@@ -175,14 +171,14 @@ async function deleteTrainingDay(trainingDayId, actor) {
 const MAX_SETS = 100;
 const COMMENT_MAX = 2000;
 
-/** Подходы из формы тренировки: [{ weightKg, reps }]. Не переданы → null. */
+/** Подходы из формы тренировки: [{ weight, reps }]. Не переданы → null. */
 function parseSetDetails(raw) {
   if (raw == null) return null;
   if (!Array.isArray(raw) || raw.length > MAX_SETS || raw.some((s) => s === null || typeof s !== "object")) {
     throw httpError(400, "Проверьте подходы");
   }
   const details = raw.map((s) => ({
-    weight: optionalNonNegativeDecimal(s.weightKg, "Вес"),
+    weight: optionalNonNegativeDecimal(s.weight, "Вес"),
     reps: optionalNonNegativeInt(s.reps, "Повторы", 1000),
   }));
   return details.length ? details : null;
@@ -230,27 +226,27 @@ async function completeTodo(todoId, data, actor) {
     completedAtIso = sessionYmdToUtcNoonIso(raw);
   }
 
-  let actualWeightKg = optionalNonNegativeDecimal(data.actualWeightKg, "Вес");
+  let actualWeight = optionalNonNegativeDecimal(data.actualWeight, "Вес");
   let actualSets = optionalNonNegativeInt(data.actualSets, "Подходы", MAX_SETS);
   let actualReps = optionalNonNegativeInt(data.actualReps, "Повторы", 1000);
   const setDetails = data.isCompleted === true ? parseSetDetails(data.sets) : null;
   if (setDetails) {
-    ({ weight: actualWeightKg, sets: actualSets, reps: actualReps } = summarizeSets(setDetails));
+    ({ weight: actualWeight, sets: actualSets, reps: actualReps } = summarizeSets(setDetails));
   }
   if (todo.exercise_id) {
     const linkedExercise = await exercisesRepository.getExerciseById(Number(todo.exercise_id));
     if (linkedExercise && !exerciseAllowsExternalWeight(linkedExercise)) {
-      actualWeightKg = null;
+      actualWeight = null;
     }
   } else if (
     String(todo.exercise_load_type || "").toLowerCase() === "bodyweight" ||
     String(todo.exercise_load_type || "").toLowerCase() === "cardio" ||
     String(todo.exercise_muscle_group || "").toLowerCase() === "cardio"
   ) {
-    actualWeightKg = null;
+    actualWeight = null;
   }
 
-  if (setDetails && actualWeightKg == null) for (const s of setDetails) s.weight = null;
+  if (setDetails && actualWeight == null) for (const s of setDetails) s.weight = null;
 
   let linkedName = null;
   if (todo.exercise_id) {
@@ -259,7 +255,7 @@ async function completeTodo(todoId, data, actor) {
   }
 
   const updated = await workoutTodosRepository.updateTodoCompletion(Number(todoId), {
-    actualWeightKg,
+    actualWeight,
     actualSets,
     actualReps,
     isCompleted: data.isCompleted,
@@ -275,7 +271,7 @@ async function completeTodo(todoId, data, actor) {
       exerciseId: todo.exercise_id ? Number(todo.exercise_id) : null,
       exerciseName: linkedName || todo.exercise_name || todo.title,
       performedOn: sessionYmd,
-      weightKg: actualWeightKg,
+      weight: actualWeight,
       sets: actualSets,
       reps: actualReps,
       setDetails,

@@ -84,7 +84,7 @@ export default function CoachTodoCard({
               <div className="workout-metric-chip">
                 <span className="workout-metric-chip-k">Вес</span>
                 <span className="workout-metric-chip-v">
-                  {fmt(todo.planned_weight_kg, "кг")}
+                  {fmt(todo.planned_weight, "кг")}
                 </span>
               </div>
             ) : (
@@ -112,8 +112,8 @@ export default function CoachTodoCard({
                   "workout-metric-chip",
                   done &&
                   metricActualBelowPlan(
-                    todo.planned_weight_kg,
-                    todo.actual_weight_kg
+                    todo.planned_weight,
+                    todo.actual_weight
                   )
                     ? "workout-metric-chip--below-plan"
                     : "",
@@ -123,7 +123,7 @@ export default function CoachTodoCard({
               >
                 <span className="workout-metric-chip-k">Вес</span>
                 <span className="workout-metric-chip-v">
-                  {done ? fmt(todo.actual_weight_kg, "кг") : "—"}
+                  {done ? fmt(todo.actual_weight, "кг") : "—"}
                 </span>
               </div>
             ) : (
@@ -152,7 +152,7 @@ export default function CoachTodoCard({
               className={[
                 "workout-metric-chip",
                 done &&
-                repsBelowPlan(todo, todo.actual_weight_kg, todo.actual_reps)
+                repsBelowPlan(todo, todo.actual_weight, todo.actual_reps)
                   ? "workout-metric-chip--below-plan"
                   : "",
               ]

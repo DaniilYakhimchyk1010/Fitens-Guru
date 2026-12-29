@@ -9,7 +9,6 @@ function parseYmdToLocalDate(ymd) {
   const y = Number(m[1]);
   const mo = Number(m[2]);
   const d = Number(m[3]);
-  if (!Number.isInteger(y) || !Number.isInteger(mo) || !Number.isInteger(d)) return null;
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
   const dt = new Date(y, mo - 1, d);
   if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
@@ -55,13 +54,10 @@ function normalizeYmdFromDb(value) {
 
 function addCalendarDaysToYmd(ymd, deltaDays) {
   if (!Number.isInteger(deltaDays)) return null;
-  const norm = typeof ymd === "string" && /^\d{4}-\d{2}-\d{2}$/.test(String(ymd).slice(0, 10))
-    ? String(ymd).slice(0, 10)
-    : normalizeYmdFromDb(ymd);
+  const norm = normalizeYmdFromDb(ymd);
   if (!norm) return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(norm);
-  if (!m) return null;
-  const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + deltaDays);
+  const [year, month, day] = norm.split("-").map(Number);
+  const t = Date.UTC(year, month - 1, day + deltaDays);
   const d = new Date(t);
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(
     d.getUTCDate()
@@ -75,7 +71,7 @@ function addCalendarDaysToYmd(ymd, deltaDays) {
 function isYmdWithinClientCompletionCap(ymd) {
   const d = String(ymd || "").trim().slice(0, 10);
   const cap = calendarCapYmdToday();
-  const capPlus = addCalendarDaysToYmd(cap, 1) || cap;
+  const capPlus = addCalendarDaysToYmd(cap, 1);
   return d <= capPlus;
 }
 
@@ -101,11 +97,10 @@ function firstWeekdayOnOrAfterYmd(anchorYmd, weekdayCode) {
   const pw = Number(weekdayCode);
   if (!Number.isInteger(pw) || pw < 1 || pw > 7) return null;
   let d = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
-  for (let i = 0; i < 7; i += 1) {
-    if (isoWeekdayFromLocalDate(d) === pw) return localIsoDateFromDate(d);
+  while (isoWeekdayFromLocalDate(d) !== pw) {
     d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
   }
-  return null;
+  return localIsoDateFromDate(d);
 }
 
 /**
@@ -138,7 +133,7 @@ function todoInValidProgramWindow(todo, sessionYmd, options = {}) {
   const rawFrom = normalizeYmdFromDb(todo?.valid_from);
   const until = normalizeYmdFromDb(todo?.valid_until);
   const lowerBound =
-    rawFrom && slack > 0 ? addCalendarDaysToYmd(rawFrom, -slack) || rawFrom : rawFrom;
+    rawFrom && slack > 0 ? addCalendarDaysToYmd(rawFrom, -slack) : rawFrom;
   if (lowerBound && d < lowerBound) return false;
   if (until && d > until) return false;
   return true;

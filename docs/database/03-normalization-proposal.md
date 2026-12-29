@@ -18,7 +18,7 @@
 | `client_tasks` (после чистки) | To-do / тренировки |
 | `client_task_comments` | История комментариев |
 | `client_training_days` (только weekday) | Расписание |
-| `progress_metrics` (без age_years) | Замеры |
+| `progress_metrics` (без age) | Замеры |
 | `payments` | Stripe |
 | `coach_messages`, `coach_notes` | Коммуникации |
 | `user_notifications` | Уведомления |
@@ -53,20 +53,20 @@
 | `client_tasks.exercise_name` | Денормализация; JOIN к `exercises.name` |
 | `client_tasks.planned_day` | Заменено на `planned_weekday` |
 | `client_training_days.training_day` | Заменено на `weekday_code` |
-| `progress_metrics.age_years` | Вычисляется из `users.birth_date` |
+| `progress_metrics.age` | Вычисляется из `users.birth_date` |
 
 ### 3.2. Вынести (не удалять данные)
 
 | Сейчас | Целевая таблица | Зачем |
 |--------|-----------------|-------|
-| `users.google_calendar_*` | `user_google_calendar_tokens` (1:1 по user_id) | Секреты отдельно от ПДн |
-| `coach_profiles.age_years` | вычислять из `users.birth_date` | Убрать дубль |
+| `users.google_calendar_*` | `google_calendar_connections` (1:1 по user_id), выполнено | Секреты отдельно от ПДн |
+| `coach_profiles.age` | вычислять из `users.birth_date` | Убрать дубль |
 
 ### 3.3. Осознанно оставить денормализацию
 
 | Поле | Решение |
 |------|---------|
-| `client_profiles.height_cm / weight_kg / body_fat_pct` | «Текущие» значения для карточки; история — в `progress_metrics`. При записи метрики обновлять профиль (уже так или добавить триггер/сервис). |
+| `client_profiles.height / weight / body_fat_pct` | «Текущие» значения для карточки; история — в `progress_metrics`. При записи метрики обновлять профиль (уже так или добавить триггер/сервис). |
 | `client_tasks.coach_comment` | Кэш последнего комментария; источник истины — `client_task_comments`. |
 | `payments.product_name` | Снимок названия тарифа на момент оплаты (историчность). |
 
@@ -77,7 +77,7 @@
 ```
 roles ──< user_roles >── users ── 1:1 coach_profiles
                        │         └── 1:1 client_profiles
-                       │         └── 1:1 user_google_calendar_tokens
+                       │         └── 1:1 google_calendar_connections
                        ├──< coach_clients (PK client_id)
                        ├──< payments
                        ├──< user_notifications
@@ -120,6 +120,6 @@ roles ──< user_roles >── users ── 1:1 coach_profiles
 | DROP `planned_day` / `training_day` | Только weekday API | Без изменений UX |
 | DROP templates / program_items / progress_stats / training_types | Удалить мёртвые упоминания FK | Нет |
 | Вынос Google tokens | `googleCalendarRepository` → новая таблица | Нет |
-| DROP `age_years` в metrics | Считать возраст в сервисе | Отображать вычисленный возраст |
+| DROP `age` в metrics | Считать возраст в сервисе | Отображать вычисленный возраст |
 
 Миграцию SQL **не применять автоматически** без явного запроса; этот документ — план.

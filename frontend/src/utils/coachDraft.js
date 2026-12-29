@@ -3,7 +3,7 @@ export function emptyCoachCardDraft(coach = {}) {
   return {
     firstName: coach.firstName || "",
     lastName: coach.lastName || "",
-    ageYears: coach.ageYears != null ? String(coach.ageYears) : "",
+    age: coach.age != null ? String(coach.age) : "",
     achievements: coach.achievements || "",
     photoFile: null,
   };
@@ -11,7 +11,7 @@ export function emptyCoachCardDraft(coach = {}) {
 
 export function coachDraftToForm(draft) {
   const form = new FormData();
-  for (const field of ["firstName", "lastName", "ageYears", "achievements"]) form.append(field, draft[field] || "");
+  for (const field of ["firstName", "lastName", "age", "achievements"]) form.append(field, draft[field] || "");
   if (draft.photoFile) form.append("photo", draft.photoFile);
   return form;
 }

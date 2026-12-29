@@ -33,15 +33,15 @@ export default function ExerciseInstructionSheet({
 
   const progressPoints = useMemo(() => {
     const rows = (historyItems || [])
-      .filter((h) => h.weightKg != null && h.weightKg !== "")
+      .filter((h) => h.weight != null && h.weight !== "")
       .slice(0, 8)
       .reverse();
     if (rows.length === 0) return [];
-    const values = rows.map((r) => Number(r.weightKg));
+    const values = rows.map((r) => Number(r.weight));
     const max = Math.max(...values, 1);
     return rows.map((r) => ({
       ...r,
-      pct: Math.max(8, Math.round((Number(r.weightKg) / max) * 100)),
+      pct: Math.max(8, Math.round((Number(r.weight) / max) * 100)),
     }));
   }, [historyItems]);
 
@@ -150,7 +150,7 @@ export default function ExerciseInstructionSheet({
                     <li key={row.id}>
                       <strong>{row.dateLabel}</strong>
                       <span>
-                        {fmt(row.sets)} × {fmt(row.reps)}, {fmt(row.weightKg, "кг")}
+                        {fmt(row.sets)} × {fmt(row.reps)}, {fmt(row.weight, "кг")}
                       </span>
                     </li>
                   ))}
@@ -184,7 +184,7 @@ export default function ExerciseInstructionSheet({
             <span>План</span>
             <strong>
               {fmt(todo.planned_sets)} × {fmt(todo.planned_reps)}
-              {todo.planned_weight_kg != null ? `, ${fmt(todo.planned_weight_kg, "кг")}` : ""}
+              {todo.planned_weight != null ? `, ${fmt(todo.planned_weight, "кг")}` : ""}
             </strong>
           </div>
           <button type="button" className="client-workout-submit-btn" onClick={onClose}>

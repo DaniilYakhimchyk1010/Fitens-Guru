@@ -12,7 +12,7 @@ const COACH_SELECT = {
     select: {
       photo_url: true,
       achievements: true,
-      age_years: true,
+      age: true,
       updated_at: true,
       moderation_status: true,
     },
@@ -25,7 +25,7 @@ function mapCoach({ id, coach_profile: profile, ...user }) {
     ...user,
     photo_url: profile?.photo_url ?? null,
     achievements: profile?.achievements ?? "",
-    age_years: profile?.age_years ?? null,
+    age: profile?.age ?? null,
     updated_at: profile?.updated_at ?? null,
     moderation_status: profile?.moderation_status ?? null,
   });
@@ -78,10 +78,10 @@ async function getCoachProfile(userId) {
 }
 
 /** Имя хранится в users, остальное — в coach_profiles: сохраняем вместе. */
-async function updateCoachProfile(userId, { firstName, lastName, photoUrl, achievements, ageYears }) {
+async function updateCoachProfile(userId, { firstName, lastName, photoUrl, achievements, age }) {
   const id = toId(userId);
   const now = new Date();
-  const profile = { photo_url: photoUrl ?? undefined, achievements, age_years: ageYears, updated_at: now };
+  const profile = { photo_url: photoUrl ?? undefined, achievements, age, updated_at: now };
   await prisma.$transaction([
     prisma.users.update({ where: { id }, data: { first_name: firstName, last_name: lastName, updated_at: now } }),
     prisma.coach_profiles.upsert({ where: { user_id: id }, create: { user_id: id, ...profile }, update: profile }),

@@ -45,13 +45,13 @@ function flag(value) {
 }
 
 function parseFilters(query = {}) {
-  const priceMax = optionalNumber(query.priceMax, 0, 100000);
+  const priceMax = optionalNumber(query.priceMax, 0, 10000000);
   return {
     q: String(query.q || "").trim().slice(0, 80) || null,
     specs: list(query.specs).filter((s) => /^[a-z_]{2,50}$/.test(s)).slice(0, 11),
     format: FORMATS.includes(query.format) ? query.format : null,
     city: String(query.city || "").trim().slice(0, 100) || null,
-    priceMaxCents: priceMax != null ? Math.round(priceMax * 100) : null,
+    priceMax: priceMax != null ? Math.round(priceMax) : null,
     ratingMin: optionalNumber(query.ratingMin, 1, 5),
     experienceMin: optionalNumber(query.experienceMin, 0, 70),
     available: flag(query.available),
@@ -72,13 +72,13 @@ function mapListItem(row) {
     headline: row.headline || "",
     city: row.city || "",
     workFormat: row.work_format,
-    experienceYears: row.experience_years,
+    experience: row.experience,
     specializations: (row.spec_codes || []).map((code, i) => ({ code, name: row.spec_names[i] })),
     rating: {
       average: row.rating_avg != null ? Number(row.rating_avg) : null,
       count: Number(row.reviews_count || 0),
     },
-    priceFromCents: row.min_price_cents != null ? Number(row.min_price_cents) : null,
+    priceFrom: row.min_price != null ? Number(row.min_price) : null,
     priceFromPeriod: row.min_price_period || null,
     offersCount: Number(row.offers_count || 0),
     hasNutrition: Boolean(row.has_nutrition),
@@ -113,8 +113,8 @@ async function getFilterOptions() {
     total: facets?.total || 0,
     specializations: specs.map((s) => ({ code: s.code, name: s.name })),
     cities: facets?.cities || [],
-    priceMinCents: facets?.price_min_cents != null ? Number(facets.price_min_cents) : null,
-    priceMaxCents: facets?.price_max_cents != null ? Number(facets.price_max_cents) : null,
+    priceMin: facets?.price_min != null ? Number(facets.price_min) : null,
+    priceMax: facets?.price_max != null ? Number(facets.price_max) : null,
     formats: [
       { code: "online", name: "Онлайн" },
       { code: "offline", name: "Офлайн" },
@@ -158,7 +158,7 @@ async function getCoach(coachIdRaw, viewer = {}) {
     }),
     prisma.coach_offers.findMany({
       where: { coach_id: coachId, is_active: true },
-      orderBy: [{ sort_order: "asc" }, { price_cents: "asc" }],
+      orderBy: [{ sort_order: "asc" }, { price: "asc" }],
     }),
     prisma.coach_certificates.findMany({
       where: { coach_id: coachId },
@@ -179,7 +179,7 @@ async function getCoach(coachIdRaw, viewer = {}) {
         headline: profile.headline || "",
         city: profile.city || "",
         workFormat: profile.work_format,
-        experienceYears: profile.experience_years,
+        experience: profile.experience,
         specializations: profile.specializations
           .map((s) => s.specialization)
           .sort((a, b) => a.sort_order - b.sort_order)
@@ -200,7 +200,7 @@ async function getCoach(coachIdRaw, viewer = {}) {
     ...base,
     bio: profile.bio || "",
     achievements: profile.achievements || "",
-    ageYears: profile.age_years,
+    age: profile.age,
     isListed: Boolean(row),
     offers: offers.map(mapOffer),
     certificates: certificates.map((c) => ({

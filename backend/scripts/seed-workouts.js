@@ -58,7 +58,7 @@ async function seedPlan(client, plan, exercises) {
           exercise_id: exercise.id,
           planned_sets: sets,
           planned_reps: reps,
-          planned_weight_kg: weight,
+          planned_weight: weight,
           // У прежнего задания остаётся его дата начала, чтобы история в календаре не пропала.
           ...(old ? {} : { valid_from: toDbDate(first) }),
           ...(comment ? { coach_comment: comment } : {}),
@@ -76,10 +76,10 @@ async function seedPlan(client, plan, exercises) {
         const best = details[0];
         await logs.upsertLog({
           clientId: client.id, taskId, exerciseId: exercise.id, exerciseName: name, performedOn: day,
-          weightKg: best.weight, sets: details.length, reps: best.reps, setDetails: details,
+          weight: best.weight, sets: details.length, reps: best.reps, setDetails: details,
         });
         await todos.updateTodoCompletion(taskId, {
-          actualWeightKg: best.weight, actualSets: details.length, actualReps: best.reps,
+          actualWeight: best.weight, actualSets: details.length, actualReps: best.reps,
           isCompleted: true, completedAtIso: sessionYmdToUtcNoonIso(day),
         });
       }
@@ -96,7 +96,7 @@ async function seedWorkouts(client, workouts, exercises) {
     const created = await userWorkouts.create(actor, {
       title,
       description,
-      items: items.map(([name, sets, reps, weightKg = null]) => ({ exerciseId: Number(exercises.get(name).id), sets, reps, weightKg })),
+      items: items.map(([name, sets, reps, weight = null]) => ({ exerciseId: Number(exercises.get(name).id), sets, reps, weight })),
     });
     const { status } = await userWorkouts.setPublished(actor, created.id, true);
     console.log(`+ «${title}», статус ${status}`);

@@ -54,7 +54,7 @@ const SELECT_WORKOUT = `
   SELECT w.*, u.first_name, u.last_name,
     COALESCE((
       SELECT JSON_AGG(JSON_BUILD_OBJECT(
-        'exerciseId', i.exercise_id, 'sets', i.sets, 'reps', i.reps, 'weightKg', i.weight_kg,
+        'exerciseId', i.exercise_id, 'sets', i.sets, 'reps', i.reps, 'weight', i.weight,
         'name', e.name, 'muscleGroup', e.muscle_group, 'loadType', e.load_type, 'imageUrl', e.media_image_url
       ) ORDER BY i.position)
       FROM user_workout_items i JOIN exercises e ON e.id = i.exercise_id
@@ -159,12 +159,12 @@ async function parseWorkout(body = {}) {
   const items = raw.map((i) => {
     const exercise = byId.get(Number(i.exerciseId));
     if (!exercise) throw httpError(400, "Одного из упражнений больше нет в библиотеке");
-    const hasWeight = allowsWeight(exercise) && i.weightKg != null && String(i.weightKg).trim() !== "";
+    const hasWeight = allowsWeight(exercise) && i.weight != null && String(i.weight).trim() !== "";
     return {
       exerciseId: Number(i.exerciseId),
       sets: intIn(i.sets, 1, LIMITS.sets, `${exercise.name}, подходы`),
       reps: intIn(i.reps, 1, LIMITS.reps, `${exercise.name}, повторы`),
-      weightKg: hasWeight ? intIn(i.weightKg, 0, LIMITS.weight, `${exercise.name}, вес`) || null : null,
+      weight: hasWeight ? intIn(i.weight, 0, LIMITS.weight, `${exercise.name}, вес`) || null : null,
     };
   });
   return { title, description: description || null, items };
@@ -173,8 +173,8 @@ async function parseWorkout(body = {}) {
 async function insertItems(db, workoutId, items) {
   for (const [position, i] of items.entries()) {
     await db.query(
-      `INSERT INTO user_workout_items (workout_id, position, exercise_id, sets, reps, weight_kg) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [workoutId, position, i.exerciseId, i.sets, i.reps, i.weightKg]
+      `INSERT INTO user_workout_items (workout_id, position, exercise_id, sets, reps, weight) VALUES ($1, $2, $3, $4, $5, $6)`,
+      [workoutId, position, i.exerciseId, i.sets, i.reps, i.weight]
     );
   }
 }
@@ -288,8 +288,8 @@ async function copy(actor, id) {
       [actor.id, title, source.description, isMine ? null : source.id]
     );
     await db.query(
-      `INSERT INTO user_workout_items (workout_id, position, exercise_id, sets, reps, weight_kg)
-       SELECT $1, position, exercise_id, sets, reps, weight_kg FROM user_workout_items WHERE workout_id = $2`,
+      `INSERT INTO user_workout_items (workout_id, position, exercise_id, sets, reps, weight)
+       SELECT $1, position, exercise_id, sets, reps, weight FROM user_workout_items WHERE workout_id = $2`,
       [rows[0].id, source.id]
     );
     if (!isMine) await db.query("UPDATE user_workouts SET copies_count = copies_count + 1 WHERE id = $1", [source.id]);
@@ -334,9 +334,9 @@ async function syncPlan(db, clientId, workout, weekdays) {
     for (const i of [...workout.items].reverse()) {
       await db.query(
         `INSERT INTO client_tasks (client_id, user_workout_id, valid_from, planned_weekday, title, exercise_name, exercise_id,
-                                   planned_weight_kg, planned_sets, planned_reps)
+                                   planned_weight, planned_sets, planned_reps)
          VALUES ($1, $2, $3::date, $4, $5, $5, $6, $7, $8, $9)`,
-        [clientId, workout.id, validFrom, weekday, i.name, i.exerciseId, i.weightKg, i.sets, i.reps]
+        [clientId, workout.id, validFrom, weekday, i.name, i.exerciseId, i.weight, i.sets, i.reps]
       );
     }
   }

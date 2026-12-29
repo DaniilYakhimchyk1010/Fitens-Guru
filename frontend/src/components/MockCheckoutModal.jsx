@@ -71,7 +71,7 @@ export default function MockCheckoutModal({ token, onDone }) {
   }
 
   const pending = checkout?.status === "pending";
-  const amount = checkout ? formatMoney(checkout.amountCents, checkout.currency) : "";
+  const amount = checkout ? formatMoney(checkout.amount, checkout.currency) : "";
 
   let body;
   if (result?.status === "paid") {

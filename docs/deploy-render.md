@@ -56,7 +56,8 @@ node deploy/render/copy-data.mjs
 
 1. На https://dashboard.render.com выберите New, затем Blueprint, и укажите репозиторий. Настройки
    Render возьмёт из `render.yaml`.
-2. Заполните переменные теми же значениями, что в шаге 4. `SESSION_SECRET` Render создаст сам.
+2. Заполните переменные теми же значениями, что в шаге 4. `SESSION_SECRET` и `GOOGLE_TOKEN_ENCRYPTION_KEY`
+   Render создаст сам.
 3. Дождитесь окончания сборки и откройте адрес вида `https://fitness-guru.onrender.com`.
 
 Без `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL` и `ADMIN_PASSWORD` сервис не запустится: причина

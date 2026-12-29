@@ -102,7 +102,7 @@ function missingForSubmit(card) {
   if (!card.bio || card.bio.length < SUBMIT_REQUIREMENTS.bioMin) {
     missing.push(`рассказ о себе (от ${SUBMIT_REQUIREMENTS.bioMin} символов)`);
   }
-  if (card.experience_years == null) missing.push("опыт работы");
+  if (card.experience == null) missing.push("опыт работы");
   if (!card.specializations?.length) missing.push("хотя бы одна специализация");
   if (card.work_format !== "online" && !card.city) missing.push("город (для офлайн-занятий)");
   return missing;
@@ -118,11 +118,11 @@ function mapCard(card) {
     lastName: card.user?.last_name || "",
     isActive: card.user?.is_active ?? true,
     photoUrl: normalizeMediaUrl(card.photo_url),
-    ageYears: card.age_years,
+    age: card.age,
     achievements: card.achievements || "",
     headline: card.headline || "",
     bio: card.bio || "",
-    experienceYears: card.experience_years,
+    experience: card.experience,
     city: card.city || "",
     workFormat: card.work_format,
     specializations: (card.specializations || [])
@@ -238,12 +238,12 @@ async function updateMyCard(actor, body, photoUrl) {
   const headline = optionalText(body.headline, "Короткое описание", LIMITS.headline);
   const bio = optionalText(body.bio, "О себе", LIMITS.bio);
   const city = optionalText(body.city, "Город", LIMITS.city);
-  const experienceYears = optionalInt(body.experienceYears, "Опыт, лет", 0, 70);
+  const experience = optionalInt(body.experience, "Опыт, лет", 0, 70);
 
   if (headline !== undefined) profile.headline = headline;
   if (bio !== undefined) profile.bio = bio;
   if (city !== undefined) profile.city = city;
-  if (experienceYears !== undefined) profile.experience_years = experienceYears;
+  if (experience !== undefined) profile.experience = experience;
   if (body.workFormat !== undefined) {
     const format = String(body.workFormat).trim();
     if (!WORK_FORMATS.includes(format)) throw httpError(400, "Формат работы: online, offline или hybrid");

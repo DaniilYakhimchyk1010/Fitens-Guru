@@ -3,8 +3,8 @@ const { prisma, toId, toPgRow } = require("../db/prisma");
 const PROFILE_SELECT = {
   photo_url: true,
   training_goal: true,
-  height_cm: true,
-  weight_kg: true,
+  height: true,
+  weight: true,
   updated_at: true,
 };
 const EMPTY_PROFILE = Object.fromEntries(Object.keys(PROFILE_SELECT).map((key) => [key, null]));

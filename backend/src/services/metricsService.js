@@ -27,36 +27,36 @@ async function createClientMetric(data, actor) {
       : null;
   const refIso = metricDateRaw || todayIsoLocal();
 
-  let ageYears =
-    data.ageYears != null && String(data.ageYears).trim() !== ""
-      ? Number(data.ageYears)
+  let age =
+    data.age != null && String(data.age).trim() !== ""
+      ? Number(data.age)
       : null;
-  if (!Number.isFinite(ageYears)) ageYears = null;
+  if (!Number.isFinite(age)) age = null;
 
   const birthIso = normalizeDbDate(user?.birth_date);
-  if (ageYears == null && birthIso) {
-    ageYears = fullYearsBetween(birthIso, refIso);
+  if (age == null && birthIso) {
+    age = fullYearsBetween(birthIso, refIso);
   }
 
   return metricsRepository.createClientMetric({
     clientId: actor.id,
     metricDate: metricDateRaw,
-    ageYears,
-    heightCm: bodyHeight(data.heightCm),
-    weightKg: bodyWeight(data.weightKg),
-    chestCm: optionalNonNegativeDecimal(data.chestCm, "Грудь", 999),
-    waistCm: optionalNonNegativeDecimal(data.waistCm, "Талия", 999),
-    hipsCm: optionalNonNegativeDecimal(data.hipsCm, "Бёдра", 999),
+    age,
+    height: bodyHeight(data.height),
+    weight: bodyWeight(data.weight),
+    chest: optionalNonNegativeDecimal(data.chest, "Грудь", 999),
+    waist: optionalNonNegativeDecimal(data.waist, "Талия", 999),
+    hips: optionalNonNegativeDecimal(data.hips, "Бёдра", 999),
     note: data.note ?? null,
   });
 }
 
-async function updateLatestAgeYearsForClient(clientId, ageYears) {
-  return metricsRepository.updateLatestAgeYearsForClient(clientId, ageYears);
+async function updateLatestAgeForClient(clientId, age) {
+  return metricsRepository.updateLatestAgeForClient(clientId, age);
 }
 
 module.exports = {
   listClientMetrics,
   createClientMetric,
-  updateLatestAgeYearsForClient,
+  updateLatestAgeForClient,
 };

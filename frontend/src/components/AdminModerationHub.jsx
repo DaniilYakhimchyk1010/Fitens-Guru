@@ -153,7 +153,7 @@ function CoachDetail({ coachId, onBack, onChanged }) {
         <dt>О себе</dt>
         <dd className="moderation-facts__bio">{card.bio || <span className="muted">не заполнено</span>}</dd>
         <dt>Опыт</dt>
-        <dd>{card.experienceYears != null ? formatYears(card.experienceYears) : "—"}</dd>
+        <dd>{card.experience != null ? formatYears(card.experience) : "—"}</dd>
         <dt>Формат</dt>
         <dd>
           {WORK_FORMAT_LABELS[card.workFormat]}

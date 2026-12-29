@@ -25,8 +25,8 @@ async function getCoachClients(coachId) {
           created_at: true,
           client_profile: {
             select: {
-              height_cm: true,
-              weight_kg: true,
+              height: true,
+              weight: true,
               training_goal: true,
             },
           },
@@ -44,8 +44,8 @@ async function getCoachClients(coachId) {
         assigned_at,
         // Входят ли тренировки в тариф: без них план составляет сам клиент.
         includes_training: trainingIds.has(client.id),
-        height_cm: profile?.height_cm ?? null,
-        weight_kg: profile?.weight_kg ?? null,
+        height: profile?.height ?? null,
+        weight: profile?.weight ?? null,
         training_goal: profile?.training_goal ?? null,
       },
       ["birth_date"]

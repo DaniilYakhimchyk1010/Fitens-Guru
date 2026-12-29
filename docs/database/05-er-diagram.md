@@ -49,18 +49,24 @@ erDiagram
         timestamptz assigned_at
     }
 
+    google_calendar_connections {
+        bigint user_id PK_FK
+        text refresh_token_encrypted
+        varchar calendar_id
+    }
+
     coach_profiles {
         bigint user_id PK_FK
         text photo_url
         text achievements
-        smallint age_years
+        smallint age
     }
 
     client_profiles {
         bigint user_id PK_FK
         text training_goal
-        numeric height_cm
-        numeric weight_kg
+        numeric height
+        numeric weight
         text photo_url
     }
 
@@ -115,14 +121,14 @@ erDiagram
         bigint id PK
         bigint client_id FK
         date metric_date
-        numeric height_cm
-        numeric weight_kg
+        numeric height
+        numeric weight
     }
 
     payments {
         bigint id PK
         bigint user_id FK
-        integer amount_cents
+        integer amount
         varchar product_code
         varchar status
     }
@@ -162,6 +168,7 @@ erDiagram
     roles ||--o{ user_roles : "role_id"
 
     %% --- Profiles 1:0..1 ---
+    users ||--o| google_calendar_connections : "user_id = PK"
     users ||--o| coach_profiles : "user_id = PK"
     users ||--o| client_profiles : "user_id = PK"
 

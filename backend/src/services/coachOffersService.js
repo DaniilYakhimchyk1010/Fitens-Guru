@@ -16,10 +16,10 @@ function mapOffer(o) {
     id: Number(o.id),
     title: o.title,
     description: o.description || "",
-    priceCents: o.price_cents,
+    price: o.price,
     currency: o.currency,
     billingPeriod: o.billing_period,
-    durationWeeks: o.duration_weeks,
+    duration: o.duration,
     sessionsPerWeek: o.sessions_per_week,
     includesTraining: o.includes_training,
     includesNutrition: o.includes_nutrition,
@@ -29,14 +29,12 @@ function mapOffer(o) {
   };
 }
 
-/** Цена приходит в рублях строкой («45», «45.50», «45,5») → копейки. */
-function parsePrice(value) {
-  const raw = String(value ?? "").trim().replace(",", ".");
-  if (!/^\d{1,6}(\.\d{1,2})?$/.test(raw)) throw httpError(400, "Укажите цену числом, например 45 или 45,50", { field: "price" });
-  const cents = Math.round(Number(raw) * 100);
-  if (cents <= 0) throw httpError(400, "Цена должна быть больше нуля", { field: "price" });
-  if (cents > 10000000) throw httpError(400, "Цена не больше 100 000 BYN", { field: "price" });
-  return cents;
+/** Цена приходит в копейках целым числом, как и во всех ответах API. */
+function parsePrice(price) {
+  if (!Number.isInteger(price)) throw httpError(400, "Укажите цену числом, например 45 или 45,50", { field: "price" });
+  if (price <= 0) throw httpError(400, "Цена должна быть больше нуля", { field: "price" });
+  if (price > 10000000) throw httpError(400, "Цена не больше 100 000 BYN", { field: "price" });
+  return price;
 }
 
 function optionalInt(value, field, min, max, label) {
@@ -66,9 +64,9 @@ function parseOffer(body = {}) {
   return {
     title,
     description: description || null,
-    price_cents: parsePrice(body.price),
+    price: parsePrice(body.price),
     billing_period: billingPeriod,
-    duration_weeks: optionalInt(body.durationWeeks, "durationWeeks", 1, 104, "Длительность, недель"),
+    duration: optionalInt(body.duration, "duration", 1, 104, "Длительность, недель"),
     sessions_per_week: optionalInt(body.sessionsPerWeek, "sessionsPerWeek", 1, 14, "Тренировок в неделю"),
     includes_training: includesTraining,
     includes_nutrition: includesNutrition,
@@ -89,7 +87,7 @@ async function assertCoachProfile(coachId) {
 async function listMyOffers(actor) {
   const rows = await prisma.coach_offers.findMany({
     where: { coach_id: toId(actor.id) },
-    orderBy: [{ is_active: "desc" }, { sort_order: "asc" }, { price_cents: "asc" }, { id: "asc" }],
+    orderBy: [{ is_active: "desc" }, { sort_order: "asc" }, { price: "asc" }, { id: "asc" }],
   });
   return rows.map(mapOffer);
 }

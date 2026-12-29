@@ -14,7 +14,7 @@ function offerIncludes(o) {
     o.sessionsPerWeek ? countLabel(o.sessionsPerWeek, "тренировка", "тренировки", "тренировок") + " в неделю" : null,
     o.includesNutrition ? "План питания" : null,
     o.includesChat ? "Чат с тренером" : null,
-    o.durationWeeks ? `Программа на ${countLabel(o.durationWeeks, "неделю", "недели", "недель")}` : null,
+    o.duration ? `Программа на ${countLabel(o.duration, "неделю", "недели", "недель")}` : null,
   ].filter(Boolean);
 }
 
@@ -227,7 +227,7 @@ export default function CoachProfileView({ coachId, onBack, onRequested, onPay, 
     if (open?.status === "pending_payment") {
       return (
         <Button variant="primary" block loading={payingId === open.id} loadingText="Счёт…" onClick={() => onPay(open)}>
-          Оплатить {formatMoney(open.offer.priceCents, open.offer.currency)}
+          Оплатить {formatMoney(open.offer.price, open.offer.currency)}
         </Button>
       );
     }
@@ -270,7 +270,7 @@ export default function CoachProfileView({ coachId, onBack, onRequested, onPay, 
                 ) : (
                   <span className="mk-profile__fact mk-muted">Пока без отзывов</span>
                 )}
-                {coach.experienceYears != null ? <span className="mk-profile__fact">Опыт {formatYears(coach.experienceYears)}</span> : null}
+                {coach.experience != null ? <span className="mk-profile__fact">Опыт {formatYears(coach.experience)}</span> : null}
                 <span className="mk-profile__fact">{WORK_FORMAT_LABELS[coach.workFormat]}{coach.city ? `, ${coach.city}` : ""}</span>
               </p>
               <div className="mk-profile__badges">
@@ -356,7 +356,7 @@ export default function CoachProfileView({ coachId, onBack, onRequested, onPay, 
                   <div className="mk-offer__head">
                     <span className="mk-offer__title">{o.title}</span>
                     <span className="mk-offer__price">
-                      {formatMoney(o.priceCents, o.currency)}
+                      {formatMoney(o.price, o.currency)}
                       <span className="mk-muted">{o.billingPeriod === "month" ? " / мес" : " разово"}</span>
                     </span>
                   </div>
@@ -414,7 +414,7 @@ export default function CoachProfileView({ coachId, onBack, onRequested, onPay, 
                     <span className="mk-muted">{offerIncludes(o).join(", ")}</span>
                   </span>
                   <span className="mk-offer__price">
-                    {formatMoney(o.priceCents, o.currency)}
+                    {formatMoney(o.price, o.currency)}
                     <span className="mk-muted">{o.billingPeriod === "month" ? " / мес" : ""}</span>
                   </span>
                 </label>

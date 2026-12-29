@@ -7,7 +7,7 @@ async function listPaymentsByUserId(userId) {
     select: {
       id: true,
       user_id: true,
-      amount_cents: true,
+      amount: true,
       currency: true,
       product_code: true,
       product_name: true,

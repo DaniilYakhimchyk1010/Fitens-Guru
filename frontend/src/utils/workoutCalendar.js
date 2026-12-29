@@ -186,7 +186,7 @@ export function todoNumeric(plannedOrActual) {
 /** Нагрузка в списке дня: для выполненного — результат, иначе план. */
 export function agendaLoad(todo, date, done) {
   const log = done ? logForDay(todo, localIsoDate(date)) : null;
-  const value = log || { weight: todo.planned_weight_kg, sets: todo.planned_sets, reps: todo.planned_reps };
+  const value = log || { weight: todo.planned_weight, sets: todo.planned_sets, reps: todo.planned_reps };
   if (String(todo.exercise_load_type || "").toLowerCase() === "cardio") {
     return value.reps != null ? `${Number(value.sets) > 1 ? `${value.sets} × ` : ""}${value.reps} мин` : "";
   }
@@ -205,20 +205,20 @@ export function todoHasUnderplannedActuals(todo, calendarDate) {
   if (!todoIsCompletedOnCalendarDate(todo, calendarDate)) return false;
   if (metricActualBelowPlan(todo.planned_sets, todo.actual_sets)) return true;
   const details = logForDay(todo, localIsoDate(calendarDate))?.details;
-  const sets = details?.length ? details : [{ weight: todo.actual_weight_kg, reps: todo.actual_reps }];
+  const sets = details?.length ? details : [{ weight: todo.actual_weight, reps: todo.actual_reps }];
   return sets.some(
-    (s) => metricActualBelowPlan(todo.planned_weight_kg, s.weight) || repsBelowPlan(todo, s.weight, s.reps)
+    (s) => metricActualBelowPlan(todo.planned_weight, s.weight) || repsBelowPlan(todo, s.weight, s.reps)
   );
 }
 
 /** Меньше повторов с весом больше планового — не отставание от плана. */
 export function repsBelowPlan(todo, weight, reps) {
-  const heavier = metricActualBelowPlan(weight, todo.planned_weight_kg);
+  const heavier = metricActualBelowPlan(weight, todo.planned_weight);
   return !heavier && metricActualBelowPlan(todo.planned_reps, reps);
 }
 
 /** Результат за выбранный день: в самом задании лежит только последний. */
 export function withDayResult(todo, date) {
   const log = logForDay(todo, localIsoDate(date));
-  return log ? { ...todo, actual_weight_kg: log.weight, actual_sets: log.sets, actual_reps: log.reps } : todo;
+  return log ? { ...todo, actual_weight: log.weight, actual_sets: log.sets, actual_reps: log.reps } : todo;
 }

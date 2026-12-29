@@ -11,7 +11,7 @@ const EMPTY = {
   price: "",
   billingPeriod: "month",
   sessionsPerWeek: "",
-  durationWeeks: "",
+  duration: "",
   includesTraining: true,
   includesNutrition: false,
   includesChat: true,
@@ -21,15 +21,18 @@ function toForm(o) {
   return {
     title: o.title,
     description: o.description,
-    price: String(o.priceCents / 100),
+    price: String(o.price / 100),
     billingPeriod: o.billingPeriod,
     sessionsPerWeek: o.sessionsPerWeek ?? "",
-    durationWeeks: o.durationWeeks ?? "",
+    duration: o.duration ?? "",
     includesTraining: o.includesTraining,
     includesNutrition: o.includesNutrition,
     includesChat: o.includesChat,
   };
 }
+
+/** В форме цена в рублях, в API — в копейках. */
+const toPayload = (form) => ({ ...form, price: Math.round(Number(String(form.price).replace(",", ".")) * 100) });
 
 export default function CoachOffersPanel() {
   const { toast } = useUi();
@@ -74,8 +77,8 @@ export default function CoachOffersPanel() {
     if (!validate()) return;
     try {
       setSaving(true);
-      if (editing === "new") await api.createCoachOffer(form);
-      else await api.updateCoachOffer(editing.id, form);
+      if (editing === "new") await api.createCoachOffer(toPayload(form));
+      else await api.updateCoachOffer(editing.id, toPayload(form));
       toast(editing === "new" ? "Тариф добавлен" : "Тариф сохранён");
       setEditing(null);
       load();
@@ -122,7 +125,7 @@ export default function CoachOffersPanel() {
             <div className="mk-offer__head">
               <span className="mk-offer__title">{o.title}</span>
               <span className="mk-offer__price">
-                {formatMoney(o.priceCents, o.currency)}
+                {formatMoney(o.price, o.currency)}
                 <span className="mk-muted">{o.billingPeriod === "month" ? " / мес" : " разово"}</span>
               </span>
             </div>
@@ -170,7 +173,7 @@ export default function CoachOffersPanel() {
               <input type="number" inputMode="numeric" min="1" max="14" value={form.sessionsPerWeek} onChange={(e) => set({ sessionsPerWeek: e.target.value })} />
             </Field>
             <Field label="Длительность, недель">
-              <input type="number" inputMode="numeric" min="1" max="104" value={form.durationWeeks} onChange={(e) => set({ durationWeeks: e.target.value })} />
+              <input type="number" inputMode="numeric" min="1" max="104" value={form.duration} onChange={(e) => set({ duration: e.target.value })} />
             </Field>
           </div>
           <fieldset className="mk-filters__group">

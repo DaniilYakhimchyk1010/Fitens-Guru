@@ -105,7 +105,7 @@
 |-------|------|----------|
 | GET | `/` | Список задач (фильтры по клиенту/дню) |
 | POST | `/` | Создать задачу(и): только тренер и администратор. Клиент добавляет в план свои тренировки через `/api/user-workouts/:id/schedule` |
-| PATCH | `/:id/complete` | Отметить выполнение. Тело: `isCompleted`, `sessionDate` (ГГГГ-ММ-ДД) и `sets: [{ weightKg, reps }]` — сводка считается по самому тяжёлому подходу. Без `sets` берутся `actualWeightKg`, `actualSets`, `actualReps` |
+| PATCH | `/:id/complete` | Отметить выполнение. Тело: `isCompleted`, `sessionDate` (ГГГГ-ММ-ДД) и `sets: [{ weight, reps }]` — сводка считается по самому тяжёлому подходу. Без `sets` берутся `actualWeight`, `actualSets`, `actualReps` |
 | PATCH | `/:id/coach-comment` | Комментарий тренера |
 | DELETE | `/:id` | Удалить |
 | GET | `/training-days` | Дни тренировок |
@@ -132,7 +132,7 @@
 | Метод | Путь | Описание |
 |-------|------|----------|
 | GET | `/` | История замеров |
-| POST | `/` | Новый замер: любые из `heightCm`, `weightKg`, `chestCm`, `waistCm`, `hipsCm` (целые) и `metricDate` |
+| POST | `/` | Новый замер: любые из `height`, `weight`, `chest`, `waist`, `hips` (целые) и `metricDate` |
 | GET | `/strength` | Силовой прогресс по истории тренировок: `summary`, `weeks` (объём за 8 недель), `muscles` (подходы по мышцам за 30 дней), `exercises` (сессии, лучший результат, расчётный максимум на 1 повтор по Эпли, рекорды) |
 
 ---
@@ -156,14 +156,14 @@
 | Метод | Путь | Роль | Описание |
 |-------|------|------|----------|
 | GET | `/foods?q=` | CLIENT, COACH | Поиск продуктов: общие и свои, значения на 100 г, до 60 |
-| POST | `/foods` | CLIENT, COACH | Свой продукт `{ name, calories, proteinG?, fatG?, carbsG? }`. Виден только автору |
+| POST | `/foods` | CLIENT, COACH | Свой продукт `{ name, calories, protein?, fat?, carbs? }`. Виден только автору |
 | DELETE | `/foods/:id` | CLIENT, COACH | Удалить свой продукт. В меню и дневнике записи остаются |
 | GET | `/clients/:clientId/plan` | COACH | План клиента: `{ target, comment, items }` |
-| PUT | `/clients/:clientId/plan` | COACH | Сохранить план целиком. Позиция: `{ id?, copyOf?, foodId, weekday 1–7, meal, grams }`; `copyOf` — позиция, с которой скопировано. Без `id` позиция новая, пропущенные удаляются |
+| PUT | `/clients/:clientId/plan` | COACH | Сохранить план целиком. Позиция: `{ id?, copyOf?, foodId, weekday 1–7, meal, portionSize }`; `copyOf` — позиция, с которой скопировано. Без `id` позиция новая, пропущенные удаляются |
 | GET | `/clients/:clientId/diary?to=` | COACH | Дневник клиента за 7 дней: меню с отметками, свои записи, итоги |
 | GET | `/?date=` | CLIENT | День: нормы, меню с отметками, свои записи, итоги |
 | PUT | `/eaten` | CLIENT | Отметить или снять «съедено»: `{ date, itemIds, eaten }` |
-| POST | `/entries` | CLIENT | Запись: `{ date, mealType, foodId, grams }` или `{ date, mealType, name, calories, proteinG?, fatG?, carbsG? }` |
+| POST | `/entries` | CLIENT | Запись: `{ date, mealType, foodId, portionSize }` или `{ date, mealType, name, calories, protein?, fat?, carbs? }` |
 | PUT | `/entries/:id` | CLIENT | Изменить запись |
 | DELETE | `/entries/:id` | CLIENT | Удалить запись |
 
@@ -224,7 +224,7 @@
 | Метод | Путь | Описание |
 |-------|------|----------|
 | GET | `/filters` | Варианты фильтров: направления, города, языки, диапазон цен, форматы, сортировки |
-| GET | `/coaches` | Поиск. Параметры: `q`, `specs` (через запятую), `format` (`online`/`offline`/`hybrid`), `city`, `priceMax` (BYN), `ratingMin`, `experienceMin`, `language`, `available=1`, `nutrition=1`, `verified=1`, `withReviews=1`, `sort` (`recommended`, `rating`, `reviews`, `price_asc`, `price_desc`, `experience`), `limit` (до 60, по умолчанию 30), `offset`. Ответ: `{ items, total, sort, relaxHints }`; `relaxHints` — сколько нашлось бы без каждого фильтра |
+| GET | `/coaches` | Поиск. Параметры: `q`, `specs` (через запятую), `format` (`online`/`offline`/`hybrid`), `city`, `priceMax` (копейки), `ratingMin`, `experienceMin`, `language`, `available=1`, `nutrition=1`, `verified=1`, `withReviews=1`, `sort` (`recommended`, `rating`, `reviews`, `price_asc`, `price_desc`, `experience`), `limit` (до 60, по умолчанию 30), `offset`. Ответ: `{ items, total, sort, relaxHints }`; `relaxHints` — сколько нашлось бы без каждого фильтра |
 | GET | `/coaches/:coachId` | Страница тренера: карточка, достижения, тарифы, сертификаты с файлами, первые отзывы и блок `viewer` (можно ли отправить заявку, открытая заявка, можно ли оставить отзыв) |
 | GET | `/coaches/:coachId/reviews` | Отзывы с распределением оценок; `rating` — только с этой оценкой, `limit`, `offset` |
 
@@ -245,7 +245,7 @@
 | Метод | Путь | Тело | Описание |
 |-------|------|------|----------|
 | GET | `/offers` | — | Мои тарифы |
-| POST | `/offers` | `{ title, description?, price, billingPeriod? (month / one_time), includesTraining, includesNutrition, includesChat, durationWeeks?, sessionsPerWeek? }` | Создать тариф (активных — до 6) |
+| POST | `/offers` | `{ title, description?, price (копейки, целое), billingPeriod? (month / one_time), includesTraining, includesNutrition, includesChat, duration?, sessionsPerWeek? }` | Создать тариф (активных — до 6) |
 | PUT | `/offers/:id` | то же | Изменить тариф |
 | POST | `/offers/:id/active` | `{ active }` | Показать / скрыть тариф в каталоге |
 | GET | `/engagements?status=open\|current\|history` | — | Заявки, текущие клиенты, история |
@@ -263,7 +263,7 @@
 | GET | `/` | — | Мои тренировки |
 | GET | `/public?q=&muscle=&sort=popular\|new&offset=` | — | Опубликованные тренировки, `{ items, hasMore }`, по 20 |
 | GET | `/:id` | — | Своя или опубликованная тренировка |
-| POST | `/` | `{ title, description, items }` | Создать. `items`: 1–30 записей `{ exerciseId, sets, reps, weightKg }`; у кардио `reps` — минуты |
+| POST | `/` | `{ title, description, items }` | Создать. `items`: 1–30 записей `{ exerciseId, sets, reps, weight }`; у кардио `reps` — минуты |
 | PUT | `/:id` | то же | Изменить; если тренировка в плане, план обновится |
 | DELETE | `/:id` | — | Удалить вместе с заданиями плана; история выполнения остаётся |
 | POST | `/:id/publish` | — | Опубликовать (после автопроверки: `public` или `review`) |

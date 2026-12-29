@@ -1,7 +1,18 @@
 const env = require("../config/env");
 const authService = require("./authService");
 const googleCalendarRepository = require("../repositories/googleCalendarRepository");
+const tokenCipher = require("../utils/tokenCipher");
 const httpError = require("../utils/httpError");
+
+/**
+ * Access-токены: пользователь → { token, expiresAt }. Живут около часа, поэтому хранятся только
+ * в памяти; после перезапуска сервера новый токен выдаётся по refresh-токену из базы.
+ */
+const accessTokens = new Map();
+
+function rememberAccessToken(userId, { accessToken, expiresIn }) {
+  accessTokens.set(String(userId), { token: accessToken, expiresAt: expiryFromSeconds(expiresIn) });
+}
 
 /** Только события + email для embed — без calendar.readonly/calendars.get */
 const CALENDAR_SCOPE = [
@@ -11,7 +22,7 @@ const CALENDAR_SCOPE = [
 ].join(" ");
 
 function isConfigured() {
-  return authService.isGoogleOAuthConfigured();
+  return authService.isGoogleOAuthConfigured() && tokenCipher.isConfigured();
 }
 
 function calendarRedirectUri() {
@@ -20,7 +31,7 @@ function calendarRedirectUri() {
 
 function buildConnectUrl(state) {
   if (!isConfigured()) {
-    throw httpError(503, "Вход через Google сейчас недоступен");
+    throw httpError(503, "Google Календарь сейчас недоступен");
   }
   const params = new URLSearchParams({
     client_id: env.googleOAuth.clientId,
@@ -71,26 +82,19 @@ async function fetchGoogleEmail(accessToken) {
 
 function expiryFromSeconds(expiresIn) {
   const ms = Math.max(60, Number(expiresIn) || 3600) * 1000;
-  return new Date(Date.now() + ms - 30_000);
+  return Date.now() + ms - 30_000;
 }
 
 async function saveOAuthTokens(userId, tokens) {
-  if (!tokens.refreshToken) {
-    const existing = await googleCalendarRepository.getTokensByUserId(userId);
-    if (!existing?.refresh_token) {
-      throw httpError(
-        400,
-        "Google не вернул refresh_token. Отключите доступ приложения в аккаунте Google и подключите снова."
-      );
-    }
+  if (!tokens.refreshToken && !(await googleCalendarRepository.getConnection(userId))) {
+    throw httpError(
+      400,
+      "Google не вернул refresh_token. Отключите доступ приложения в аккаунте Google и подключите снова."
+    );
   }
   const calendarId = tokens.accessToken ? await fetchGoogleEmail(tokens.accessToken) : null;
-  await googleCalendarRepository.saveTokens(userId, {
-    refreshToken: tokens.refreshToken,
-    accessToken: tokens.accessToken,
-    expiry: expiryFromSeconds(tokens.expiresIn),
-    calendarId,
-  });
+  await googleCalendarRepository.saveConnection(userId, { refreshToken: tokens.refreshToken, calendarId });
+  rememberAccessToken(userId, tokens);
 }
 
 function buildEmbedUrl(calendarId) {
@@ -116,9 +120,8 @@ function isInsufficientScopeError(error) {
 }
 
 async function getConnectionStatus(userId) {
-  const row = await googleCalendarRepository.getTokensByUserId(userId);
-  const connected = Boolean(row?.refresh_token);
-  if (!connected) {
+  const row = await googleCalendarRepository.getConnection(userId);
+  if (!row) {
     return {
       configured: isConfigured(),
       connected: false,
@@ -128,17 +131,10 @@ async function getConnectionStatus(userId) {
   }
 
   let calendarId = row.calendar_id || null;
-  if (!calendarId && row.access_token) {
+  if (!calendarId) {
     try {
-      calendarId = await fetchGoogleEmail(row.access_token);
-      if (calendarId) {
-        await googleCalendarRepository.saveTokens(userId, {
-          refreshToken: null,
-          accessToken: row.access_token,
-          expiry: row.token_expiry,
-          calendarId,
-        });
-      }
+      calendarId = await fetchGoogleEmail(await getValidAccessToken(userId));
+      if (calendarId) await googleCalendarRepository.saveConnection(userId, { calendarId });
     } catch {
       calendarId = null;
     }
@@ -152,8 +148,13 @@ async function getConnectionStatus(userId) {
   };
 }
 
+async function forgetConnection(userId) {
+  accessTokens.delete(String(userId));
+  await googleCalendarRepository.deleteConnection(userId);
+}
+
 async function disconnect(userId) {
-  await googleCalendarRepository.clearTokens(userId);
+  await forgetConnection(userId);
   return { connected: false };
 }
 
@@ -179,21 +180,14 @@ async function refreshAccessToken(refreshToken) {
 }
 
 async function getValidAccessToken(userId) {
-  const row = await googleCalendarRepository.getTokensByUserId(userId);
-  if (!row?.refresh_token) {
+  const refreshToken = await googleCalendarRepository.getRefreshToken(userId);
+  if (!refreshToken) {
     throw httpError(400, "Google Календарь не подключён");
   }
-  const expiry = row.token_expiry ? new Date(row.token_expiry).getTime() : 0;
-  if (row.access_token && expiry > Date.now()) {
-    return row.access_token;
-  }
-  const refreshed = await refreshAccessToken(row.refresh_token);
-  await googleCalendarRepository.saveTokens(userId, {
-    refreshToken: null,
-    accessToken: refreshed.accessToken,
-    expiry: expiryFromSeconds(refreshed.expiresIn),
-    calendarId: null,
-  });
+  const cached = accessTokens.get(String(userId));
+  if (cached && cached.expiresAt > Date.now()) return cached.token;
+  const refreshed = await refreshAccessToken(refreshToken);
+  rememberAccessToken(userId, refreshed);
   return refreshed.accessToken;
 }
 
@@ -232,7 +226,7 @@ async function calendarFetch(userId, path, options = {}) {
     const error = new Error(message);
     error.statusCode = res.status === 401 ? 401 : 400;
     if (isInsufficientScopeError(error) || /insufficient/i.test(message)) {
-      await googleCalendarRepository.clearTokens(userId);
+      await forgetConnection(userId);
       error.message =
         "Недостаточно прав Google. Подключите календарь заново и разрешите доступ к событиям.";
       error.statusCode = 403;

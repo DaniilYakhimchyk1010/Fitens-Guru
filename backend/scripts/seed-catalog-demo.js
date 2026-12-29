@@ -14,24 +14,24 @@ const DEMO = [
   {
     headline: "Силовые тренировки и снижение веса без жёстких диет",
     bio: "Работаю с новичками и теми, кто возвращается после перерыва. Составляю план на неделю, разбираю технику по видео и корректирую нагрузку по вашим отметкам.",
-    experience_years: 6,
+    experience: 6,
     city: "Минск",
     work_format: "hybrid",
     specs: ["weight_loss", "strength", "beginners"],
     offers: [
-      { title: "План тренировок", price_cents: 4500, includes_chat: false, includes_nutrition: false, sessions_per_week: 3 },
-      { title: "Тренировки и питание", price_cents: 8000, includes_chat: true, includes_nutrition: true, sessions_per_week: 4 },
+      { title: "План тренировок", price: 4500, includes_chat: false, includes_nutrition: false, sessions_per_week: 3 },
+      { title: "Тренировки и питание", price: 8000, includes_chat: true, includes_nutrition: true, sessions_per_week: 4 },
     ],
   },
   {
     headline: "Функциональный тренинг и мобильность для офисных сотрудников",
     bio: "Помогаю убрать боли в спине и шее, выстроить привычку двигаться и подготовиться к первому полумарафону. Занятия онлайн, план под ваш график.",
-    experience_years: 3,
+    experience: 3,
     city: "Гродно",
     work_format: "online",
     specs: ["functional", "mobility", "endurance"],
     offers: [
-      { title: "Онлайн-сопровождение", price_cents: 3500, includes_chat: true, includes_nutrition: false, sessions_per_week: 3 },
+      { title: "Онлайн-сопровождение", price: 3500, includes_chat: true, includes_nutrition: false, sessions_per_week: 3 },
     ],
   },
 ];
@@ -50,7 +50,7 @@ async function main() {
       data: {
         headline: coach.headline || demo.headline,
         bio: coach.bio || demo.bio,
-        experience_years: coach.experience_years ?? demo.experience_years,
+        experience: coach.experience ?? demo.experience,
         city: coach.city || demo.city,
         work_format: coach.headline ? coach.work_format : demo.work_format,
       },

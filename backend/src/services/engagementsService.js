@@ -81,7 +81,7 @@ function mapEngagement(e, viewer) {
     offer: {
       id: e.offer_id != null ? Number(e.offer_id) : null,
       title: e.offer_title_snapshot,
-      priceCents: e.price_cents_snapshot,
+      price: e.price_snapshot,
       currency: e.currency_snapshot,
       billingPeriod: e.billing_period_snapshot,
       includesTraining: e.includes_training_snapshot,
@@ -184,7 +184,7 @@ async function requestEngagement(actor, body = {}) {
         offer_id: offer.id,
         status: "requested",
         offer_title_snapshot: offer.title,
-        price_cents_snapshot: offer.price_cents,
+        price_snapshot: offer.price,
         currency_snapshot: offer.currency,
         billing_period_snapshot: offer.billing_period,
         includes_training_snapshot: offer.includes_training,
@@ -254,7 +254,7 @@ async function startPayment(actor, id) {
       provider_payment_id: providerPaymentId,
       payee_coach_id: e.coach_id,
       engagement_id: e.id,
-      amount_cents: e.price_cents_snapshot,
+      amount: e.price_snapshot,
       currency: e.currency_snapshot,
       product_code: `engagement_${e.id}`,
       product_name: `Тренер ${fullName(e.coach.user)}: ${e.offer_title_snapshot}`,
@@ -397,7 +397,7 @@ async function acceptByCoach(actor, id, body = {}) {
   const response = parseMessage(body.message);
   const now = new Date();
 
-  if (e.price_cents_snapshot > 0) {
+  if (e.price_snapshot > 0) {
     const updated = await prisma.coach_engagements.update({
       where: { id: e.id },
       data: { status: "pending_payment", accepted_at: now, coach_response: response, updated_at: now },
@@ -405,7 +405,7 @@ async function acceptByCoach(actor, id, body = {}) {
     });
     await notificationsService.notifyUserSafe(
       e.client_id,
-      `Заявка принята, тренер ${fullName(e.coach.user)}. Оплатите ${formatMoney(e.price_cents_snapshot, e.currency_snapshot)} в разделе «Тренеры», чтобы начать.`
+      `Заявка принята, тренер ${fullName(e.coach.user)}. Оплатите ${formatMoney(e.price_snapshot, e.currency_snapshot)} в разделе «Тренеры», чтобы начать.`
     );
     return mapEngagement(updated, "coach");
   }
@@ -497,7 +497,7 @@ async function ensureActiveForAdminAssignment(coachId, clientId) {
         coach_id: toId(coachId),
         status: "active",
         offer_title_snapshot: "Сопровождение (назначено администратором)",
-        price_cents_snapshot: 0,
+        price_snapshot: 0,
         currency_snapshot: "byn",
         billing_period_snapshot: "month",
         includes_training_snapshot: true,

@@ -19,8 +19,8 @@ export default function CoachClientProfileCard({
   const age = ageFromBirthDate(client.birth_date);
   const latestMetric = Array.isArray(metrics) && metrics.length > 0 ? metrics[0] : null;
   // Замеры загружаются при открытии клиента и свежее списка клиентов.
-  const height = latestMetricOf(metrics, "height_cm")?.height_cm ?? client.height_cm;
-  const weight = latestMetricOf(metrics, "weight_kg")?.weight_kg ?? client.weight_kg;
+  const height = latestMetricOf(metrics, "height")?.height ?? client.height;
+  const weight = latestMetricOf(metrics, "weight")?.weight ?? client.weight;
   const trainingDayLabels = (trainingDays || [])
     .map((day) => WEEKDAYS[Number(day.weekday_code) - 1] || `День ${day.weekday_code}`)
     .filter(Boolean);

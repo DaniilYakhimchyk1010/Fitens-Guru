@@ -18,7 +18,7 @@ const BASE_CTE = `
       cp.bio,
       cp.city,
       cp.work_format::text AS work_format,
-      cp.experience_years,
+      cp.experience,
       cp.rating_avg,
       cp.reviews_count,
       cp.client_limit,
@@ -26,7 +26,7 @@ const BASE_CTE = `
       (COALESCE(cc.active_clients, 0) >= cp.client_limit) AS is_busy,
       COALESCE(pp.has_badge, FALSE) AS is_promoted,
       COALESCE(pp.catalog_priority, 0) AS catalog_priority,
-      offers.min_price_cents,
+      offers.min_price,
       offers.min_price_period,
       COALESCE(offers.offers_count, 0) AS offers_count,
       COALESCE(offers.has_nutrition, FALSE) AS has_nutrition,
@@ -49,8 +49,8 @@ const BASE_CTE = `
     ) cc ON cc.coach_id = cp.user_id
     LEFT JOIN LATERAL (
       SELECT
-        MIN(o.price_cents) AS min_price_cents,
-        (ARRAY_AGG(o.billing_period::text ORDER BY o.price_cents ASC))[1] AS min_price_period,
+        MIN(o.price) AS min_price,
+        (ARRAY_AGG(o.billing_period::text ORDER BY o.price ASC))[1] AS min_price_period,
         COUNT(*)::int AS offers_count,
         BOOL_OR(o.includes_nutrition) AS has_nutrition,
         BOOL_OR(o.includes_chat) AS has_chat
@@ -99,14 +99,14 @@ function buildFilterClauses(filters) {
   if (filters.city) {
     clauses.city = `LOWER(city) = LOWER(${add(filters.city)})`;
   }
-  if (filters.priceMaxCents != null) {
-    clauses.price = `min_price_cents IS NOT NULL AND min_price_cents <= ${add(filters.priceMaxCents)}`;
+  if (filters.priceMax != null) {
+    clauses.price = `min_price IS NOT NULL AND min_price <= ${add(filters.priceMax)}`;
   }
   if (filters.ratingMin != null) {
     clauses.rating = `rating_avg IS NOT NULL AND rating_avg >= ${add(filters.ratingMin)}`;
   }
   if (filters.experienceMin != null) {
-    clauses.experience = `COALESCE(experience_years, 0) >= ${add(filters.experienceMin)}`;
+    clauses.experience = `COALESCE(experience, 0) >= ${add(filters.experienceMin)}`;
   }
   if (filters.available) clauses.available = `is_busy = FALSE`;
   if (filters.nutrition) clauses.nutrition = `has_nutrition = TRUE`;
@@ -123,9 +123,9 @@ const ORDER_BY = {
     reviews_count DESC, user_id ASC`,
   rating: `rating_avg DESC NULLS LAST, reviews_count DESC, user_id ASC`,
   reviews: `reviews_count DESC, rating_avg DESC NULLS LAST, user_id ASC`,
-  price_asc: `min_price_cents ASC NULLS LAST, user_id ASC`,
-  price_desc: `min_price_cents DESC NULLS LAST, user_id ASC`,
-  experience: `experience_years DESC NULLS LAST, user_id ASC`,
+  price_asc: `min_price ASC NULLS LAST, user_id ASC`,
+  price_desc: `min_price DESC NULLS LAST, user_id ASC`,
+  experience: `experience DESC NULLS LAST, user_id ASC`,
 };
 
 function whereSql(clauses) {
@@ -139,7 +139,7 @@ const FILTER_KEYS_BY_CLAUSE = {
   specs: ["specs"],
   format: ["format"],
   city: ["city"],
-  price: ["priceMaxCents"],
+  price: ["priceMax"],
   rating: ["ratingMin"],
   experience: ["experienceMin"],
   available: ["available"],
@@ -195,8 +195,8 @@ async function getFacets() {
     SELECT
       COUNT(*)::int AS total,
       ARRAY(SELECT DISTINCT city FROM listed WHERE city IS NOT NULL AND city <> '' ORDER BY city) AS cities,
-      MIN(min_price_cents) AS price_min_cents,
-      MAX(min_price_cents) AS price_max_cents
+      MIN(min_price) AS price_min,
+      MAX(min_price) AS price_max
     FROM listed`);
   return rows[0];
 }

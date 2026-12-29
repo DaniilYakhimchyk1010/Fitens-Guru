@@ -12,7 +12,7 @@ function draftFromCard(card) {
     lastName: card.lastName || "",
     headline: card.headline || "",
     bio: card.bio || "",
-    experienceYears: card.experienceYears ?? "",
+    experience: card.experience ?? "",
     city: card.city || "",
     workFormat: card.workFormat || "online",
     specializations: (card.specializations || []).map((s) => s.code),
@@ -155,7 +155,7 @@ export default function CoachCardHub({ onOpenListing }) {
         form.set("lastName", draft.lastName);
         form.set("headline", draft.headline);
         form.set("bio", draft.bio);
-        form.set("experienceYears", String(draft.experienceYears ?? ""));
+        form.set("experience", String(draft.experience ?? ""));
         form.set("city", draft.city);
         form.set("workFormat", draft.workFormat);
         if (photoFile) form.set("photo", photoFile);
@@ -276,8 +276,8 @@ export default function CoachCardHub({ onOpenListing }) {
                 min={0}
                 max={70}
                 inputMode="numeric"
-                value={draft.experienceYears}
-                onChange={(e) => patch({ experienceYears: e.target.value })}
+                value={draft.experience}
+                onChange={(e) => patch({ experience: e.target.value })}
               />
             </label>
             <label className="form-field">

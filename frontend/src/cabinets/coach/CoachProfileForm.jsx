@@ -54,8 +54,8 @@ export default function CoachProfileForm({ profile, draft, initials, saving, onD
               type="number"
               min={16}
               max={100}
-              value={draft.ageYears}
-              onChange={(e) => onDraftChange({ ageYears: e.target.value })}
+              value={draft.age}
+              onChange={(e) => onDraftChange({ age: e.target.value })}
             />
           </label>
           <label className="form-field coach-profile-flat__full">

@@ -17,8 +17,8 @@ function mapClientProfile(row) {
     gender: row.gender || null,
     photoUrl: normalizeMediaUrl(row.photo_url),
     trainingGoal: row.training_goal != null ? String(row.training_goal) : "",
-    heightCm: row.height_cm != null ? Number(row.height_cm) : null,
-    weightKg: row.weight_kg != null ? Number(row.weight_kg) : null,
+    height: row.height != null ? Number(row.height) : null,
+    weight: row.weight != null ? Number(row.weight) : null,
     updatedAt: row.updated_at || null,
   };
 }
@@ -44,8 +44,8 @@ async function updateMyClientProfile(userId, data) {
   }
   assertReasonableBirthDateForPatch(birthRaw);
 
-  const heightCm = bodyHeight(data.heightCm);
-  const weightKg = bodyWeight(data.weightKg);
+  const height = bodyHeight(data.height);
+  const weight = bodyWeight(data.weight);
 
   const trainingGoal = String(data.trainingGoal ?? "").trim();
 
@@ -64,10 +64,10 @@ async function updateMyClientProfile(userId, data) {
   // а профиль обновится от него же (см. metricsRepository.createClientMetric).
   const before = await getMyClientProfile(userId);
   const changed = {
-    heightCm: heightCm !== before.heightCm ? heightCm : null,
-    weightKg: weightKg !== before.weightKg ? weightKg : null,
+    height: height !== before.height ? height : null,
+    weight: weight !== before.weight ? weight : null,
   };
-  if (changed.heightCm != null || changed.weightKg != null) {
+  if (changed.height != null || changed.weight != null) {
     await metricsService.createClientMetric(changed, { id: userId, roles: ["CLIENT"] });
   }
 

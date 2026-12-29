@@ -220,7 +220,7 @@ function CoachRow({ coach, onOpen }) {
           <span className="mk-muted">{facts.join(", ")}</span>
         </span>
         <span className="mk-row__side">
-          {coach.priceFromCents != null ? <span className="mk-row__price">от {formatMoney(coach.priceFromCents)}</span> : null}
+          {coach.priceFrom != null ? <span className="mk-row__price">от {formatMoney(coach.priceFrom)}</span> : null}
           {rating.count > 0 ? (
             <span className="mk-row__rating" aria-label={`Рейтинг ${formatRating(rating.average)}, ${countLabel(rating.count, "отзыв", "отзыва", "отзывов")}`}>
               <span className="mk-row__star" aria-hidden="true">★</span> {formatRating(rating.average)}
@@ -252,8 +252,8 @@ function EngagementsStrip({ engagements, onOpenCoach, onPay, onCancel, onReview,
               <span>
                 <span className="mk-engagement__name">{e.coach.name}</span>
                 <span className="mk-muted">
-                  {e.offer.title}, {e.offer.priceCents > 0 ? formatMoney(e.offer.priceCents, e.offer.currency) : "без оплаты"}
-                  {e.offer.billingPeriod === "month" && e.offer.priceCents > 0 ? " / мес" : ""}
+                  {e.offer.title}, {e.offer.price > 0 ? formatMoney(e.offer.price, e.offer.currency) : "без оплаты"}
+                  {e.offer.billingPeriod === "month" && e.offer.price > 0 ? " / мес" : ""}
                 </span>
               </span>
             </button>
@@ -274,7 +274,7 @@ function EngagementsStrip({ engagements, onOpenCoach, onPay, onCancel, onReview,
             <div className="mk-engagement__actions">
               {e.status === "pending_payment" ? (
                 <Button variant="primary" size="sm" loading={busyId === e.id} loadingText="Счёт…" onClick={() => onPay(e)}>
-                  Оплатить {formatMoney(e.offer.priceCents, e.offer.currency)}
+                  Оплатить {formatMoney(e.offer.price, e.offer.currency)}
                 </Button>
               ) : null}
               {["requested", "pending_payment"].includes(e.status) ? (
@@ -338,7 +338,11 @@ export default function CoachCatalogHub({ onEngagementChanged }) {
     try {
       setLoading(true);
       setError("");
-      setResult(await api.searchCatalog(query));
+      setResult(await api.searchCatalog({
+        ...query,
+        // В фильтре рубли, в API копейки.
+        priceMax: query.priceMax ? Math.round(Number(query.priceMax) * 100) : "",
+      }));
     } catch (err) {
       setError(err.message);
     } finally {

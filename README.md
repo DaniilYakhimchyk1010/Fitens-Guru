@@ -536,6 +536,7 @@ docker compose down -v
 | `PUBLIC_APP_URL`, `PUBLIC_API_BASE_URL` | внешний адрес для ссылок и файлов | `https://localhost` |
 | `POSTGRES_HOST_PORT` | порт базы снаружи Docker | `5433` |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | вход через Google, Google Календарь | пусто: выключено |
+| `GOOGLE_TOKEN_ENCRYPTION_KEY` | шифрование токенов Google Календаря в базе (`openssl rand -base64 32`) | пусто: календарь выключен |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | push-уведомления в браузере | пусто: выключено |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | внешнее хранилище файлов | пусто: файлы в `backend/uploads` |
 | `DB_AUTO_MIGRATE` | `0` — не применять миграции при старте | вкл. |

@@ -43,7 +43,7 @@ function CoachCardPreview({ coach, onOpen }) {
       </div>
       <div className="coach-admin-card__preview-meta">
         <strong>{name}</strong>
-        {coach.ageYears != null ? <span className="muted">{coach.ageYears} лет</span> : null}
+        {coach.age != null ? <span className="muted">{coach.age} лет</span> : null}
         {coach.achievements ? (
           <span className="muted coach-admin-card__preview-achievements">{coach.achievements}</span>
         ) : null}
@@ -64,7 +64,7 @@ function ProfileEditor({ coach, draft, saving, onDraftChange, onSubmit }) {
   const safeDraft = draft || {
     firstName: "",
     lastName: "",
-    ageYears: "",
+    age: "",
     achievements: "",
     photoFile: null,
   };
@@ -117,9 +117,9 @@ function ProfileEditor({ coach, draft, saving, onDraftChange, onSubmit }) {
             type="number"
             min={16}
             max={100}
-            value={safeDraft.ageYears}
+            value={safeDraft.age}
             placeholder="Например, 32"
-            onChange={(e) => onDraftChange({ ageYears: e.target.value })}
+            onChange={(e) => onDraftChange({ age: e.target.value })}
           />
         </label>
         <label className="form-field admin-coach-detail__full">

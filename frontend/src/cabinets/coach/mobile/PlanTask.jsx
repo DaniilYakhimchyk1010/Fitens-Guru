@@ -38,10 +38,10 @@ export default function PlanTask({ todo, date, comment, onCommentChange, onSaveC
 
   const columns = [
     ...(allowsWeight
-      ? [["Вес", fmt(todo.planned_weight_kg, " кг"), fmt(todo.actual_weight_kg, " кг"), metricActualBelowPlan(todo.planned_weight_kg, todo.actual_weight_kg)]]
+      ? [["Вес", fmt(todo.planned_weight, " кг"), fmt(todo.actual_weight, " кг"), metricActualBelowPlan(todo.planned_weight, todo.actual_weight)]]
       : []),
     ["Подходы", fmt(todo.planned_sets), fmt(todo.actual_sets), metricActualBelowPlan(todo.planned_sets, todo.actual_sets)],
-    ["Повторы", fmt(todo.planned_reps), fmt(todo.actual_reps), repsBelowPlan(todo, todo.actual_weight_kg, todo.actual_reps)],
+    ["Повторы", fmt(todo.planned_reps), fmt(todo.actual_reps), repsBelowPlan(todo, todo.actual_weight, todo.actual_reps)],
   ];
 
   async function save() {

@@ -19,8 +19,8 @@ const fromExercise = (e) => {
     allowsWeight: exerciseAllowsExternalWeight(e),
   };
   return isCardio(item)
-    ? { ...item, sets: "1", reps: "20", weightKg: "" }
-    : { ...item, sets: "3", reps: "10", weightKg: "" };
+    ? { ...item, sets: "1", reps: "20", weight: "" }
+    : { ...item, sets: "3", reps: "10", weight: "" };
 };
 
 const customExercise = (name) => ({
@@ -29,7 +29,7 @@ const customExercise = (name) => ({
   allowsWeight: true,
   sets: "3",
   reps: "10",
-  weightKg: "",
+  weight: "",
 });
 
 /**
@@ -95,7 +95,7 @@ export default function AssignExerciseForm({ exercises = [], activeDays, default
         title: item.name,
         plannedSets: Number(item.sets) || 1,
         plannedReps: Number(item.reps) || 1,
-        plannedWeightKg: item.allowsWeight && Number(item.weightKg) > 0 ? Number(item.weightKg) : null,
+        plannedWeight: item.allowsWeight && Number(item.weight) > 0 ? Number(item.weight) : null,
         weekdays: [...chosenDays].sort((a, b) => a - b),
       });
       if (failedDays.length) {
@@ -240,7 +240,7 @@ export default function AssignExerciseForm({ exercises = [], activeDays, default
               onChange={(reps) => patch({ reps })}
             />
             {item.allowsWeight ? (
-              <Stepper label="Вес, кг" value={item.weightKg} min={0} max={1000} step={2.5} decimal onChange={(weightKg) => patch({ weightKg })} />
+              <Stepper label="Вес, кг" value={item.weight} min={0} max={1000} step={2.5} decimal onChange={(weight) => patch({ weight })} />
             ) : null}
           </div>
         </section>

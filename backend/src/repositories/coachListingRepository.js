@@ -45,7 +45,7 @@ function createPendingListingPayment({ coachId, plan, provider, providerPaymentI
       kind: "platform_subscription",
       provider,
       provider_payment_id: providerPaymentId,
-      amount_cents: plan.price_cents,
+      amount: plan.price,
       currency: plan.currency,
       product_code: plan.code,
       product_name: `Размещение в каталоге: ${plan.name}`,
@@ -94,7 +94,7 @@ async function settleListingPayment(paymentId, now = new Date()) {
     const payment = await tx.payments.findUnique({ where: { id } });
     const plan = await tx.platform_plans.findUnique({ where: { code: payment.product_code } });
     if (!plan) throw Object.assign(new Error("Тариф оплаты не найден"), { statusCode: 409 });
-    const periodMs = plan.period_days * DAY_MS;
+    const periodMs = plan.period * DAY_MS;
 
     let current = await getCurrentSubscription(payment.user_id, tx);
     if (current && current.current_period_end <= now) {
@@ -129,7 +129,7 @@ async function settleListingPayment(paymentId, now = new Date()) {
       });
     } else {
       const remainingMs = current.current_period_end.getTime() - now.getTime();
-      const creditMs = Math.floor((remainingMs * current.plan.price_cents) / plan.price_cents);
+      const creditMs = Math.floor((remainingMs * current.plan.price) / plan.price);
       subscription = await tx.coach_platform_subscriptions.update({
         where: { id: current.id },
         data: {

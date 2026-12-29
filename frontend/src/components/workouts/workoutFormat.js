@@ -25,7 +25,7 @@ export const hasWeight = (item) => item.loadType === "weighted" && item.muscleGr
 export function itemLoad(item) {
   if (isCardio(item)) return `${Number(item.sets) > 1 ? `${item.sets} × ` : ""}${item.reps} мин`;
   const work = `${item.sets} × ${item.reps}`;
-  return item.weightKg ? `${work}, ${item.weightKg} кг` : work;
+  return item.weight ? `${work}, ${item.weight} кг` : work;
 }
 
 /** Примерная длительность: повтор — 4 секунды, отдых между подходами — 90 секунд. */
